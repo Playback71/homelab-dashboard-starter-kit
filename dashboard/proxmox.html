@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- proxmox.html : v2026.11.17-1 : English version (MY HOMELAB starter kit). Proxmox page: nodes, disks health, backups, VMs and containers, recent operations -->
+<!-- proxmox.html : v2026.11.28-14 : new menu order ; Aurora / Light style buttons ; fit-page.js minimum zoom 85 % (bigger text) ; v2026.11.17-1 : English version (MY HOMELAB starter kit). Proxmox page: nodes, disks health, backups, VMs and containers, recent operations -->
 <html lang="en">
 
 <head>
@@ -60,31 +60,37 @@ Dashboard
 </a>
 
 
-<a href="/documentation.html">
-<i class="fa-solid fa-book"></i>
-Documentation
-</a>
-
 <a href="/journal.html">
 <i class="fa-solid fa-clock-rotate-left"></i>
 Journal
 </a>
+
 
 <a href="/reseau.html">
 <i class="fa-solid fa-network-wired"></i>
 Network
 </a>
 
+
 <a href="/supervision.html">
 <i class="fa-solid fa-eye"></i>
 Supervision
 </a>
 
+
 <a class="active" href="/proxmox.html">
 <i class="fa-solid fa-layer-group"></i>
 Proxmox
 </a>
-        <a href="/pfsense.html"><i class="fa-solid fa-shield-halved"></i> pfSense</a>
+
+
+<a href="/pfsense.html"><i class="fa-solid fa-shield-halved"></i> pfSense</a>
+
+
+<a href="/documentation.html">
+<i class="fa-solid fa-book"></i>
+Documentation
+</a>
 
 </nav>
 
@@ -348,7 +354,8 @@ setInterval(load, REFRESH_MS);
 </script>
 
 <script src="./js/clock.js"></script>
-<script src="./js/fit-page.js"></script>
+<script src="./js/fit-page.js?v=v2026.11.28-14" data-min="0.85"></script>
+<script src="./js/style-switch.js?v=v2026.11.28-14"></script>
 </body>
 
 </html>

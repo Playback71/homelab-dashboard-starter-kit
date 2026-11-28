@@ -1,6 +1,6 @@
 MY HOMELAB - DASHBOARD EXAMPLE (web pages)
 ==========================================
-Version: v2026.11.17-10
+Version: v2026.11.28-14
 
 These are the real dashboard pages of the MY HOMELAB project, translated to English.
 Use them as a BASE or as an EXAMPLE of the look (dark theme, neon cyan, cards).
@@ -28,10 +28,19 @@ WHAT IS IN THIS FOLDER
                        (1, 3, 7 or 30 days, read from Loki through /loki-api/, with a
                        comparison against the period before)
   proxmox.html         Proxmox: nodes, disks health, backups, VMs and containers, latest operations
-  documentation.html   Documents list (/documents/ folder) and the version log (VERSIONS.txt)
+  documentation.html   Documents list (/documents/ folder; its sub-folders are shown as collapsible
+                       sections, up to 3 levels) and the version log (VERSIONS.txt)
 
-  css/style.css, css/monitoring.css     the theme
+  *-aurora.html        the same 7 pages in the Aurora style   (built by scripts/make_style.py)
+  *-light.html         the same 7 pages in the Light style    (built by scripts/make_style.py)
+
+  css/style.css, css/monitoring.css     the classic theme
+  css/aurora.css, css/light.css         the two extra styles
   js/                                   shared scripts (clock, auto zoom, cards of the home page)
+  js/aurora.js, js/light.js             additions of each style (date, links, colour adapter of Light)
+  js/fit-page-aurora.js, js/fit-page-light.js   fit-to-screen of each style (10 % larger)
+  js/style-switch.js                    "Aurora" and "Light" buttons in the top bar of the classic pages
+  scripts/make_style.py                 builds the Aurora and Light pages from the classic pages
   images/background.jpg                 background image (replace it with yours if you like)
   echeances.json                        deadlines and restore tests, EDITED BY HAND (example)
   sante-truenas.json, apps-updates.json example data files (normally written by scripts)
@@ -95,7 +104,8 @@ WHAT TO CHANGE FIRST
 - Thresholds: rack temperature 30 / 35 °C (supervision.html), disks and backups (js/sante.js),
   attacks to watch (pfsense.html, SURV). They must match the fixed rules of your n8n report.
 - echeances.json: your own deadlines (domain, certificates) and restore tests.
-- The navigation menu is the same block at the top of every page: change it once, copy it everywhere.
+- The navigation menu is the same block at the top of every page: change it once, copy it everywhere,
+  then run scripts/make_style.py so the Aurora and Light pages follow.
 
 Good to know:
 - The JSON field names stay in French (etat = state, nom = name, disques = disks, taches = tasks,
@@ -105,6 +115,39 @@ Good to know:
   language of those workflows (French in the original). Change the texts in n8n if you want them in English.
 - fit-page.js zooms the page out a little on a computer so it fits the screen without scrolling.
   Add ?fit=0 to the address to turn it off.
+
+
+THE THREE STYLES (Classic, Aurora, Light)
+-----------------------------------------
+Every page exists in three styles, with the same data and the same scripts:
+  Classic   index.html ...           dark NOC theme, neon cyan, menu at the top
+  Aurora    index-aurora.html ...    dark frosted glass, moving auroras, side menu, text 10 % larger
+  Light     index-light.html ...     white panels with a pale blue title band, side menu, text 10 % larger
+Switch with one click: "Aurora" and "Light" buttons in the top bar of the classic pages, and links at the
+bottom of the side menu in the other two. Each style opens the SAME page you are on.
+
+Only ever edit the CLASSIC pages. Then rebuild the other two styles with one command:
+    python3 ~/dashboard/site/scripts/make_style.py ~/dashboard/site all v2026.11.28-1
+(use your own version number). The script copies each classic page, points its menu to the pages of the
+same style, adds the style sheet and script, and removes the style buttons. A page you add later is
+picked up if its name is in the PAGES list at the top of the script.
+
+How each style works:
+- Aurora only changes the look (css/aurora.css). Status colours written by the scripts stay as they are.
+- Light also runs a small colour adapter (js/light.js): the scripts write colours meant for a black
+  background (neon green, cyan, yellow, white text); on white, any colour that is too pale is replaced by a
+  darker version of the same hue, dark backgrounds become white, neon status dots get a deeper colour, and
+  SVG charts are adjusted. It follows the changes made by the scripts, and also works inside the morning
+  report (iframe of the journal page).
+- Both are 10 % larger than the classic pages: js/fit-page-aurora.js and js/fit-page-light.js fit the page
+  to the screen, then add 10 %, and never go below 85 % (the page scrolls a little instead).
+  To change the size: ECHELLE in those two files and in js/aurora.js / js/light.js, and --a-echelle /
+  --c-echelle and the phone zoom in the CSS files.
+- Don't want a style? Delete its pages, its css/js files, and the matching button in js/style-switch.js.
+
+Text size of the classic pages: fit-page.js zooms a page out so it fits the screen, down to 70 %. On pages
+with many cards you can stop it earlier with data-min on the script tag, as Supervision, Proxmox and pfSense
+do:  <script src="./js/fit-page.js" data-min="0.85"></script>
 
 
 SECURITY

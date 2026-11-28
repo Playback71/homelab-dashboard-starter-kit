@@ -17,6 +17,35 @@ n8n workflows behind the morning report.
 
 <p align="center"><b><a href="https://claude.ai/artifact/UrTWWs2ZfZcS3ZK2A4ynHq">Take the full tour →</a></b> &nbsp;·&nbsp; firewall, AI report, GPU, outages, storage and the Android app on one page.</p>
 
+## Three looks, one dashboard
+
+<p align="center">
+  <img src="screenshots/styles.png" alt="The same home page in the three styles: Classic (dark neon), Aurora (dark frosted glass with a side menu) and Light (white with a side menu)" width="100%">
+</p>
+
+Every page comes in three styles, with the **same data and the same scripts** — you switch with one click
+(buttons in the top bar of the classic pages, links at the bottom of the side menu in the other two):
+
+| Style | Look | Pages |
+|---|---|---|
+| **Classic** | dark NOC theme, neon cyan, menu at the top | `index.html`, `pfsense.html`… |
+| **Aurora** | dark frosted glass, slowly moving auroras, side menu, text 10 % larger | `index-aurora.html`… |
+| **Light** | white panels with a pale blue title band, side menu, text 10 % larger | `index-light.html`… |
+
+You only ever edit the classic pages: `dashboard/scripts/make_style.py` rebuilds the Aurora and Light
+pages from them in one command. The Light style even converts, on the fly, the neon colours the scripts
+write for a black background (status colours stay meaningful: green, amber, red).
+
+<details>
+<summary>Full-size screenshots of each style</summary>
+
+<p align="center"><img src="screenshots/style-classic.png" alt="Classic style" width="100%"><br><sub><b>Classic</b></sub></p>
+<p align="center"><img src="screenshots/style-aurora.png" alt="Aurora style" width="100%"><br><sub><b>Aurora</b></sub></p>
+<p align="center"><img src="screenshots/style-light.png" alt="Light style" width="100%"><br><sub><b>Light</b></sub></p>
+
+<sub>Style screenshots are taken from the pages of this kit with sample data (no real device, address or domain).</sub>
+</details>
+
 > **It's a recipe, not an installer.** You don't install this — you cook it, with Claude
 > as your sous-chef. Bring your own ingredients (your hardware, your firewall, your NAS,
 > your network), follow along at your own pace, and season it to taste. The result is
@@ -47,6 +76,10 @@ way to adapt it is with Claude, step by step — see `2_PROMPT_FOR_CLAUDE.txt`.
 - **Attack history**: on the pfSense page, tap the WAN blocks, SYN scans or Snort alerts
   card for its history read from Loki (1, 3, 7 or 30 days), with a comparison against
   the period before — handy to see whether a change actually reduced the noise.
+- **Three styles** (Classic, Aurora, Light) for every page, one click apart, rebuilt from the classic
+  pages by a script — see above.
+- **Documents by folder**: the Documentation page shows the sub-folders of `documents/` as
+  collapsible sections, so you can sort your cheat sheets.
 
 ## Screenshots
 
@@ -80,7 +113,10 @@ INSTALL_EN.txt                 full installation guide (start here)
 1_FILL_IN_FIRST.txt            questions about your setup, to fill in
 2_PROMPT_FOR_CLAUDE.txt         instructions to paste into a Claude Project
 dashboard/                     the 7 dashboard web pages (HTML/CSS/JS), in English
-   README_DASHBOARD.txt            what each page shows, the relays, what to change first
+   *-aurora.html, *-light.html     the same 7 pages in the Aurora and Light styles (built, don't edit)
+   css/aurora.css, css/light.css   the two extra styles (js/aurora.js, js/light.js go with them)
+   scripts/make_style.py           rebuilds the Aurora and Light pages after you change a classic page
+   README_DASHBOARD.txt            what each page shows, the relays, the styles, what to change first
    nginx-example/default.conf      example Nginx config with all the relays (no keys)
 n8n/                           the 6 n8n workflows, cleaned
    Verifier_system.json            the morning report (32 nodes)
