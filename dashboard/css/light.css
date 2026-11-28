@@ -1,0 +1,457 @@
+/* light.css : v2026.11.28-14 : English version (MY HOMELAB starter kit). "Light" style, for the *-light.html pages only (the other pages do not load it).
+   Very pale grey background, white menu on the left, white panels with a pale blue title band, very pale grey
+   cards with a thin border, blue accent, Inter font, no neon effect, everything 10 % larger than the classic pages.
+   The colours written by the scripts (meant for a black background) are darkened automatically by js/light.js.
+   Written by Claude (Anthropic) for the MY HOMELAB project - November 2026 */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+html.light {
+  --c-fond: #f4f6fa;
+  --c-blanc: #ffffff;
+  --c-ligne: #e4e8ef;
+  --c-ligne-2: #d5dbe5;
+  --c-texte: #0f172a;
+  --c-texte-2: #334155;
+  --c-doux: #64748b;
+  --c-bleu: #2563eb;
+  --c-bleu-pale: #eef4ff;
+  --c-vert: #16a34a;
+  --c-ombre: 0 1px 2px rgba(16, 24, 40, .04), 0 1px 3px rgba(16, 24, 40, .06);
+  --c-ombre-2: 0 10px 28px rgba(16, 24, 40, .08), 0 2px 6px rgba(16, 24, 40, .05);
+  --c-menu: 244px;   /* width of the menu on the left (computer) */
+  --az: 1;           /* page zoom, kept up to date by light.js */
+  --c-echelle: 1.1;  /* Light pages are 10 % larger, like Aurora */
+  color-scheme: light;
+  scrollbar-color: #c9d1dd transparent;
+}
+
+html.light body {
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--c-texte);
+  background: var(--c-fond);
+  -webkit-font-smoothing: antialiased;
+}
+/* No neon effect on a light background */
+html.light *,
+html.light *::before,
+html.light *::after { text-shadow: none !important; }
+
+html.light .background,
+html.light .overlay { display: none !important; }
+
+/* ==========================
+   HEADER / MENU
+========================== */
+html.light header {
+  background: var(--c-blanc);
+  border-bottom: 1px solid var(--c-ligne);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: var(--c-ombre);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+html.light .logo {
+  font-family: 'Inter', sans-serif;
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: -.01em;
+  color: var(--c-texte);
+  gap: 12px;
+}
+html.light .logo i {
+  font-size: 16px;
+  width: 36px;
+  height: 36px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 10px;
+  color: #fff;
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, .28);
+}
+html.light nav a {
+  color: var(--c-texte-2);
+  font-weight: 500;
+  font-size: 14.5px;
+  border-radius: 10px;
+  transition: background .2s, color .2s;
+}
+html.light nav a i { width: 18px; text-align: center; color: var(--c-doux); }
+html.light nav a:hover { background: #f1f4f9; color: var(--c-texte); box-shadow: none; }
+html.light nav a.active,
+html.light nav .active {
+  color: var(--c-bleu);
+  background: var(--c-bleu-pale);
+  box-shadow: none;
+  font-weight: 600;
+}
+html.light nav a.active i { color: var(--c-bleu); }
+html.light .time { font-family: 'Inter', sans-serif; color: var(--c-texte); font-weight: 600; }
+html.light .time i { color: var(--c-bleu); }
+
+/* Items added by light.js */
+html.light .c-date { display: block; font-weight: 500; font-size: 12.5px; color: var(--c-doux); margin-top: 2px; }
+html.light .c-date::first-letter { text-transform: uppercase; }
+html.light .c-pied { display: none; }
+html.light .c-style {
+  display: flex; align-items: center; gap: 10px;
+  color: var(--c-texte-2); text-decoration: none; font-size: 13.5px; font-weight: 500;
+  padding: 9px 12px; border-radius: 10px; border: 1px solid var(--c-ligne);
+  background: var(--c-blanc);
+}
+html.light .c-style i { color: var(--c-doux); width: 16px; text-align: center; }
+html.light .c-style:hover { background: #f1f4f9; color: var(--c-texte); }
+
+/* Large screen: white menu fixed on the left, full height */
+@media (min-width: 1101px) {
+  html.light header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: var(--c-menu);
+    height: auto;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 18px;
+    padding: 22px 14px 16px;
+    border-bottom: 0;
+    border-right: 1px solid var(--c-ligne);
+    box-shadow: none;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  html.light header::-webkit-scrollbar { display: none; }
+  html.light .logo { padding: 0 6px 16px; border-bottom: 1px solid var(--c-ligne); }
+  html.light nav { flex-direction: column; flex-wrap: nowrap; gap: 2px; justify-content: flex-start; }
+  html.light nav::before {
+    content: "MENU";
+    font-size: 11.5px; font-weight: 600; letter-spacing: .12em; color: var(--c-doux);
+    padding: 2px 12px 8px;
+  }
+  html.light nav a {
+    position: relative;
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 12px;
+  }
+  /* Blue bar on the left of the active page */
+  html.light nav a.active::before {
+    content: "";
+    position: absolute; left: -14px; top: 6px; bottom: 6px; width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--c-bleu);
+  }
+  html.light .time {
+    margin-top: auto;
+    font-size: 26px;
+    letter-spacing: -.01em;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: #f7f9fc;
+    border: 1px solid var(--c-ligne);
+    line-height: 1.15;
+  }
+  html.light .time i { display: none; }
+  html.light .c-pied { display: flex; flex-direction: column; gap: 6px; }
+  html.light main,
+  html.light footer { margin-left: calc(var(--c-menu) * var(--c-echelle) / var(--az)); }
+  html.light main { padding: 30px 36px; }
+}
+
+/* ==========================
+   PAGE TITLE
+========================== */
+html.light .hero { text-align: left; margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--c-ligne); }
+html.light .hero .c-sur {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  font-size: 13px; font-weight: 500; color: var(--c-doux); margin: 0 0 6px;
+}
+html.light .c-live { display: inline-flex; align-items: center; gap: 6px; color: var(--c-vert); font-weight: 600; }
+html.light .c-live::before {
+  content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, .18);
+  animation: light-pulse 2s ease-out infinite;
+}
+html.light .hero h1 {
+  font-family: 'Inter', sans-serif;
+  font-weight: 700;
+  font-size: 30px;
+  letter-spacing: -.02em;
+  color: var(--c-texte);
+  line-height: 1.2;
+}
+html.light .hero p { font-size: 15px; color: var(--c-doux); margin-top: 6px; }
+html.light .online {
+  margin-top: 14px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: #ecfdf3;
+  border: 1px solid #abefc6;
+  color: #067647;
+  font-weight: 500;
+  font-size: 13.5px;
+}
+html.light .online i.fa-circle { font-size: 8px; border-radius: 50%; animation: light-pulse 2s ease-out infinite; }
+@keyframes light-pulse {
+  0%   { box-shadow: 0 0 0 0 currentColor; }
+  70%  { box-shadow: 0 0 0 7px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.light .online i.fa-circle, html.light .c-live::before { animation: none; }
+}
+
+/* ==========================
+   PANELS
+========================== */
+html.light .panel {
+  background: var(--c-blanc);
+  border: 1px solid #d6deea;
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 22px;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: var(--c-ombre);
+}
+html.light .panel > h2 {
+  font-family: 'Inter', sans-serif;
+  font-weight: 600;
+  font-size: 17px;
+  letter-spacing: -.01em;
+  color: var(--c-texte);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+html.light .panel > h2 > i:first-child {
+  width: 34px; height: 34px; flex: 0 0 34px;
+  display: inline-grid; place-items: center;
+  font-size: 14px;
+  border-radius: 10px;
+  color: var(--c-bleu);
+  background: var(--c-blanc);
+  border: 1px solid #d6deea;
+  margin: 0;
+}
+/* Pale blue title band across the full width of the panel */
+html.light .panel { overflow: hidden; }
+html.light .panel:has(> h2:first-child) { padding-top: 0; }
+html.light .panel > h2:first-child {
+  margin: 0 -24px 20px;
+  padding: 14px 24px;
+  background: linear-gradient(90deg, #dbe7fb, #e8eefa);
+  border-bottom: 1px solid #d6deea;
+}
+/* Cards and boxes inside a panel: very pale grey */
+html.light .panel .card,
+html.light .panel .server-status,
+html.light .panel .network-device,
+html.light .panel .watchbox,
+html.light .panel .tbox { background: #f8fafc; }
+/* Cards outside a panel (Temperature, Ping, WAN traffic...): same background and border as inside a panel */
+html.light body .card { background: #f8fafc; border-color: #d6deea; }
+html.light body .card:hover { border-color: #c3cfe0; }
+/* Rows of cards outside a panel (Supervision: Temperature, Ping; Network: WAN traffic, Security):
+   white frame like a panel, so the pale grey card stands out (like the WAN blocks card on pfSense) */
+html.light main > .cards {
+  background: var(--c-blanc);
+  border: 1px solid #d6deea;
+  border-radius: 16px;
+  padding: 18px;
+  margin-bottom: 22px;
+  box-shadow: var(--c-ombre);
+}
+
+/* ==========================
+   CARDS
+========================== */
+html.light .cards { gap: 14px; }
+html.light .card {
+  position: relative;
+  text-align: left;
+  background: var(--c-blanc);
+  border: 1px solid var(--c-ligne);
+  border-radius: 14px;
+  padding: 16px 16px 14px;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: var(--c-ombre);
+  transition: transform .2s, box-shadow .2s, border-color .2s;
+}
+html.light .card:hover {
+  transform: translateY(-2px);
+  border-color: var(--c-ligne-2);
+  box-shadow: var(--c-ombre-2);
+}
+html.light .card > i:first-child {
+  position: absolute;
+  top: 14px; right: 14px;
+  width: 34px; height: 34px;
+  display: grid; place-items: center;
+  font-size: 14px;
+  margin: 0;
+  border-radius: 10px;
+  color: var(--c-bleu);
+  background: var(--c-bleu-pale);
+}
+html.light .cards > .card:nth-child(4n+2) > i:first-child { color: #059669; background: #ecfdf5; }
+html.light .cards > .card:nth-child(4n+3) > i:first-child { color: #7c3aed; background: #f3efff; }
+html.light .cards > .card:nth-child(4n) > i:first-child { color: #d97706; background: #fff7e6; }
+html.light .card h2 {
+  font-family: 'Inter', sans-serif;
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--c-doux);
+  margin: 4px 42px 12px 0;
+}
+:where(html.light) .number { color: var(--c-texte); }
+html.light .number, html.light .time { font-variant-numeric: tabular-nums; }
+html.light .card .number {
+  font-family: 'Inter', sans-serif;
+  font-weight: 600;
+  font-size: 30px;
+  letter-spacing: -.02em;
+  line-height: 1.15;
+}
+html.light .card p { color: var(--c-doux); font-size: 14px; line-height: 1.5; }
+html.light .card .vm-status { font-size: 15px; justify-content: flex-start !important; }
+html.light .updated { font-size: 15px; color: var(--c-doux); }
+/* Bars of the Proxmox and pfSense pages (.progress), same style as .bar; the warn and crit colours stay */
+html.light .progress { height: 6px; background: #e8edf4; border-radius: 99px; margin-top: 14px; }
+html.light .progress span:not(.warn):not(.crit) { background: linear-gradient(90deg, #60a5fa, #2563eb); }
+html.light .progress span { border-radius: 99px; }
+/* Availability bars of Supervision (.chart): same style */
+html.light .chart { background: #e8edf4 !important; border-radius: 99px; }
+html.light .chart span { background: linear-gradient(90deg, #60a5fa, #2563eb); border-radius: 99px; box-shadow: none; }
+html.light .progress span.warn { background: #f59e0b; }
+html.light .progress span.crit { background: #dc2626; }
+html.light .bar { height: 6px; background: #eef1f6; border-radius: 99px; margin-top: 14px; }
+html.light .bar span {
+  border-radius: 99px;
+  background: linear-gradient(90deg, #60a5fa, #2563eb);
+  transition: width .8s cubic-bezier(.2, .8, .2, 1);
+}
+@media (min-width: 901px) {
+  html.light .cards.compact .card h2,
+  html.light body.compact-cards .card h2 { font-size: 12.5px; margin-bottom: 10px; }
+  html.light .cards.compact .number,
+  html.light body.compact-cards .number { font-size: 26px; }
+  html.light .cards.compact .card,
+  html.light body.compact-cards .card { padding: 15px; border-radius: 14px; }
+  html.light .cards.compact .card i,
+  html.light body.compact-cards .card > i:first-child { font-size: 13px; margin: 0; }
+}
+
+/* ==========================
+   OTHER BOXES OF THE PAGES
+========================== */
+html.light .server-status,
+html.light .network-device,
+html.light .watchbox,
+html.light .tbox {
+  background: var(--c-blanc);
+  border: 1px solid var(--c-ligne);
+  border-radius: 14px;
+  box-shadow: var(--c-ombre);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html.light .server-status h3,
+html.light .server-status h2 { font-family: 'Inter', sans-serif; font-weight: 600; }
+html.light .ventree { background: #f8fafc; border: 1px solid var(--c-ligne); border-left: 4px solid var(--c-bleu); }
+html.light .ventree h3 { color: var(--c-bleu); }
+html.light .ventree pre { color: var(--c-texte-2); font-family: 'JetBrains Mono', Consolas, monospace; }
+html.light .vtag { background: var(--c-bleu-pale); border-color: #c7d7fe; color: #1d4ed8; }
+html.light .vchip { background: var(--c-blanc); border-color: var(--c-ligne-2); color: var(--c-texte-2); border-radius: 999px; }
+html.light .vchip:hover { box-shadow: var(--c-ombre-2); }
+html.light .vchip.actif { background: var(--c-bleu-pale); border-color: var(--c-bleu); color: var(--c-bleu); }
+html.light .vchip b { color: var(--c-doux); }
+html.light #vrecherche { background: var(--c-blanc); border-color: var(--c-ligne-2); border-radius: 999px; color: var(--c-texte); }
+html.light #vrecherche::placeholder { color: var(--c-doux); }
+html.light #versions-info { color: var(--c-doux); }
+html.light .docs-dossier { background: #f8fafc; border: 1px solid var(--c-ligne); border-left: 4px solid #7c3aed; }
+html.light .docs-dossier summary { color: #5b21b6; }
+html.light .docs-nb, html.light .docs-empty { color: var(--c-doux); }
+html.light .activity p { border-bottom-color: #eef1f5; }
+html.light .activity a { color: var(--c-texte); text-decoration-color: #93b4f6; }
+html.light .activity a:visited { color: var(--c-texte); }
+html.light .activity a:hover { color: var(--c-bleu); }
+html.light .activity i { color: var(--c-vert); }
+
+html.light button,
+html.light .report-btn,
+html.light .filter-btn { font-family: 'Inter', sans-serif; border-radius: 10px; }
+
+/* Gallery (if you add one) */
+html.light .gallery-container { max-width: none; margin-top: 0; margin-right: 0; margin-bottom: 0; }
+html.light .filter-buttons { justify-content: flex-start; gap: 8px; }
+html.light .filter-btn { background: var(--c-blanc); border-color: var(--c-ligne-2); color: var(--c-texte-2); }
+html.light .filter-btn.active,
+html.light .filter-btn:hover { background: var(--c-bleu); border-color: var(--c-bleu); color: #fff; }
+html.light .gallery-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
+html.light .gallery-item {
+  background: var(--c-blanc); border: 1px solid var(--c-ligne); border-radius: 16px;
+  box-shadow: var(--c-ombre); transition: transform .3s, box-shadow .3s;
+}
+html.light .gallery-item:hover { transform: translateY(-3px); box-shadow: var(--c-ombre-2); }
+html.light .gallery-item img { height: 210px; transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
+html.light .gallery-item:hover img { transform: scale(1.04); }
+html.light .gallery-info h3 { font-family: 'Inter', sans-serif; font-weight: 600; font-size: 1rem; color: var(--c-texte); }
+html.light .gallery-info span { font-family: 'Inter', sans-serif; font-weight: 600; letter-spacing: .08em; color: var(--c-bleu); }
+
+/* Windows over the page: darkened background (never lightened by light.js) */
+html.light .ha-fond { background: rgba(15, 23, 42, .45) !important; backdrop-filter: blur(4px); }
+html.light .lightbox-overlay { background: rgba(10, 14, 25, .9) !important; }
+
+/* Morning report (iframe of the journal): frame */
+html.light iframe { border-radius: 14px; border: 1px solid #d6deea; background: #f8fafc; }
+
+/* Footer */
+html.light footer { border-top: 1px solid var(--c-ligne); color: var(--c-doux); font-size: 13px; }
+
+/* ==========================
+   TABLET AND PHONE
+========================== */
+@media (max-width: 1100px) {
+  html.light .time .c-date { display: none; }
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  html.light header { gap: 16px; padding: 0 20px; height: 72px; }
+  html.light nav { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; gap: 4px; }
+  html.light nav::-webkit-scrollbar { display: none; }
+  html.light nav a { white-space: nowrap; padding: 8px 12px; font-size: 14px; }
+  html.light nav a i { display: none; }
+  html.light .logo { flex: 0 0 auto; font-size: 16px; }
+  html.light .time { flex: 0 0 auto; font-size: 16px; }
+}
+@media (max-width: 900px) {
+  html.light .panel > h2:first-child { margin: 0 -16px 14px; padding: 12px 16px; }
+  html.light main > .cards { padding: 10px; border-radius: 14px; margin-bottom: 14px; }
+  /* Phone: the classic pages are at 90 %; Light is 10 % larger, so 99 % */
+  html.light { zoom: 0.99; }
+  html.light .logo { font-size: 16px; }
+  html.light .logo i { width: 30px; height: 30px; font-size: 13px; border-radius: 9px; }
+  html.light nav a { background: #f1f4f9; font-size: 13.5px; }
+  html.light nav a.active { background: var(--c-bleu); color: #fff; }
+  html.light nav a i { display: none; }
+  html.light .hero { padding-bottom: 14px; margin-bottom: 16px; }
+  html.light .hero h1 { font-size: 24px; }
+  html.light .hero p { font-size: 14px; }
+  html.light .panel { padding: 16px; border-radius: 14px; margin-bottom: 14px; }
+  html.light .panel > h2 { font-size: 16px; margin-bottom: 14px; }
+  html.light .panel > h2 > i:first-child { width: 30px; height: 30px; flex-basis: 30px; font-size: 13px; border-radius: 9px; }
+  html.light .cards { gap: 10px; }
+  html.light .card { padding: 13px; border-radius: 12px; }
+  html.light .card > i:first-child { top: 10px; right: 10px; width: 28px; height: 28px; font-size: 12px; border-radius: 8px; }
+  html.light .card h2 { font-size: 10.5px; margin: 2px 32px 8px 0; }
+  html.light .card .number { font-size: 23px; }
+  html.light .card p { font-size: 11.5px; }
+}

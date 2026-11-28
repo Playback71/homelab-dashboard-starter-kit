@@ -1,5 +1,17 @@
 VERSIONS.txt : log of every change to the dashboard (example)
 
+2026-11-28  v2026.11.28-14
+-------------------------
+Site : two new styles for every page, Aurora (dark frosted glass, moving auroras, side menu) and Light
+       (white panels with a pale blue title band, side menu, colour adapter for the neon colours of the
+       scripts), both 10 % larger; pages *-aurora.html and *-light.html built from the classic pages by
+       scripts/make_style.py; "Aurora" / "Light" buttons in the top bar of the classic pages
+       (js/style-switch.js), "Classic" / other style links at the bottom of the side menu.
+       Menu in a new order: Dashboard, Journal, Network, Supervision, Proxmox, pfSense, Documentation.
+       documentation.html: sub-folders of documents/ shown as collapsible sections (up to 3 levels).
+       fit-page.js: minimum zoom per page with data-min (0.85 on Supervision, Proxmox and pfSense:
+       bigger text, the page may scroll a little).
+
 2026-11-24  v2026.11.24-3
 ------------------------
 Site : pfsense.html, no tooltip on an open history card, abbreviated labels rounded to one

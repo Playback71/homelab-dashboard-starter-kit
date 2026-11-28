@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- documentation.html : v2026.11.17-1 : English version (MY HOMELAB starter kit). Documentation page: documents list and version log (VERSIONS.txt) -->
+<!-- documentation.html : v2026.11.28-14 : new menu order ; Aurora / Light style buttons ; sub-folders of documents/ are shown (collapsible sections) ; v2026.11.17-1 : English version (MY HOMELAB starter kit). Documentation page: documents list and version log (VERSIONS.txt) -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -57,6 +57,22 @@ main{padding:32px;}
   font-size:.95rem;line-height:1.5;color:#f2f2f2;}
 .ventree mark{background:#ffe066;color:#000;border-radius:3px;padding:0 2px;}
 #versions-info{color:#d6f6ff;margin:0 0 10px 0;}
+
+/* v2026.11.28-14 : sub-folders of the document list (full width, their documents below) */
+.docs-dossier{grid-column:1/-1;background:rgba(255,255,255,.05);border-left:4px solid #00eaff;
+  border-radius:6px 16px 16px 6px;margin:10px 0;padding:4px 14px;}
+.docs-dossier summary{cursor:pointer;font-size:1.15rem;font-weight:bold;color:#00eaff;padding:8px 0;}
+.docs-dossier summary:hover{color:#ffe14d;}
+.docs-nb{font-size:.9rem;font-weight:normal;color:#d6f6ff;margin-left:8px;}
+.docs-empty{color:#d6f6ff;}
+.docs-dossier .docs-dossier{margin-left:6px;}
+@media(min-width:901px){
+.docs-contenu{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));column-gap:24px;}
+.docs-contenu p{margin:0;}
+}
+@media(max-width:900px){
+.docs-dossier summary{font-size:1.05rem;}
+}
 </style>
 <style id="zoom-mobile">@media (max-width:900px){html{zoom:0.9}}</style>
 <link rel="icon" type="image/png" href="favicon.png">
@@ -76,10 +92,6 @@ MY HOMELAB
 <i class="fa-solid fa-gauge"></i>
 Dashboard
 </a>
-<a class="active" href="/documentation.html">
-<i class="fa-solid fa-book"></i>
-Documentation
-</a>
 <a href="/journal.html">
 <i class="fa-solid fa-clock-rotate-left"></i>
 Journal
@@ -96,7 +108,11 @@ Supervision
 <i class="fa-solid fa-layer-group"></i>
 Proxmox
 </a>
-        <a href="/pfsense.html"><i class="fa-solid fa-shield-halved"></i> pfSense</a>
+<a href="/pfsense.html"><i class="fa-solid fa-shield-halved"></i> pfSense</a>
+<a class="active" href="/documentation.html">
+<i class="fa-solid fa-book"></i>
+Documentation
+</a>
 </nav>
 <div class="time">
 <i class="fa-regular fa-clock"></i>
@@ -159,31 +175,117 @@ function iconForFile(name) {
     return icons[ext] || '📁';
 }
 
+// v2026.11.28-14 : sub-folders of /documents/ are shown (one folder = a collapsible section with its documents);
+// read up to 3 levels deep; the list is only redrawn when it changed (open folders stay open);
+// open folders are remembered in the browser.
+const DOCS_MAX_DEPTH = 3;
+const DOCS_OPEN_KEY = 'docs-open-folders';
+let docsLastList = '';
+
+function urlPath(path) {
+    return path.split('/').map(encodeURIComponent).join('/');
+}
+
+function escapeHtml(t) {
+    return String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function readOpenFolders() {
+    try { return JSON.parse(localStorage.getItem(DOCS_OPEN_KEY) || '[]'); } catch (e) { return []; }
+}
+
+function saveOpenFolders() {
+    try {
+        const open = [...document.querySelectorAll('#docs-list details[open]')].map(d => d.dataset.path);
+        localStorage.setItem(DOCS_OPEN_KEY, JSON.stringify(open));
+    } catch (e) { /* browser without storage: nothing to do */ }
+}
+
+// Reads one folder (Nginx JSON index) and its sub-folders
+async function readFolder(path, depth) {
+    const res = await fetch(DOCS_URL + (path ? urlPath(path) + '/' : ''), {
+        headers: { 'Accept': 'application/json' }, cache: 'no-store'
+    });
+    if (!res.ok) throw new Error('Loading error: ' + (path || 'documents') + ' (' + res.status + ')');
+    const entries = await res.json();
+
+    const files = entries
+        .filter(f => f.type === 'file')
+        .map(f => f.name)
+        .sort((a, b) => a.localeCompare(b));
+
+    const folders = [];
+    const names = entries
+        .filter(f => f.type === 'directory' && !f.name.startsWith('.'))
+        .map(f => f.name)
+        .sort((a, b) => a.localeCompare(b));
+    for (const name of names) {
+        const subPath = path ? path + '/' + name : name;
+        if (depth < DOCS_MAX_DEPTH) {
+            try {
+                folders.push(await readFolder(subPath, depth + 1));
+            } catch (e) {
+                console.error(e);
+                folders.push({ name, path: subPath, files: [], folders: [], error: true });
+            }
+        } else {
+            folders.push({ name, path: subPath, files: [], folders: [], tooDeep: true });
+        }
+    }
+    return { name: path.split('/').pop(), path, files, folders };
+}
+
+function countFiles(d) {
+    return d.files.length + d.folders.reduce((n, s) => n + countFiles(s), 0);
+}
+
+function filesHtml(d) {
+    return d.files.map(name => {
+        const path = d.path ? d.path + '/' + name : name;
+        return `
+            <p>
+                <a href="${DOCS_URL}${urlPath(path)}" target="_blank">
+                    ${iconForFile(name)} ${escapeHtml(name)}
+                </a>
+            </p>`;
+    }).join('');
+}
+
+function folderHtml(d, open) {
+    const n = countFiles(d);
+    let content = filesHtml(d) + d.folders.map(s => folderHtml(s, open)).join('');
+    if (d.error) content = '<p class="docs-empty">Unable to read this folder (folder permissions?).</p>';
+    else if (d.tooDeep) content = '<p class="docs-empty">Folder too deep: not shown.</p>';
+    else if (n === 0) content = '<p class="docs-empty">Empty folder.</p>';
+    const isOpen = open.includes(d.path) ? ' open' : '';
+    return `
+        <details class="docs-dossier" data-path="${escapeHtml(d.path)}"${isOpen}>
+            <summary>📂 ${escapeHtml(d.name)} <span class="docs-nb">${n} document${n > 1 ? 's' : ''}</span></summary>
+            <div class="docs-contenu">${content}</div>
+        </details>`;
+}
+
 async function loadDocuments() {
     try {
-        const res = await fetch(DOCS_URL, { headers: { 'Accept': 'application/json' } });
-        if (!res.ok) throw new Error('Loading error');
-        const files = await res.json();
+        const rootFolder = await readFolder('', 1);
 
-        const list = files
-            .filter(f => f.type === 'file')
-            .sort((a, b) => a.name.localeCompare(b.name));
+        // Only redraw if something changed (keeps the open folders and the scroll position)
+        const signature = JSON.stringify(rootFolder);
+        if (signature === docsLastList) return;
+        docsLastList = signature;
 
         const container = document.getElementById('docs-list');
 
-        if (list.length === 0) {
+        if (rootFolder.files.length === 0 && rootFolder.folders.length === 0) {
             container.innerHTML = '<p>No document found.</p>';
             return;
         }
 
-        container.innerHTML = list.map(f => `
-            <p>
-                <a href="${DOCS_URL}${encodeURIComponent(f.name)}" target="_blank">
-                    ${iconForFile(f.name)} ${f.name}
-                </a>
-            </p>
-        `).join('');
+        const open = readOpenFolders();
+        container.innerHTML = filesHtml(rootFolder) + rootFolder.folders.map(d => folderHtml(d, open)).join('');
+        container.querySelectorAll('details').forEach(d => d.addEventListener('toggle', saveOpenFolders));
     } catch (err) {
+        docsLastList = '';
         document.getElementById('docs-list').innerHTML = '<p>Unable to load the document list.</p>';
         console.error(err);
     }
@@ -300,5 +402,6 @@ setInterval(loadVersions, 60000);   // check every minute if VERSIONS.txt has ch
 </script>
 <script src="./js/clock.js"></script>
 <script src="./js/fit-page.js"></script>
+<script src="./js/style-switch.js?v=v2026.11.28-14"></script>
 </body>
 </html>
