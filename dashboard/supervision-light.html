@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<!-- supervision-light.html : v2026.11.29-3 : Light version of supervision.html (v2026.11.28-14), built automatically by scripts/make_style.py: same content, style css/light.css and js/light.js -->
-<!-- supervision.html : v2026.11.28-14 : new menu order ; Aurora / Light style buttons ; fit-page.js minimum zoom 85 % (bigger text) ; v2026.11.17-1 : English version (MY HOMELAB starter kit). NOC page: devices status, rack temperature with history, pings, Ollama GPU and models -->
+<!-- supervision-light.html : v2026.11.29-4 : Light version of supervision.html (v2026.11.29-4), built automatically by scripts/make_style.py: same content, style css/light.css and js/light.js -->
+<!-- supervision.html : v2026.11.29-4 : example entity names ; v2026.11.28-14 : new menu order ; Aurora / Light style buttons ; fit-page.js minimum zoom 85 % (bigger text) ; v2026.11.17-1 : English version (MY HOMELAB starter kit). NOC page: devices status, rack temperature with history, pings, Ollama GPU and models -->
 <html lang="en" class="light">
 
 <head>
@@ -176,8 +176,8 @@ linear-gradient(90deg,#00eaff,#00ff88);
 <style id="zoom-mobile">@media (max-width:900px){html{zoom:0.9}}</style>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="./css/light.css?v=v2026.11.29-3">
-<script src="./js/light.js?v=v2026.11.29-3"></script>
+<link rel="stylesheet" href="./css/light.css?v=v2026.11.29-4">
+<script src="./js/light.js?v=v2026.11.29-4"></script>
 </head>
 
 
@@ -761,7 +761,7 @@ MY HOMELAB © 2026
 
 
 <script src="./js/clock.js"></script>
-<script src="./js/fit-page-light.js?v=v2026.11.29-3" data-min="0.85"></script>
+<script src="./js/fit-page-light.js?v=v2026.11.29-4" data-min="0.85"></script>
 </body>
 
 <script>
@@ -914,7 +914,7 @@ document.addEventListener("DOMContentLoaded", () => {
             //  - IGNORER: entities not to watch (e.g. unplugged seasonal decoration).
             const SANS_ETAT = ['scene', 'button', 'input_button', 'event', 'tts', 'stt', 'notify', 'ai_task',
                                'conversation', 'wake_word', 'image', 'update', 'person', 'device_tracker'];
-            const IGNORER = [];   // ex. ['switch.sapin_de_noel', 'switch.sapin_de_noel_led']
+            const IGNORER = [];   // ex. ['switch.christmas_tree', 'switch.christmas_tree_led']
             const unavailable = states.filter(s => {
                 const domaine = s.entity_id.split('.')[0];
                 return s.state === 'unavailable'
@@ -952,7 +952,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const tempEl = document.getElementById('rack-temp');
         const statusEl = document.getElementById('rack-temp-status');
         if (!tempEl || !statusEl) return;
-        const sensor = states.find(x => x.entity_id === 'sensor.temp_rack_server_temperature');
+        const sensor = states.find(x => x.entity_id === 'sensor.rack_temperature');
         const v = sensor ? parseFloat(sensor.state) : NaN;
         if (isNaN(v)) {
             tempEl.innerText = '--°C';
@@ -972,7 +972,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // --- Rack temperature history ---
     // A click on the Temperature card shows the Home Assistant history, one point per hour
     // (one bar per hour, colored by the worst value of the hour). Another click on the icon or the title goes back to live.
-    const RACK_CAPTEUR = 'sensor.temp_rack_server_temperature';
+    const RACK_CAPTEUR = 'sensor.rack_temperature';
     const RACK_ATTENTION = 30, RACK_CRITIQUE = 35;   // same thresholds as the card
     let rackJours = 3, rackPoints = [], rackMinuterie = null;
 

@@ -14,7 +14,7 @@ gives it a home-screen icon and a cleaner full-screen view.
    recreate the Gradle wrapper on its own.
 2. Set **your** dashboard address in two places:
    - `app/src/main/java/app/homelab/dashboard/MainActivity.kt` — the line
-     `private val dashboardUrl = "http://192.168.1.30:8085/"`
+     `private val dashboardUrl = "http://192.168.100.10:8085/"`
    - `app/src/main/res/xml/network_security_config.xml` — the `<domain>` line
      (plain http is allowed only for the local addresses listed there)
 3. Build the app: **Build → Build Bundle(s) / APK(s) → Build APK(s)**. Android Studio

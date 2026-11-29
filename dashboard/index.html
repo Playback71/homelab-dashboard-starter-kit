@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- index.html : v2026.11.28-14 : new menu order ; Aurora / Light style buttons in the top bar ; v2026.11.17-4 : English version (MY HOMELAB starter kit). Home page: TrueNAS and Synology (Glances), NOC summary, deadlines, external access -->
+<!-- index.html : v2026.11.29-4 : example pool size ; v2026.11.28-14 : new menu order ; Aurora / Light style buttons in the top bar ; v2026.11.17-4 : English version (MY HOMELAB starter kit). Home page: TrueNAS and Synology (Glances), NOC summary, deadlines, external access -->
 <html lang="en">
 
 <head>
@@ -311,14 +311,14 @@
                 }
 
                 // NAS STORAGE -> the whole ZFS pool "volume1".
-                // In ZFS, each dataset (volume1, Proxmox, Backup_ha, etc.) reports ONLY its
+                // In ZFS, each dataset (volume1, apps, backups, etc.) reports ONLY its
                 // own direct usage, never the pool total - so no line of data.fs
-                // matches the "2.84 TiB / 3.62 TB" shown in the TrueNAS interface.
+                // matches the "used / total" shown in the TrueNAS interface.
                 // The "free" field however IS shared by all datasets of the pool,
                 // so we read it on the root mount point and compute the % ourselves
                 // with the real total size of the pool (from "zpool list" / "zfs list").
                 // Put YOUR pool size in bytes below, and YOUR mount point.
-                const TRUENAS_POOL_TOTAL_BYTES = 3861793939456; // volume1 : ~3.62 TB (3.51 TiB) total
+                const TRUENAS_POOL_TOTAL_BYTES = 4000000000000; // example: a 4 TB pool, put YOUR size here
                 const nasDisk = data.fs.find(f => f.mnt_point === '/mnt/volume1')
                     || data.fs.find(f => f.device_name === 'volume1')
                     || data.fs.find(f => f.device_name && f.device_name.toLowerCase().includes('volume1'));

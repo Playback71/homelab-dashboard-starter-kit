@@ -1,5 +1,19 @@
 VERSIONS.txt : log of every change to the dashboard (example)
 
+2026-11-29  v2026.11.29-4
+-------------------------
+Privacy and consistency review of the whole kit (every file, every image, the full git history):
+       no key, password, real address or domain was found. Clean-up of the small leftovers:
+       Android app: example address 192.168.100.10 (like the Nginx example) instead of an address of the
+       original network. Sample data (sante-truenas.json, echeances.json): fictitious values. Example names
+       instead of the original ones: phone notify service, Home Assistant entities, hardware models
+       (Proxmox nodes, pfSense subtitle), pool size. Workflows: n8n instance id, UniFi site id, data table
+       and credential ids replaced (A_REMPLIR or a placeholder to fill in), UniFi account name A_REMPLIR,
+       one label per device everywhere (IP_PRIVEE_n, PORT_n, DOMAINE_1), wording left over from the
+       masking corrected. reseau.html: "in progress" (a French leftover). Screenshots: style images taken
+       again with the new sample data; provider names and the Nextcloud version blurred on the
+       screenshots of the live dashboard. The *-aurora.html and *-light.html pages were rebuilt.
+
 2026-11-29  v2026.11.29-3
 -------------------------
 Site : Aurora and Light styles on phones and tablets: the links to the other styles were only in the side
