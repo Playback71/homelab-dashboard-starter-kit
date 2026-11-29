@@ -1,5 +1,14 @@
 VERSIONS.txt : log of every change to the dashboard (example)
 
+2026-11-29  v2026.11.29-3
+-------------------------
+Site : Aurora and Light styles on phones and tablets: the links to the other styles were only in the side
+       menu of the computer layout, so they were invisible on a phone (and in the Android app); they are now
+       in the top bar, between the logo and the clock, with short labels ("Classic", "Light" or "Aurora").
+       Narrow phones (480 px or less): logo icon only, so the logo, the style links and the clock fit on one
+       line (checked from 412 to 340 px wide). The *-aurora.html and *-light.html pages were rebuilt with
+       scripts/make_style.py. Android app: clear its cache after the update.
+
 2026-11-28  v2026.11.28-14
 -------------------------
 Site : two new styles for every page, Aurora (dark frosted glass, moving auroras, side menu) and Light

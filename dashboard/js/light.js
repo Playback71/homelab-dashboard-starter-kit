@@ -1,4 +1,4 @@
-// light.js : v2026.11.28-14 : English version (MY HOMELAB starter kit). Additions of the Light style (*-light.html pages only)
+// light.js : v2026.11.29-3 : links to the other styles also on phones and tablets (short labels in the top bar, between the logo and the clock); narrow phones (480 px or less): logo icon only, so the clock stays on the top line ; v2026.11.28-14 : English version (MY HOMELAB starter kit). Additions of the Light style (*-light.html pages only)
 // 1. Colour adapter: the pages and scripts write colours meant for a black background
 //    (neon green, cyan, yellow, white text). On white, any text colour that is too pale is replaced by
 //    a darker version of the same hue (neon green -> dark green, red -> dark red, white -> almost black),
@@ -244,8 +244,8 @@
             pied.className = 'c-pied';
             var base = page().replace('-light.html', '');
             pied.innerHTML =
-                '<a class="c-style" href="/' + base + '.html"><i class="fa-solid fa-palette"></i> Classic style</a>' +
-                '<a class="c-style" href="/' + base + '-aurora.html"><i class="fa-solid fa-wand-magic-sparkles"></i> Aurora style</a>';
+                '<a class="c-style" href="/' + base + '.html"><i class="fa-solid fa-palette"></i> <span class="c-long">Classic style</span><span class="c-court">Classic</span></a>' +
+                '<a class="c-style" href="/' + base + '-aurora.html"><i class="fa-solid fa-wand-magic-sparkles"></i> <span class="c-long">Aurora style</span><span class="c-court">Aurora</span></a>';
             header.appendChild(pied);
         }
         var hero = document.querySelector('.hero');
