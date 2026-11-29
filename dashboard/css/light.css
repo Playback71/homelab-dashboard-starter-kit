@@ -1,4 +1,4 @@
-/* light.css : v2026.11.28-14 : English version (MY HOMELAB starter kit). "Light" style, for the *-light.html pages only (the other pages do not load it).
+/* light.css : v2026.11.29-3 : links to the other styles also on phones and tablets (short labels in the top bar, between the logo and the clock); narrow phones (480 px or less): logo icon only, so the clock stays on the top line ; v2026.11.28-14 : English version (MY HOMELAB starter kit). "Light" style, for the *-light.html pages only (the other pages do not load it).
    Very pale grey background, white menu on the left, white panels with a pale blue title band, very pale grey
    cards with a thin border, blue accent, Inter font, no neon effect, everything 10 % larger than the classic pages.
    The colours written by the scripts (meant for a black background) are darkened automatically by js/light.js.
@@ -95,7 +95,9 @@ html.light .time i { color: var(--c-bleu); }
 /* Items added by light.js */
 html.light .c-date { display: block; font-weight: 500; font-size: 12.5px; color: var(--c-doux); margin-top: 2px; }
 html.light .c-date::first-letter { text-transform: uppercase; }
-html.light .c-pied { display: none; }
+html.light .c-pied { display: flex; gap: 6px; align-items: center; flex: 0 0 auto; order: 1; }
+html.light header .time { order: 2; }
+html.light .c-court { display: none; }
 html.light .c-style {
   display: flex; align-items: center; gap: 10px;
   color: var(--c-texte-2); text-decoration: none; font-size: 13.5px; font-weight: 500;
@@ -156,7 +158,8 @@ html.light .c-style:hover { background: #f1f4f9; color: var(--c-texte); }
     line-height: 1.15;
   }
   html.light .time i { display: none; }
-  html.light .c-pied { display: flex; flex-direction: column; gap: 6px; }
+  html.light .c-pied { display: flex; flex-direction: column; align-items: stretch; gap: 6px; order: 0; }
+  html.light header .time { order: 0; }
   html.light main,
   html.light footer { margin-left: calc(var(--c-menu) * var(--c-echelle) / var(--az)); }
   html.light main { padding: 30px 36px; }
@@ -421,6 +424,10 @@ html.light footer { border-top: 1px solid var(--c-ligne); color: var(--c-doux); 
    TABLET AND PHONE
 ========================== */
 @media (max-width: 1100px) {
+  /* Style links: short labels in the top bar */
+  html.light .c-long { display: none; }
+  html.light .c-court { display: inline; }
+  html.light .c-style { padding: 6px 10px; font-size: 12.5px; white-space: nowrap; }
   html.light .time .c-date { display: none; }
 }
 @media (min-width: 901px) and (max-width: 1100px) {
@@ -433,6 +440,11 @@ html.light footer { border-top: 1px solid var(--c-ligne); color: var(--c-doux); 
   html.light .time { flex: 0 0 auto; font-size: 16px; }
 }
 @media (max-width: 900px) {
+  html.light .c-pied { margin-left: auto; gap: 4px; }
+  html.light .c-style { padding: 4px 8px; font-size: 11.5px; border-radius: 9px; }
+  html.light header .time { font-size: 15px; }
+  html.light header { column-gap: 8px; }
+  html.light .c-pied a i { display: none; }
   html.light .panel > h2:first-child { margin: 0 -16px 14px; padding: 12px 16px; }
   html.light main > .cards { padding: 10px; border-radius: 14px; margin-bottom: 14px; }
   /* Phone: the classic pages are at 90 %; Light is 10 % larger, so 99 % */
@@ -454,4 +466,10 @@ html.light footer { border-top: 1px solid var(--c-ligne); color: var(--c-doux); 
   html.light .card h2 { font-size: 10.5px; margin: 2px 32px 8px 0; }
   html.light .card .number { font-size: 23px; }
   html.light .card p { font-size: 11.5px; }
+}
+
+/* v2026.11.29-3 : narrow phones: logo icon only, so the logo, the style links and the clock fit on one line */
+@media (max-width: 480px) {
+  html.light .logo { font-size: 0; gap: 0; }
+  html.light header .time { white-space: nowrap; }
 }

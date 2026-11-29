@@ -1,4 +1,4 @@
-// aurora.js : v2026.11.28-14 : English version (MY HOMELAB starter kit). Small additions of the Aurora style (*-aurora.html pages only)
+// aurora.js : v2026.11.29-3 : links to the other styles also on phones and tablets (short labels in the top bar, between the logo and the clock); narrow phones (480 px or less): logo icon only, so the clock stays on the top line ; v2026.11.28-14 : English version (MY HOMELAB starter kit). Small additions of the Aurora style (*-aurora.html pages only)
 // - date under the clock, "MY HOMELAB · date" line above the page title
 // - "Classic style" and "Light style" links that open the same page in the other style
 // - compensates the zoom of fit-page-aurora.js so the side menu never hides the content
@@ -39,12 +39,12 @@
             var lien = document.createElement('a');
             lien.className = 'a-style';
             lien.href = '/' + page().replace('-aurora.html', '.html');
-            lien.innerHTML = '<i class="fa-solid fa-palette"></i> Classic style';
+            lien.innerHTML = '<i class="fa-solid fa-palette"></i> <span class="a-long">Classic style</span><span class="a-court">Classic</span>';
             pied.appendChild(lien);
             var light = document.createElement('a');
             light.className = 'a-style';
             light.href = '/' + page().replace('-aurora.html', '-light.html');
-            light.innerHTML = '<i class="fa-solid fa-sun"></i> Light style';
+            light.innerHTML = '<i class="fa-solid fa-sun"></i> <span class="a-long">Light style</span><span class="a-court">Light</span>';
             pied.appendChild(light);
             header.appendChild(pied);
         }
