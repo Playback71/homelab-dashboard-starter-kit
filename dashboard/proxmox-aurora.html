@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<!-- proxmox-aurora.html : v2026.11.29-3 : Aurora version of proxmox.html (v2026.11.28-14), built automatically by scripts/make_style.py: same content, style css/aurora.css and js/aurora.js -->
-<!-- proxmox.html : v2026.11.28-14 : new menu order ; Aurora / Light style buttons ; fit-page.js minimum zoom 85 % (bigger text) ; v2026.11.17-1 : English version (MY HOMELAB starter kit). Proxmox page: nodes, disks health, backups, VMs and containers, recent operations -->
+<!-- proxmox-aurora.html : v2026.11.29-4 : Aurora version of proxmox.html (v2026.11.29-4), built automatically by scripts/make_style.py: same content, style css/aurora.css and js/aurora.js -->
+<!-- proxmox.html : v2026.11.29-4 : example hardware names ; v2026.11.28-14 : new menu order ; Aurora / Light style buttons ; fit-page.js minimum zoom 85 % (bigger text) ; v2026.11.17-1 : English version (MY HOMELAB starter kit). Proxmox page: nodes, disks health, backups, VMs and containers, recent operations -->
 <html lang="en" class="aurora">
 
 <head>
@@ -36,8 +36,8 @@ href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
 <style id="zoom-mobile">@media (max-width:900px){html{zoom:0.9}}</style>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="./css/aurora.css?v=v2026.11.29-3">
-<script src="./js/aurora.js?v=v2026.11.29-3"></script>
+<link rel="stylesheet" href="./css/aurora.css?v=v2026.11.29-4">
+<script src="./js/aurora.js?v=v2026.11.29-4"></script>
 </head>
 
 
@@ -161,8 +161,8 @@ MY HOMELAB © 2026
 <script>
 /* One endpoint per node: Nginx relays /pve/<key>/ to the node API */
 const NODES = [
-  { key: 'proxmox1', label: 'PROXMOX 1', model: 'Dell OptiPlex 7060' },
-  { key: 'proxmox2', label: 'PROXMOX 2', model: 'Dell Precision T1700' }
+  { key: 'proxmox1', label: 'PROXMOX 1', model: 'Mini PC' },        // put YOUR hardware here
+  { key: 'proxmox2', label: 'PROXMOX 2', model: 'Tower server' }   // put YOUR hardware here
 ];
 const BASE = '/pve/';
 const REFRESH_MS = 15000;
@@ -357,7 +357,7 @@ setInterval(load, REFRESH_MS);
 </script>
 
 <script src="./js/clock.js"></script>
-<script src="./js/fit-page-aurora.js?v=v2026.11.29-3" data-min="0.85"></script>
+<script src="./js/fit-page-aurora.js?v=v2026.11.29-4" data-min="0.85"></script>
 </body>
 
 </html>

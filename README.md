@@ -56,7 +56,8 @@ way to adapt it is with Claude, step by step — see `2_PROMPT_FOR_CLAUDE.txt`.
 
 > No keys, passwords, real IP addresses or domains are in this repository.
 > Addresses shown are examples (`192.168.100.x`), and secrets are marked `A_REMPLIR`
-> ("to fill in").
+> ("to fill in"). The sample data files hold fictitious values, and the screenshots taken
+> on the live dashboard have their addresses and provider names blurred.
 
 ---
 

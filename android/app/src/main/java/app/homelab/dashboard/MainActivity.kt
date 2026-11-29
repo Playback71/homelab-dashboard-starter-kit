@@ -16,7 +16,7 @@ import android.webkit.WebViewClient
 class MainActivity : Activity() {
 
     // Your dashboard address — CHANGE this line to point at your own dashboard
-    private val dashboardUrl = "http://192.168.1.30:8085/"
+    private val dashboardUrl = "http://192.168.100.10:8085/"
 
     private lateinit var web: WebView
 

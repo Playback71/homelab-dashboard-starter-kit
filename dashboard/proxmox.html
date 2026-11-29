@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- proxmox.html : v2026.11.28-14 : new menu order ; Aurora / Light style buttons ; fit-page.js minimum zoom 85 % (bigger text) ; v2026.11.17-1 : English version (MY HOMELAB starter kit). Proxmox page: nodes, disks health, backups, VMs and containers, recent operations -->
+<!-- proxmox.html : v2026.11.29-4 : example hardware names ; v2026.11.28-14 : new menu order ; Aurora / Light style buttons ; fit-page.js minimum zoom 85 % (bigger text) ; v2026.11.17-1 : English version (MY HOMELAB starter kit). Proxmox page: nodes, disks health, backups, VMs and containers, recent operations -->
 <html lang="en">
 
 <head>
@@ -158,8 +158,8 @@ MY HOMELAB © 2026
 <script>
 /* One endpoint per node: Nginx relays /pve/<key>/ to the node API */
 const NODES = [
-  { key: 'proxmox1', label: 'PROXMOX 1', model: 'Dell OptiPlex 7060' },
-  { key: 'proxmox2', label: 'PROXMOX 2', model: 'Dell Precision T1700' }
+  { key: 'proxmox1', label: 'PROXMOX 1', model: 'Mini PC' },        // put YOUR hardware here
+  { key: 'proxmox2', label: 'PROXMOX 2', model: 'Tower server' }   // put YOUR hardware here
 ];
 const BASE = '/pve/';
 const REFRESH_MS = 15000;

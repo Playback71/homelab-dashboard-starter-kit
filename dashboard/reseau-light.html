@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<!-- reseau-light.html : v2026.11.29-3 : Light version of reseau.html (v2026.11.28-14), built automatically by scripts/make_style.py: same content, style css/light.css and js/light.js -->
-<!-- reseau.html : v2026.11.28-14 : new menu order ; Aurora / Light style buttons in the top bar ; v2026.11.17-10 : English version (MY HOMELAB starter kit). Network page: Internet diagnosis chain, device history on click, 30-day outage log, network map with Kuma history -->
+<!-- reseau-light.html : v2026.11.29-4 : Light version of reseau.html (v2026.11.29-4), built automatically by scripts/make_style.py: same content, style css/light.css and js/light.js -->
+<!-- reseau.html : v2026.11.29-4 : "in progress" instead of a French leftover in the outage list ; v2026.11.28-14 : new menu order ; Aurora / Light style buttons in the top bar ; v2026.11.17-10 : English version (MY HOMELAB starter kit). Network page: Internet diagnosis chain, device history on click, 30-day outage log, network map with Kuma history -->
 <html lang="en" class="light">
 
 <head>
@@ -270,8 +270,8 @@ margin-top:6px;
 .ha-note{margin-top:10px;font-size:1rem;color:#e8f6ff;text-align:center;}
 @media (max-width:900px){.ha-boite{padding:14px 12px;}.ha-boutons button{padding:6px 12px;font-size:.95rem;}.ha-info,.ha-resume{font-size:.95rem;}}
 </style>
-<link rel="stylesheet" href="./css/light.css?v=v2026.11.29-3">
-<script src="./js/light.js?v=v2026.11.29-3"></script>
+<link rel="stylesheet" href="./css/light.css?v=v2026.11.29-4">
+<script src="./js/light.js?v=v2026.11.29-4"></script>
 </head>
 
 
@@ -833,7 +833,7 @@ document.addEventListener("DOMContentLoaded", () => {
             listeEl.innerHTML = '<p class="diag-vide">No outage in the available history</p>';
         } else {
             listeEl.innerHTML = incidents.slice(0, 10).map(x => {
-                const fin = x.fin ? hhmm(x.fin) + " (" + duree(x.fin - x.debut) + ")" : "en cours (" + duree(Date.now() - x.debut) + ")";
+                const fin = x.fin ? hhmm(x.fin) + " (" + duree(x.fin - x.debut) + ")" : "in progress (" + duree(Date.now() - x.debut) + ")";
                 const ordre = x.ordre.map(o => o.nom + " " + hhmmss(o.t)).join(" · ");
                 const court = x.fin && (x.fin - x.debut) < 3 * 60000;
                 return '<div class="diag-incident' + (court ? " court" : "") + '">' + jourHeure(x.debut) + " → " + fin +
@@ -874,7 +874,7 @@ document.addEventListener("DOMContentLoaded", () => {
             listeEl.innerHTML = '<p class="diag-vide">No outage recorded</p>';
         } else {
             listeEl.innerHTML = J.pannes.slice(0, 20).map(x => {
-                const fin = x.fin ? hhmm(t(x.fin)) + " (" + duree(t(x.fin) - t(x.debut)) + ")" : "en cours (" + duree(Date.now() - t(x.debut)) + ")";
+                const fin = x.fin ? hhmm(t(x.fin)) + " (" + duree(t(x.fin) - t(x.debut)) + ")" : "in progress (" + duree(Date.now() - t(x.debut)) + ")";
                 const ordre = x.ordre.map((a, k) => '<li><span class="num">' + (k + 1) + '.</span><span><b>' + a.nom + '</b> down at ' + hhmmss(t(a.tombe)) +
                     (a.revenu ? ', back at ' + hhmmss(t(a.revenu)) : ', not back yet') + '</span></li>').join("");
                 const court = x.fin && (t(x.fin) - t(x.debut)) < 3 * 60000;
@@ -993,7 +993,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 <script src="./js/clock.js"></script>
 <script src="./js/noc-cards.js"></script>
-<script src="./js/fit-page-light.js?v=v2026.11.29-3"></script>
+<script src="./js/fit-page-light.js?v=v2026.11.29-4"></script>
 <!-- Device history (opens when you click a card of the network map) -->
 <div class="ha-fond" id="ha-fond" hidden>
   <div class="ha-boite" role="dialog" aria-modal="true" aria-labelledby="ha-titre">

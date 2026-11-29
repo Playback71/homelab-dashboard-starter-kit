@@ -1,6 +1,6 @@
 MY HOMELAB - DASHBOARD EXAMPLE (web pages)
 ==========================================
-Version: v2026.11.28-14
+Version: v2026.11.29-4
 
 These are the real dashboard pages of the MY HOMELAB project, translated to English.
 Use them as a BASE or as an EXAMPLE of the look (dark theme, neon cyan, cards).
@@ -97,7 +97,7 @@ WHAT TO CHANGE FIRST
 --------------------
 - Uptime Kuma monitor IDs: in journal.html, reseau.html and supervision.html the cards use the
   monitor numbers of the original homelab (look for "ID" in the comments). Some monitors are
-  found by NAME (pfSense, "Server VPN", "ISP Provider"...). Rename them, or change the names in the code.
+  found by NAME (pfSense, "NordVPN (tunnel)", "ISP (WAN)", "USW Pro Max-1"...). Rename them, or change the names in the code.
 - The Internet diagnosis chain (reseau.html, const CHAINE): one entry per link, from the bottom
   (your switch) to the top (the Internet or your VPN). Keep only the links you have.
 - The network map (reseau.html, rows 1 to 5): your own devices.
