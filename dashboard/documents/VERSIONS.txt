@@ -1,5 +1,10 @@
 VERSIONS.txt : log of every change to the dashboard (example)
 
+2026-11-30  v2026.11.30-1
+-------------------------
+index.html     Synology NAS title: the fa-synology icon does not exist in Font Awesome, so Aurora and Light
+               showed an empty icon box; now fa-hard-drive. index-aurora.html and index-light.html rebuilt.
+
 2026-11-29  v2026.11.29-4
 -------------------------
 Privacy and consistency review of the whole kit (every file, every image, the full git history):
