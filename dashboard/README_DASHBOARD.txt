@@ -27,7 +27,7 @@ WHAT IS IN THIS FOLDER
                        tap the WAN blocks, SYN scans or Snort alerts card for its history
                        (1, 3, 7 or 30 days, read from Loki through /loki-api/, with a
                        comparison against the period before)
-  menaces.html         Threat map: every connection pfSense blocks on the WAN and every Snort alert
+  menaces.html         Threat map: every packet pfSense blocks on the WAN and every Snort alert
                        from the internet, as an arc from the attacker's location to the house;
                        tabs Live (last 15 minutes replayed as animated hits), 1 hour and 24 hours;
                        tap an IP for its city, provider, ports and an AbuseIPDB link; threat level

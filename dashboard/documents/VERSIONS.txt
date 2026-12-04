@@ -1,5 +1,11 @@
 VERSIONS.txt : log of every change to the dashboard (example)
 
+2026-12-04  v2026.12.04-1
+-------------------------
+menaces.html: the numbers are blocked PACKETS, not connections (pfSense's filterlog writes one line per
+       blocked packet, and a block rule keeps no state: a scanner that retries 3 times counts 3). Wording
+       fixed on the page, the cards and the README; the IPs counter is distinct source addresses.
+
 2026-12-03  v2026.12.03-6
 -------------------------
 New page menaces.html (menu "Threats"): live threat map. Every connection pfSense blocks on the WAN and
