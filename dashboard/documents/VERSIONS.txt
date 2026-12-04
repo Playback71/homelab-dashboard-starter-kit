@@ -1,5 +1,21 @@
 VERSIONS.txt : log of every change to the dashboard (example)
 
+2026-12-03  v2026.12.03-6
+-------------------------
+New page menaces.html (menu "Threats"): live threat map. Every connection pfSense blocks on the WAN and
+       every Snort alert from the internet is drawn on a world map (D3, Natural Earth) as an arc from the
+       attacker's location to the house; Live tab (last 15 minutes replayed over 5 minutes, one animated
+       hit per attempt), 1 hour and 24 hours tabs (40 most active IPs), countries hit in red, threat level
+       from n8n (fixed rules), details of an IP on tap (city, provider, ports, Snort signature, AbuseIPDB
+       link), full screen button. World map and libraries stored in the site (data/world-110m.json,
+       js/lib/), so it works without internet and over WireGuard.
+n8n: new workflow Carte_des_menaces.json: every 5 minutes, reads the WAN blocks and Snort alerts in Loki,
+       locates each IP with the free MaxMind GeoLite web service (30-day cache, 900 lookups a day at
+       most), hides your own devices (IPs seen passing to the WireGuard port in the last 7 days) and
+       the networks of IGNORER; webhook carte-menaces. Nginx example: /carte-menaces/ relay.
+"Threats" tab added to the menu of every page; scripts/make_style.py knows the new page; the
+       *-aurora.html and *-light.html pages were rebuilt.
+
 2026-11-30  v2026.11.30-1
 -------------------------
 index.html     Synology NAS title: the fa-synology icon does not exist in Font Awesome, so Aurora and Light
