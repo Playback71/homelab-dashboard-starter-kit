@@ -1,4 +1,4 @@
-"""make_style.py : v2026.11.28-14 : builds the pages of a style (aurora or light) from the classic pages.
+"""make_style.py : v2026.12.03-6 : menaces (threat map) added to PAGES ; v2026.11.28-14 : builds the pages of a style (aurora or light) from the classic pages.
 English version (MY HOMELAB starter kit).
 
 Usage (on the machine that holds the site folder):
@@ -14,7 +14,7 @@ Pages that are not in the site folder are skipped.
 Written by Claude (Anthropic) for the MY HOMELAB project - November 2026"""
 import re, sys, os
 
-PAGES = ["index", "journal", "reseau", "supervision", "proxmox", "pfsense", "documentation", "galerie"]
+PAGES = ["index", "journal", "reseau", "supervision", "proxmox", "pfsense", "menaces", "documentation", "galerie"]
 STYLES = {"aurora": "Aurora", "light": "Light"}
 
 

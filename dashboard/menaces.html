@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<!-- menaces.html : v2026.12.03-6 : first version (English) : live threat map (pfSense WAN blocks and Snort alerts coming from the internet, located with MaxMind GeoLite) read from the n8n workflow "Carte des menaces" through the Nginx relay /carte-menaces/ ; an arc from each IP to the house, live feed replayed, threat level computed by n8n (fixed rules) ; world map and libraries stored in the site (js/lib, data) -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Threat map HomeLab</title>
+<link rel="stylesheet" href="./css/style.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+<style>
+.online.degraded{color:#ffc107;border-color:#ffc107;background:rgba(255,193,7,.12);}
+.online.down{color:#ff4d4d;border-color:#ff4d4d;background:rgba(255,77,77,.12);}
+
+/* ---- Map ---- */
+.mtete{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px;}
+.mtete h2{margin-bottom:0;}
+.monglets{display:flex;gap:8px;flex-wrap:wrap;}
+.monglets button,.mplein{font:inherit;font-size:1rem;color:#e8f6ff;background:rgba(0,0,0,.35);border:1px solid rgba(0,238,255,.35);border-radius:10px;padding:7px 16px;cursor:pointer;}
+.monglets button.actif{background:rgba(0,238,255,.2);color:#00eaff;border-color:#00eaff;font-weight:700;}
+.monglets button .pt{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff4d4d;margin-right:7px;vertical-align:1px;box-shadow:0 0 8px #ff4d4d;animation:clign 1.2s infinite;}
+@keyframes clign{50%{opacity:.25}}
+.mplein{border-color:rgba(255,255,255,.3);}
+.mzone{position:relative;border-radius:18px;overflow:hidden;border:1px solid rgba(0,238,255,.3);
+  background:radial-gradient(ellipse at 50% 45%,#0b2a5a 0%,#061634 55%,#020a1c 100%);box-shadow:inset 0 0 60px rgba(0,120,255,.25);}
+.mzone svg{display:block;width:100%;height:auto;}
+.mzone .grille{position:absolute;inset:0;pointer-events:none;
+  background-image:linear-gradient(rgba(0,238,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(0,238,255,.06) 1px,transparent 1px);background-size:40px 40px;}
+.mzone .balayage{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,transparent 0%,rgba(0,238,255,.07) 50%,transparent 100%);
+  height:30%;animation:balaie 7s linear infinite;}
+@keyframes balaie{from{transform:translateY(-100%)}to{transform:translateY(340%)}}
+.pays{fill:#0d3b7a;stroke:#2d8bff;stroke-width:.5;stroke-opacity:.55;}
+.pays.touche{fill:#5a1430;stroke:#ff4d6d;stroke-opacity:.9;}
+.graticule{fill:none;stroke:rgba(0,238,255,.08);stroke-width:.5;}
+.arc{fill:none;stroke-linecap:round;}
+.arc.fond{stroke-opacity:.35;}
+.arc.choisi{stroke-opacity:1 !important;stroke-width:3 !important;}
+.point{cursor:pointer;}
+.maison-halo{fill:none;stroke:#00eaff;stroke-width:2;animation:onde 2.4s ease-out infinite;transform-box:fill-box;transform-origin:center;}
+@keyframes onde{from{transform:scale(.4);opacity:1}to{transform:scale(2.8);opacity:0}}
+.impact{fill:none;stroke:#ff4d4d;stroke-width:2;animation:impact 1s ease-out forwards;transform-box:fill-box;transform-origin:center;}
+@keyframes impact{from{transform:scale(.3);opacity:1}to{transform:scale(3.2);opacity:0}}
+.mencart{position:absolute;background:rgba(2,10,28,.78);border:1px solid rgba(0,238,255,.35);border-radius:12px;padding:12px 14px;backdrop-filter:blur(6px);}
+.mniveau{top:14px;right:14px;min-width:190px;text-align:center;}
+.mniveau .t{font-family:'Orbitron',sans-serif;font-size:.85rem;color:#e8f6ff;letter-spacing:1px;}
+.mniveau .v{font-family:'Orbitron',sans-serif;font-size:2rem;font-weight:700;margin-top:4px;}
+.mniveau i{font-size:1.6rem;margin-right:8px;}
+.mniveau.faible{border-color:#00ff88;}.mniveau.faible .v{color:#00ff88;text-shadow:0 0 14px #00ff88;}
+.mniveau.moyen{border-color:#ffc107;}.mniveau.moyen .v{color:#ffc107;text-shadow:0 0 14px #ffc107;}
+.mniveau.eleve{border-color:#ff4d4d;box-shadow:0 0 25px rgba(255,77,77,.45);}.mniveau.eleve .v{color:#ff4d4d;text-shadow:0 0 16px #ff4d4d;animation:clign 1.6s infinite;}
+.mcompte{top:14px;left:14px;font-size:1rem;color:#e8f6ff;line-height:1.6;}
+.mcompte b{font-family:'Orbitron',sans-serif;color:#ff6b6b;font-size:1.15rem;}
+.mlegende{bottom:14px;left:14px;font-size:.95rem;color:#e8f6ff;display:flex;gap:14px;flex-wrap:wrap;align-items:center;}
+.mlegende span{display:inline-flex;align-items:center;gap:6px;}
+.mlegende .c{width:12px;height:12px;border-radius:50%;}
+.minfo{bottom:14px;right:14px;max-width:340px;font-size:1rem;color:#fff;line-height:1.5;}
+.minfo .ip{font-family:'Orbitron',sans-serif;color:#ff6b6b;font-size:1.05rem;}
+.minfo a{color:#fff;font-weight:bold;}
+.mvide{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:1.2rem;color:#e8f6ff;}
+
+/* ---- Lists ---- */
+.tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-top:22px;}
+.tbox{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:16px;min-width:0;}
+.tbox h3{font-family:'Orbitron',sans-serif;font-size:1rem;color:#fff;margin-bottom:12px;}
+.tbox h3 i{color:#ff6b6b;margin-right:8px;}
+.trow{display:grid;grid-template-columns:minmax(0,1fr) 70px 56px;gap:10px;align-items:center;padding:5px 0;font-size:1rem;color:#fff;}
+.trow .bar{margin-top:0;height:10px;}
+.trow .bar span{background:linear-gradient(90deg,#ff4d4d,#ff8c42);}
+.tlabel{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tcount{text-align:right;font-weight:bold;}
+.tempty{font-size:1rem;color:#fff;padding:6px 0;}
+.fil{max-height:330px;overflow-y:auto;}
+.fev{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;padding:6px 0;border-top:1px solid rgba(255,255,255,.1);font-size:.98rem;color:#fff;}
+.fev:first-child{border-top:none;}
+.fev .h{color:#9fdcf0;font-variant-numeric:tabular-nums;}
+.fev .q{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fev.nouveau{animation:entre 1.2s ease-out;}
+@keyframes entre{from{background:rgba(255,77,77,.35)}to{background:transparent}}
+.tag{display:inline-block;font-size:.85rem;font-weight:700;padding:1px 7px;border-radius:6px;margin-right:6px;}
+.tag.b{background:rgba(255,77,77,.2);color:#ff6b6b;border:1px solid #ff4d4d;}
+.tag.s{background:rgba(255,140,66,.2);color:#ffad75;border:1px solid #ff8c42;}
+
+/* ---- Table of the attackers ---- */
+.atable{display:grid;max-height:420px;overflow-y:auto;}
+.arow{display:grid;grid-template-columns:150px minmax(0,1.3fr) minmax(0,1.6fr) 90px 80px 110px;gap:12px;padding:7px 0;border-top:1px solid rgba(255,255,255,.12);font-size:1rem;color:#fff;align-items:center;cursor:pointer;}
+.arow:hover,.arow.choisi{background:rgba(255,77,77,.12);}
+.arow.ahead{font-weight:bold;color:#ff8c42;border-top:none;position:sticky;top:0;background:#12181d;cursor:default;}
+.arow.ahead:hover{background:#12181d;}
+.arow .ip{font-weight:bold;}
+.arow .el{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.arow .n{text-align:right;font-variant-numeric:tabular-nums;}
+.wlink{color:#fff;text-decoration:underline;font-weight:bold;white-space:nowrap;}
+.wlink:hover{color:#ffc107;}
+.updated{text-align:center;font-size:1rem;margin:20px 0;}
+.mnote{font-size:1rem;color:#e8f6ff;margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+.mnote i{color:#00ff88;}
+
+/* Full screen (display mode) */
+#panneau-carte:fullscreen{background:#020617;padding:16px;overflow:auto;}
+#panneau-carte:fullscreen .mzone svg{max-height:calc(100vh - 90px);}
+
+@media (max-width:900px){
+  .mencart{position:static;margin:8px;border-radius:10px;}
+  .mzone{display:flex;flex-direction:column;}
+  .mzone svg{order:-1;}
+  .mniveau,.mcompte,.mlegende,.minfo{max-width:none;}
+  .mniveau .v{font-size:1.5rem;}
+  .arow{grid-template-columns:1fr 1fr;}
+  .arow.ahead{display:none;}
+  .monglets button,.mplein{padding:6px 11px;font-size:.95rem;}
+}
+</style>
+<style id="zoom-mobile">@media (max-width:900px){html{zoom:0.9}}</style>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+</head>
+
+<body class="compact-cards">
+<div class="background"></div>
+<div class="overlay"></div>
+
+<header>
+<div class="logo"><i class="fa-solid fa-server"></i> MY HOMELAB</div>
+<nav>
+<a href="/index.html"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+<a href="/journal.html"><i class="fa-solid fa-clock-rotate-left"></i> Journal</a>
+<a href="/reseau.html"><i class="fa-solid fa-network-wired"></i> Network</a>
+<a href="/supervision.html"><i class="fa-solid fa-eye"></i> Supervision</a>
+<a href="/proxmox.html"><i class="fa-solid fa-layer-group"></i> Proxmox</a>
+<a href="/pfsense.html"><i class="fa-solid fa-shield-halved"></i> pfSense</a>
+<a class="active" href="/menaces.html"><i class="fa-solid fa-crosshairs"></i> Threats</a>
+<a href="/documentation.html"><i class="fa-solid fa-book"></i> Documentation</a>
+</nav>
+<div class="time">
+<i class="fa-regular fa-clock"></i>
+<span id="clock">00:00:00</span>
+</div>
+
+</header>
+
+<main>
+<section class="hero">
+<h1>THREAT MAP</h1>
+<p>Connections blocked by pfSense and Snort alerts coming from the internet</p>
+<div class="online" id="status"><i class="fa-solid fa-circle"></i> <span>Reading the data...</span></div>
+</section>
+
+<section class="panel" id="panneau-carte">
+<div class="mtete">
+<h2><i class="fa-solid fa-earth-americas"></i> Attacks on the house</h2>
+<div class="monglets" id="onglets">
+<button type="button" data-p="direct" class="actif"><span class="pt"></span>Live</button>
+<button type="button" data-p="1h">1 hour</button>
+<button type="button" data-p="24h">24 hours</button>
+<button type="button" class="mplein" id="plein" hidden><i class="fa-solid fa-expand"></i> Full screen</button>
+</div>
+</div>
+<div class="mzone" id="mzone">
+<div class="grille"></div>
+<div class="balayage"></div>
+<svg id="carte" viewBox="0 0 1000 520" role="img" aria-label="World map of the attacks"></svg>
+<div class="mencart mcompte" id="mcompte"></div>
+<div class="mencart mniveau" id="mniveau"><div class="t">THREAT LEVEL</div><div class="v">--</div></div>
+<div class="mencart mlegende">
+<span><span class="c" style="background:#00eaff;box-shadow:0 0 8px #00eaff"></span>Home</span>
+<span><span class="c" style="background:#ff4d4d"></span>Blocked by the firewall</span>
+<span><span class="c" style="background:#ff8c42"></span>Snort alert</span>
+</div>
+<div class="mencart minfo" id="minfo">Tap a point or a row of the table to see the details of an IP.</div>
+<div class="mvide" id="mvide">Loading the map…</div>
+</div>
+<p class="mnote"><i class="fa-solid fa-shield-halved"></i> Every one of these connections was already blocked by pfSense: the map shows where the knocking comes from, not intrusions.</p>
+</section>
+
+<section class="cards" id="cartes"></section>
+
+<section class="panel">
+<h2><i class="fa-solid fa-list"></i> Details</h2>
+<div class="tgrid">
+<div class="tbox"><h3><i class="fa-solid fa-flag"></i><span id="titre-pays">Countries</span></h3><div id="lpays"></div></div>
+<div class="tbox"><h3><i class="fa-solid fa-door-open"></i><span id="titre-ports">Targeted ports</span></h3><div id="lports"></div></div>
+<div class="tbox"><h3><i class="fa-solid fa-bolt"></i>Live (replayed)</h3><div class="fil" id="lfil"></div></div>
+</div>
+<div class="tbox" style="margin-top:18px">
+<h3><i class="fa-solid fa-user-secret"></i><span id="titre-att">Most active IPs</span></h3>
+<div class="atable" id="latt"></div>
+</div>
+</section>
+
+<p class="updated" id="updated"></p>
+</main>
+
+<footer>MY HOMELAB © 2026</footer>
+
+<script src="./js/lib/d3.v7.min.js?v=v2026.12.03-6"></script>
+<script src="./js/lib/topojson-client.min.js?v=v2026.12.03-6"></script>
+<script>
+// ===== Threat map (v2026.12.03-6) =====
+// Data: n8n workflow "Carte des menaces" (Nginx relay /carte-menaces/), refreshed every 5 minutes.
+// The threat level is computed by n8n with fixed rules; the page only displays it. JSON field names stay in French.
+const URL_DONNEES = '/carte-menaces/';
+const URL_MONDE = './data/world-110m.json?v=v2026.12.03-6';
+const REFRESH_MS = 60000;           // reads the data every minute (n8n rebuilds it every 5 minutes)
+const REJOUER_MS = 300000;          // the last 15 minutes are replayed over 5 minutes
+const COUL = { blocage: '#ff4d4d', snort: '#ff8c42', maison: '#00eaff' };
+const PORTS = { 21: 'FTP', 22: 'SSH', 23: 'Telnet', 25: 'SMTP', 53: 'DNS', 80: 'HTTP', 110: 'POP3', 123: 'NTP', 135: 'RPC', 139: 'NetBIOS',
+  143: 'IMAP', 161: 'SNMP', 389: 'LDAP', 443: 'HTTPS', 445: 'SMB', 465: 'SMTPS', 587: 'SMTP', 993: 'IMAPS', 1433: 'MSSQL', 1723: 'PPTP',
+  1900: 'SSDP', 2375: 'Docker', 3306: 'MySQL', 3389: 'RDP', 5060: 'SIP', 5432: 'PostgreSQL', 5900: 'VNC', 6379: 'Redis', 8080: 'HTTP-alt',
+  8443: 'HTTPS-alt', 9200: 'Elasticsearch', 11211: 'Memcached', 27017: 'MongoDB', 51820: 'WireGuard' };
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nb = v => Number(v || 0).toLocaleString('fr-CA');
+const nomPort = p => PORTS[p] ? p + ' (' + PORTS[p] + ')' : String(p);
+const deux = n => String(n).padStart(2, '0');
+const heure = t => { const d = new Date(t); return deux(d.getHours()) + ':' + deux(d.getMinutes()) + ':' + deux(d.getSeconds()); };
+const drapeau = c => /^[A-Z]{2}$/.test(c || '') ? String.fromCodePoint(...[...c].map(x => 0x1F1A5 + x.charCodeAt(0))) : '';
+
+const W = 1000, H = 520;
+const svg = d3.select('#carte');
+const projection = d3.geoNaturalEarth1();
+const chemin = d3.geoPath(projection);
+let gPays, gArcs, gPoints, gAnim, gMaison, paysGeo = [];
+let D = null, periode = 'direct', choisi = null, maisonXY = null;
+let minuteries = [], filAffiche = [];
+
+// ---- World map (file stored in the site, no internet needed) ----
+async function chargerMonde() {
+  const r = await fetch(URL_MONDE);
+  if (!r.ok) throw new Error('world map HTTP ' + r.status);
+  const monde = await r.json();
+  const pays = topojson.feature(monde, monde.objects.countries);
+  paysGeo = pays.features.filter(f => f.id !== '010');   // without Antarctica
+  projection.fitExtent([[10, 10], [W - 10, H - 10]], { type: 'FeatureCollection', features: paysGeo });
+  svg.append('path').attr('class', 'graticule').attr('d', chemin(d3.geoGraticule10()));
+  const defs = svg.append('defs');
+  defs.append('filter').attr('id', 'lueur').html('<feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>');
+  gPays = svg.append('g');
+  gPays.selectAll('path').data(paysGeo).join('path').attr('class', 'pays').attr('d', chemin);
+  gArcs = svg.append('g');
+  gAnim = svg.append('g').attr('filter', 'url(#lueur)');
+  gPoints = svg.append('g');
+  gMaison = svg.append('g');
+}
+
+// Curved arc from the attacker to the house (bends upward, higher for long distances)
+function arc(a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], dist = Math.hypot(dx, dy);
+  const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2 - Math.min(180, dist * 0.35);
+  return 'M' + a[0].toFixed(1) + ',' + a[1].toFixed(1) + ' Q' + mx.toFixed(1) + ',' + my.toFixed(1) + ' ' + b[0].toFixed(1) + ',' + b[1].toFixed(1);
+}
+const xy = o => (o && typeof o.lat === 'number' && typeof o.lon === 'number') ? projection([o.lon, o.lat]) : null;
+
+// List to draw for the tab: Live = IPs of the feed (15 min), otherwise the most active IPs of the period
+function listePeriode() {
+  if (!D) return [];
+  if (periode !== 'direct') return ((D.periodes || {})[periode] || {}).attaquants || [];
+  const m = new Map();
+  (D.evenements || []).forEach(e => {
+    const o = m.get(e.ip) || Object.assign({}, e, { n: 0, snort: 0, ports: new Set() });
+    if (e.type === 'snort') { o.snort++; o.sig = e.sig; o.prio = e.prio; } else o.n++;
+    if (e.port) o.ports.add(e.port);
+    m.set(e.ip, o);
+  });
+  return [...m.values()].map(o => Object.assign(o, { ports: [...o.ports] })).sort((a, b) => (b.n + b.snort * 10) - (a.n + a.snort * 10));
+}
+
+function dessiner() {
+  if (!gPays || !D) return;
+  const liste = listePeriode();
+  maisonXY = xy(D.maison);
+  // Countries hit: those that contain at least one attack point
+  gPays.selectAll('path').classed('touche', f => liste.some(a => typeof a.lat === 'number' && d3.geoContains(f, [a.lon, a.lat])));
+
+  const max = d3.max(liste, a => a.n + a.snort) || 1;
+  const larg = a => 0.8 + 2.4 * Math.sqrt((a.n + a.snort) / max);
+  const avecPos = liste.filter(a => xy(a));
+
+  gArcs.selectAll('path').data(maisonXY ? avecPos : [], a => a.ip).join('path')
+    .attr('class', a => 'arc fond' + (choisi === a.ip ? ' choisi' : ''))
+    .attr('d', a => arc(xy(a), maisonXY))
+    .attr('stroke', a => a.snort ? COUL.snort : COUL.blocage)
+    .attr('stroke-width', larg);
+
+  gPoints.selectAll('circle').data(avecPos, a => a.ip).join('circle')
+    .attr('class', 'point')
+    .attr('cx', a => xy(a)[0]).attr('cy', a => xy(a)[1])
+    .attr('r', a => 2.5 + 4 * Math.sqrt((a.n + a.snort) / max))
+    .attr('fill', a => a.snort ? COUL.snort : COUL.blocage)
+    .attr('stroke', a => choisi === a.ip ? '#fff' : 'none').attr('stroke-width', 2)
+    .on('mouseenter', (ev, a) => choisir(a.ip))
+    .on('click', (ev, a) => choisir(a.ip));
+
+  gMaison.selectAll('*').remove();
+  if (maisonXY) {
+    gMaison.append('circle').attr('class', 'maison-halo').attr('cx', maisonXY[0]).attr('cy', maisonXY[1]).attr('r', 10);
+    gMaison.append('circle').attr('cx', maisonXY[0]).attr('cy', maisonXY[1]).attr('r', 5).attr('fill', COUL.maison).attr('filter', 'url(#lueur)');
+    gMaison.append('text').attr('x', maisonXY[0] + 10).attr('y', maisonXY[1] + 20).attr('fill', COUL.maison)
+      .attr('font-size', 15).attr('font-family', 'Orbitron, sans-serif').text(D.maison.nom || 'Home');
+  }
+  const sansPos = liste.length - avecPos.length;
+  $('mvide').style.display = liste.length ? 'none' : 'flex';
+  $('mvide').textContent = periode === 'direct' ? 'No attempt in the last 15 minutes.' : 'No data for this period.';
+  $('mcompte').innerHTML = '<div><b>' + nb(liste.length) + '</b> IPs on the map' + (sansPos ? ' (' + sansPos + ' without a location)' : '') + '</div>' +
+    '<div><b>' + nb(D.totaux.wan_1h) + '</b> blocks · 1 h</div><div><b>' + nb(D.totaux.wan_24h) + '</b> blocks · 24 h</div>';
+  listes(liste);
+}
+
+// ---- Details of an IP ----
+function choisir(ip) {
+  choisi = ip;
+  const a = listePeriode().find(x => x.ip === ip) || (D.evenements || []).find(x => x.ip === ip);
+  if (!a) return;
+  gArcs.selectAll('path').classed('choisi', x => x.ip === ip);
+  gPoints.selectAll('circle').attr('stroke', x => x.ip === ip ? '#fff' : 'none');
+  document.querySelectorAll('.arow[data-ip]').forEach(r => r.classList.toggle('choisi', r.dataset.ip === ip));
+  const lieu = [a.ville, a.pays].filter(Boolean).join(', ') || 'Unknown location';
+  const ports = (a.ports || []).slice(0, 6).map(nomPort).join(', ');
+  $('minfo').innerHTML = '<div class="ip">' + esc(ip) + '</div>' +
+    '<div>' + drapeau(a.code) + ' ' + esc(lieu) + (a.rayon_km ? ' (within ' + a.rayon_km + ' km)' : '') + '</div>' +
+    (a.org ? '<div>' + esc(a.org) + '</div>' : '') +
+    '<div>' + nb(a.n) + ' block(s)' + (a.snort ? ' · ' + nb(a.snort) + ' Snort alert(s)' : '') + '</div>' +
+    (ports ? '<div>Ports: ' + esc(ports) + '</div>' : '') +
+    (a.sig ? '<div>Snort: ' + esc(a.sig) + '</div>' : '') +
+    '<div><a href="https://www.abuseipdb.com/check/' + encodeURIComponent(ip) + '" target="_blank" rel="noopener noreferrer">Check on AbuseIPDB</a></div>';
+}
+
+// ---- Lists under the map ----
+function boite(items, vide) {
+  if (!items.length) return '<p class="tempty">' + esc(vide) + '</p>';
+  const max = items[0].n || 1;
+  return items.map(it => '<div class="trow"><span class="tlabel" title="' + esc(it.k) + '">' + esc(it.k) + '</span>' +
+    '<div class="bar"><span style="width:' + Math.max(4, Math.round(it.n / max * 100)) + '%"></span></div><span class="tcount">' + nb(it.n) + '</span></div>').join('');
+}
+
+function listes(liste) {
+  const nomP = { direct: 'last 15 minutes', '1h': 'last hour', '24h': 'last 24 hours' }[periode];
+  // Countries
+  const pays = new Map();
+  liste.forEach(a => { const k = (drapeau(a.code) + ' ' + (a.pays || 'Unknown')).trim(); pays.set(k, (pays.get(k) || 0) + a.n + a.snort); });
+  $('titre-pays').textContent = 'Countries (' + nomP + ')';
+  $('lpays').innerHTML = boite([...pays].map(([k, n]) => ({ k, n })).sort((a, b) => b.n - a.n).slice(0, 10), 'No attempt.');
+  // Ports
+  let ports;
+  if (periode === 'direct') {
+    const m = new Map();
+    (D.evenements || []).forEach(e => { if (e.port) m.set(e.port, (m.get(e.port) || 0) + 1); });
+    ports = [...m].map(([p, n]) => ({ k: nomPort(p), n })).sort((a, b) => b.n - a.n).slice(0, 8);
+  } else ports = (((D.periodes || {})[periode] || {}).ports || []).map(x => ({ k: nomPort(x.port), n: x.n }));
+  $('titre-ports').textContent = 'Targeted ports (' + nomP + ')';
+  $('lports').innerHTML = boite(ports, 'No port.');
+  // Table
+  $('titre-att').textContent = 'Most active IPs (' + nomP + ')';
+  const lignes = liste.slice(0, 50).map(a =>
+    '<div class="arow' + (choisi === a.ip ? ' choisi' : '') + '" data-ip="' + esc(a.ip) + '"><span class="ip">' + esc(a.ip) + '</span>' +
+    '<span class="el">' + drapeau(a.code) + ' ' + esc([a.ville, a.pays].filter(Boolean).join(', ') || 'Unknown') + '</span>' +
+    '<span class="el" title="' + esc(a.sig || a.org) + '">' + (a.snort ? '<span class="tag s">Snort</span>' + esc(a.sig) : esc(a.org || '')) + '</span>' +
+    '<span class="n">' + nb(a.n) + '</span><span class="n">' + (a.snort ? nb(a.snort) : '') + '</span>' +
+    '<a class="wlink" href="https://www.abuseipdb.com/check/' + encodeURIComponent(a.ip) + '" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square"></i> AbuseIPDB</a></div>').join('');
+  $('latt').innerHTML = '<div class="arow ahead"><span>IP address</span><span>Location</span><span>Provider or alert</span><span class="n">Blocks</span><span class="n">Snort</span><span>Check</span></div>' +
+    (lignes || '<p class="tempty">No IP.</p>');
+}
+$('latt').addEventListener('click', ev => {
+  if (ev.target.closest('a')) return;
+  const r = ev.target.closest('.arow[data-ip]');
+  if (r) choisir(r.dataset.ip);
+});
+
+// ---- Live feed: the last 15 minutes replayed over 5 minutes (animated hit on the house) ----
+function rejouer() {
+  minuteries.forEach(clearTimeout);
+  minuteries = [];
+  const ev = (D.evenements || []).filter(e => typeof e.t === 'number').sort((a, b) => a.t - b.t);
+  if (!ev.length) { $('lfil').innerHTML = '<p class="tempty">No attempt in the last 15 minutes.</p>'; return; }
+  const t0 = ev[0].t, t1 = ev[ev.length - 1].t, duree = Math.max(1, t1 - t0);
+  filAffiche = [];
+  $('lfil').innerHTML = '';
+  ev.forEach(e => {
+    const delai = (e.t - t0) / duree * (REJOUER_MS - 5000);
+    minuteries.push(setTimeout(() => { tir(e); ajouterFil(e); }, delai));
+  });
+}
+
+function tir(e) {
+  if (document.hidden || !maisonXY) return;
+  const a = xy(e);
+  if (!a) return;
+  const coul = e.type === 'snort' ? COUL.snort : COUL.blocage;
+  const p = gAnim.append('path').attr('class', 'arc').attr('d', arc(a, maisonXY)).attr('stroke', coul).attr('stroke-width', 2.2);
+  const L = p.node().getTotalLength();
+  p.attr('stroke-dasharray', '40 ' + L).attr('stroke-dashoffset', 40)
+    .transition().duration(1400).ease(d3.easeQuadIn).attr('stroke-dashoffset', -L).remove()
+    .on('end', () => {
+      gAnim.append('circle').attr('class', 'impact').attr('cx', maisonXY[0]).attr('cy', maisonXY[1]).attr('r', 6).attr('stroke', coul)
+        .transition().delay(1000).remove();
+    });
+  gAnim.append('circle').attr('cx', a[0]).attr('cy', a[1]).attr('r', 3).attr('fill', coul).transition().duration(1500).attr('r', 10).attr('opacity', 0).remove();
+}
+
+function ajouterFil(e) {
+  const lieu = [e.ville, e.pays].filter(Boolean).join(', ') || 'Unknown';
+  const quoi = e.type === 'snort'
+    ? '<span class="tag s">Snort</span>' + esc(e.sig || 'alert')
+    : '<span class="tag b">Blocked</span>' + esc(e.proto ? e.proto.toUpperCase() : '') + (e.port ? ' port ' + esc(nomPort(e.port)) : '');
+  const div = document.createElement('div');
+  div.className = 'fev nouveau';
+  div.innerHTML = '<span class="h">' + heure(e.t).slice(0, 5) + '</span><span class="q" title="' + esc(e.ip + ' · ' + lieu) + '">' + quoi +
+    ' · ' + drapeau(e.code) + ' ' + esc(e.pays || 'Unknown') + ' · ' + esc(e.ip) + '</span>';
+  const fil = $('lfil');
+  fil.insertBefore(div, fil.firstChild);
+  while (fil.children.length > 60) fil.removeChild(fil.lastChild);
+}
+
+// ---- Top cards and threat level ----
+function cartes() {
+  const t = D.totaux || {};
+  const c = (icone, titre, val, sous, coul) => '<div class="card"><i class="fa-solid ' + icone + '"' + (coul ? ' style="color:' + coul + '"' : '') + '></i><h2>' + titre +
+    '</h2><div class="number"' + (coul ? ' style="color:' + coul + ';text-shadow:0 0 15px ' + coul + '"' : '') + '>' + nb(val) + '</div><p>' + sous + '</p></div>';
+  $('cartes').innerHTML =
+    c('fa-ban', 'Blocks 1 h', t.wan_1h, 'incoming connections blocked', '#ff4d4d') +
+    c('fa-users-viewfinder', 'IPs 1 h', t.ips_1h, 'different addresses', '#ff8c42') +
+    c('fa-calendar-day', 'Blocks 24 h', t.wan_24h, 'on the WAN', '#ff4d4d') +
+    c('fa-triangle-exclamation', 'Snort 24 h', t.snort_24h, 'alerts from the internet', t.snort_24h ? '#ff8c42' : '');
+  const n = D.niveau || {};
+  const box = $('mniveau');
+  box.className = 'mencart mniveau ' + (n.code || '');
+  const icone = n.code === 'eleve' ? 'fa-triangle-exclamation' : n.code === 'moyen' ? 'fa-circle-exclamation' : 'fa-shield-halved';
+  box.innerHTML = '<div class="t">THREAT LEVEL</div><div class="v"><i class="fa-solid ' + icone + '"></i>' + esc(({ FAIBLE: 'LOW', MOYEN: 'MEDIUM', 'ÉLEVÉ': 'HIGH' })[n.texte] || n.texte || '--') + '</div>';
+  box.title = (n.raisons || []).join('\n');
+  const st = $('status');
+  st.className = 'online' + (n.code === 'eleve' ? ' down' : n.code === 'moyen' ? ' degraded' : '');
+  st.querySelector('span').textContent = (n.raisons || ['Level ' + (n.texte || '?')])[0];   // the reasons come from n8n (LANGUE in the workflow)
+}
+
+// ---- Loading ----
+let derniereMaj = null;
+async function charger() {
+  try {
+    const r = await fetch(URL_DONNEES, { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.message || 'data unavailable');
+    const nouveau = j.maj !== derniereMaj;
+    D = j;
+    derniereMaj = j.maj;
+    cartes();
+    dessiner();
+    if (choisi) choisir(choisi);
+    if (nouveau) rejouer();
+    const age = Math.round((Date.now() - Date.parse(j.maj)) / 60000);
+    const g = j.geo || {};
+    $('updated').textContent = 'n8n data from ' + heure(Date.parse(j.maj)) + ' (' + (age <= 0 ? 'less than a minute' : age + ' min') +
+      ' ago) · MaxMind GeoLite locations: ' + nb(g.en_cache) + ' cached, ' + nb(g.recherches_aujourdhui) + ' lookups today' +
+      (g.erreur ? ' · MaxMind error: ' + g.erreur : '') + ((j.erreurs || []).length ? ' · failed Loki queries: ' + j.erreurs.length : '');
+    if (age > 15) {
+      $('status').className = 'online degraded';
+      $('status').querySelector('span').textContent = 'Data is ' + age + ' min old: check the n8n workflow "Carte des menaces"';
+    }
+  } catch (e) {
+    $('status').className = 'online down';
+    $('status').querySelector('span').textContent = 'Map unavailable (' + e.message + '): check the /carte-menaces/ relay and the n8n workflow';
+  }
+}
+
+$('onglets').addEventListener('click', ev => {
+  const b = ev.target.closest('button[data-p]');
+  if (!b) return;
+  periode = b.dataset.p;
+  document.querySelectorAll('#onglets button[data-p]').forEach(x => x.classList.toggle('actif', x === b));
+  dessiner();
+});
+
+// Full screen (display mode): only if the browser allows it (not always in the Android app)
+const panneau = $('panneau-carte');
+if (panneau.requestFullscreen) {
+  $('plein').hidden = false;
+  $('plein').addEventListener('click', () => {
+    if (document.fullscreenElement) document.exitFullscreen(); else panneau.requestFullscreen().catch(() => {});
+  });
+  document.addEventListener('fullscreenchange', () => {
+    $('plein').innerHTML = document.fullscreenElement ? '<i class="fa-solid fa-compress"></i> Exit' : '<i class="fa-solid fa-expand"></i> Full screen';
+  });
+}
+
+(async () => {
+  try {
+    await chargerMonde();
+  } catch (e) {
+    $('mvide').textContent = 'World map not found (' + e.message + '): check data/world-110m.json and js/lib/';
+    return;
+  }
+  await charger();
+  setInterval(() => { if (!document.hidden) charger(); }, REFRESH_MS);
+})();
+</script>
+<script src="./js/clock.js"></script>
+<script src="./js/fit-page.js?v=v2026.11.28-14" data-min="0.85"></script>
+<script src="./js/style-switch.js?v=v2026.11.28-14"></script>
+</body>
+</html>

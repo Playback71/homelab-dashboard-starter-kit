@@ -27,12 +27,19 @@ WHAT IS IN THIS FOLDER
                        tap the WAN blocks, SYN scans or Snort alerts card for its history
                        (1, 3, 7 or 30 days, read from Loki through /loki-api/, with a
                        comparison against the period before)
+  menaces.html         Threat map: every connection pfSense blocks on the WAN and every Snort alert
+                       from the internet, as an arc from the attacker's location to the house;
+                       tabs Live (last 15 minutes replayed as animated hits), 1 hour and 24 hours;
+                       tap an IP for its city, provider, ports and an AbuseIPDB link; threat level
+                       LOW / MEDIUM / HIGH set by fixed rules in n8n. Data: workflow "Carte des
+                       menaces" through /carte-menaces/ ; world map and libraries stored in the site
+                       (data/world-110m.json, js/lib/d3.v7.min.js, js/lib/topojson-client.min.js)
   proxmox.html         Proxmox: nodes, disks health, backups, VMs and containers, latest operations
   documentation.html   Documents list (/documents/ folder; its sub-folders are shown as collapsible
                        sections, up to 3 levels) and the version log (VERSIONS.txt)
 
-  *-aurora.html        the same 7 pages in the Aurora style   (built by scripts/make_style.py)
-  *-light.html         the same 7 pages in the Light style    (built by scripts/make_style.py)
+  *-aurora.html        the same 8 pages in the Aurora style   (built by scripts/make_style.py)
+  *-light.html         the same 8 pages in the Light style    (built by scripts/make_style.py)
 
   css/style.css, css/monitoring.css     the classic theme
   css/aurora.css, css/light.css         the two extra styles
@@ -73,6 +80,7 @@ The relays used by the pages (see nginx-example/default.conf):
   /lancer-scan        n8n: run the report now                     (journal)
   /n8n-tunnels/       n8n: tunnels and VPN status                 (index)
   /journal-pannes/    n8n: 30-day outage log                      (reseau)
+  /carte-menaces/     n8n: threat map data                        (menaces)
 Home Assistant and Nextcloud are set on the Supervision page itself (Configuration box at the
 bottom): URL and token stay in YOUR browser only (localStorage).
 

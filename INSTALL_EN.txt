@@ -13,14 +13,15 @@ WHAT IS IN THE PACKAGE
   INSTALL_EN.txt                 this guide
   1_FILL_IN_FIRST.txt            questions about your setup, to fill in
   2_PROMPT_FOR_CLAUDE.txt        instructions for Claude (paste them in a Claude Project)
-  n8n/                           the 6 n8n workflows of the original homelab, cleaned
+  n8n/                           the 7 n8n workflows of the original homelab, cleaned
      Verifier_system.json            the morning report (32 nodes)
      Kuma_Statut_resume.json         Uptime Kuma summary, called by Verifier system
      Journal_des_pannes.json         outage log, 30 days
      Statut_tunnels_et_VPN.json      Cloudflare tunnels and firewall gateways status
      Rapport-matin.json              serves the latest report to the dashboard
      Alertes_temps_reel.json         phone notifications (Home Assistant app)
-  dashboard/                     the 7 dashboard web pages of the original homelab, in English
+     Carte_des_menaces.json          threat map data (Loki + MaxMind GeoLite), optional
+  dashboard/                     the 8 dashboard web pages of the original homelab, in English
      README_DASHBOARD.txt            what each page shows, the relays, what to change first
      nginx-example/default.conf      example Nginx config with all the relays (no keys)
 
@@ -150,6 +151,20 @@ use it as a model. The method that works:
     follow a long prompt (it once proposed restarting the VPN for an outage that was already over);
   - the last Code nodes build the HTML report and save it in an n8n Data Table ("rapport_matin").
 
+
+Optional - the threat map (menaces.html), workflow Carte_des_menaces.json:
+  - needs Loki with the pfSense firewall and Snort logs (the same as the pfSense page);
+  - create a free MaxMind GeoLite account (maxmind.com), then My Account, Manage License Keys,
+    Generate new license key. Put your Account ID and the key in the "Collecter menaces" node
+    (MAXMIND, compte and cle). The free web service allows 1,000 lookups a day; the workflow
+    keeps every location 30 days and stops at 900 a day;
+  - in the same node, set MAISON (name and coordinates of your CITY centre, never your address),
+    LANGUE ('en' or 'fr'), INTERFACE_WAN (your WAN interface name in the firewall logs) and,
+    if needed, IGNORER (networks to hide, for example your VPN provider);
+  - your own devices that connect through WireGuard (port 51820) are hidden from the map
+    automatically, so your phone at work does not show up as an attacker;
+  - Execute step, then Publish; add the /carte-menaces/ relay (see the Nginx example);
+  - after a few days, adjust the NIVEAU thresholds (threat level) to your own numbers.
 
 STEP 8 - OLLAMA (on the GPU PC, Linux)
 --------------------------------------

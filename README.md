@@ -77,6 +77,11 @@ way to adapt it is with Claude, step by step — see `2_PROMPT_FOR_CLAUDE.txt`.
 - **Attack history**: on the pfSense page, tap the WAN blocks, SYN scans or Snort alerts
   card for its history read from Loki (1, 3, 7 or 30 days), with a comparison against
   the period before — handy to see whether a change actually reduced the noise.
+- **Live threat map**: every connection the firewall blocks on the WAN, and every Snort alert
+  from the internet, drawn on a world map as an arc from the attacker to the house. Live view
+  (last 15 minutes replayed), last hour and last 24 hours, top countries and ports, an
+  AbuseIPDB link for each IP. Located with the free MaxMind GeoLite service; your own
+  devices (WireGuard) are hidden automatically.
 - **Three styles** (Classic, Aurora, Light) for every page, one click apart, rebuilt from the classic
   pages by a script — see above.
 - **Documents by folder**: the Documentation page shows the sub-folders of `documents/` as
@@ -104,6 +109,11 @@ way to adapt it is with Claude, step by step — see `2_PROMPT_FOR_CLAUDE.txt`.
   <br><sub><b>Firewall &amp; Snort (24 h)</b> — external IPs to watch, checked on AbuseIPDB, plus blocks, SYN scans, Snort alerts and the most targeted ports, read from Loki.</sub>
 </p>
 
+<p align="center">
+  <img src="screenshots/threat-map.png" alt="Threat map: arcs from blocked IPs around the world to the house, threat level, blocks per hour and per day" width="100%">
+  <br><sub><b>Threat map</b> — every connection blocked on the WAN, drawn from the attacker's location to the house. Tap a point for the city, the provider and an AbuseIPDB link. This screenshot uses sample data (documentation IP ranges).</sub>
+</p>
+
 <sub>Screenshots come from the original dashboard, which is in French; the pages in this kit are translated to English. External and private IP addresses are blurred. The original may show a few cards that are newer than this kit.</sub>
 
 ## What's in the package
@@ -113,19 +123,21 @@ README.md                      this page
 INSTALL_EN.txt                 full installation guide (start here)
 1_FILL_IN_FIRST.txt            questions about your setup, to fill in
 2_PROMPT_FOR_CLAUDE.txt         instructions to paste into a Claude Project
-dashboard/                     the 7 dashboard web pages (HTML/CSS/JS), in English
-   *-aurora.html, *-light.html     the same 7 pages in the Aurora and Light styles (built, don't edit)
+dashboard/                     the 8 dashboard web pages (HTML/CSS/JS), in English
+   *-aurora.html, *-light.html     the same 8 pages in the Aurora and Light styles (built, don't edit)
+   menaces.html                    the threat map (js/lib/ and data/world-110m.json go with it)
    css/aurora.css, css/light.css   the two extra styles (js/aurora.js, js/light.js go with them)
    scripts/make_style.py           rebuilds the Aurora and Light pages after you change a classic page
    README_DASHBOARD.txt            what each page shows, the relays, the styles, what to change first
    nginx-example/default.conf      example Nginx config with all the relays (no keys)
-n8n/                           the 6 n8n workflows, cleaned
+n8n/                           the 7 n8n workflows, cleaned
    Verifier_system.json            the morning report (32 nodes)
    Journal_des_pannes.json         outage log, 30 days
    Kuma_Statut_resume.json         Uptime Kuma summary
    Statut_tunnels_et_VPN.json      tunnels and firewall gateways status
    Rapport-matin.json              serves the latest report to the dashboard
    Alertes_temps_reel.json         phone notifications
+   Carte_des_menaces.json          threat map data (Loki + MaxMind GeoLite)
 android/                       optional Android app (WebView) — see android/README.md
 ```
 
