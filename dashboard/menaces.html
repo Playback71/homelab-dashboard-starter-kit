@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- menaces.html : v2026.12.03-6 : first version (English) : live threat map (pfSense WAN blocks and Snort alerts coming from the internet, located with MaxMind GeoLite) read from the n8n workflow "Carte des menaces" through the Nginx relay /carte-menaces/ ; an arc from each IP to the house, live feed replayed, threat level computed by n8n (fixed rules) ; world map and libraries stored in the site (js/lib, data) -->
+<!-- menaces.html : v2026.12.04-1 : the numbers are blocked packets (one filterlog line per packet), not connections : wording fixed ; v2026.12.03-6 : first version (English) : live threat map (pfSense WAN blocks and Snort alerts coming from the internet, located with MaxMind GeoLite) read from the n8n workflow "Carte des menaces" through the Nginx relay /carte-menaces/ ; an arc from each IP to the house, live feed replayed, threat level computed by n8n (fixed rules) ; world map and libraries stored in the site (js/lib, data) -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -140,7 +140,7 @@
 <main>
 <section class="hero">
 <h1>THREAT MAP</h1>
-<p>Connections blocked by pfSense and Snort alerts coming from the internet</p>
+<p>Packets blocked by pfSense and Snort alerts coming from the internet</p>
 <div class="online" id="status"><i class="fa-solid fa-circle"></i> <span>Reading the data...</span></div>
 </section>
 
@@ -168,7 +168,7 @@
 <div class="mencart minfo" id="minfo">Tap a point or a row of the table to see the details of an IP.</div>
 <div class="mvide" id="mvide">Loading the map…</div>
 </div>
-<p class="mnote"><i class="fa-solid fa-shield-halved"></i> Every one of these connections was already blocked by pfSense: the map shows where the knocking comes from, not intrusions.</p>
+<p class="mnote"><i class="fa-solid fa-shield-halved"></i> Every one of these packets was already blocked by pfSense: the map shows where the knocking comes from, not intrusions. Blocks count packets (a scanner that retries 3 times counts 3); IPs count distinct addresses.</p>
 </section>
 
 <section class="cards" id="cartes"></section>
@@ -191,14 +191,14 @@
 
 <footer>MY HOMELAB © 2026</footer>
 
-<script src="./js/lib/d3.v7.min.js?v=v2026.12.03-6"></script>
-<script src="./js/lib/topojson-client.min.js?v=v2026.12.03-6"></script>
+<script src="./js/lib/d3.v7.min.js?v=v2026.12.04-1"></script>
+<script src="./js/lib/topojson-client.min.js?v=v2026.12.04-1"></script>
 <script>
 // ===== Threat map (v2026.12.03-6) =====
 // Data: n8n workflow "Carte des menaces" (Nginx relay /carte-menaces/), refreshed every 5 minutes.
 // The threat level is computed by n8n with fixed rules; the page only displays it. JSON field names stay in French.
 const URL_DONNEES = '/carte-menaces/';
-const URL_MONDE = './data/world-110m.json?v=v2026.12.03-6';
+const URL_MONDE = './data/world-110m.json?v=v2026.12.04-1';
 const REFRESH_MS = 60000;           // reads the data every minute (n8n rebuilds it every 5 minutes)
 const REJOUER_MS = 300000;          // the last 15 minutes are replayed over 5 minutes
 const COUL = { blocage: '#ff4d4d', snort: '#ff8c42', maison: '#00eaff' };
@@ -301,7 +301,7 @@ function dessiner() {
   $('mvide').style.display = liste.length ? 'none' : 'flex';
   $('mvide').textContent = periode === 'direct' ? 'No attempt in the last 15 minutes.' : 'No data for this period.';
   $('mcompte').innerHTML = '<div><b>' + nb(liste.length) + '</b> IPs on the map' + (sansPos ? ' (' + sansPos + ' without a location)' : '') + '</div>' +
-    '<div><b>' + nb(D.totaux.wan_1h) + '</b> blocks · 1 h</div><div><b>' + nb(D.totaux.wan_24h) + '</b> blocks · 24 h</div>';
+    '<div><b>' + nb(D.totaux.wan_1h) + '</b> packets blocked · 1 h</div><div><b>' + nb(D.totaux.wan_24h) + '</b> packets blocked · 24 h</div>';
   listes(liste);
 }
 
@@ -318,7 +318,7 @@ function choisir(ip) {
   $('minfo').innerHTML = '<div class="ip">' + esc(ip) + '</div>' +
     '<div>' + drapeau(a.code) + ' ' + esc(lieu) + (a.rayon_km ? ' (within ' + a.rayon_km + ' km)' : '') + '</div>' +
     (a.org ? '<div>' + esc(a.org) + '</div>' : '') +
-    '<div>' + nb(a.n) + ' block(s)' + (a.snort ? ' · ' + nb(a.snort) + ' Snort alert(s)' : '') + '</div>' +
+    '<div>' + nb(a.n) + ' packet(s) blocked' + (a.snort ? ' · ' + nb(a.snort) + ' Snort alert(s)' : '') + '</div>' +
     (ports ? '<div>Ports: ' + esc(ports) + '</div>' : '') +
     (a.sig ? '<div>Snort: ' + esc(a.sig) + '</div>' : '') +
     '<div><a href="https://www.abuseipdb.com/check/' + encodeURIComponent(ip) + '" target="_blank" rel="noopener noreferrer">Check on AbuseIPDB</a></div>';
@@ -356,7 +356,7 @@ function listes(liste) {
     '<span class="el" title="' + esc(a.sig || a.org) + '">' + (a.snort ? '<span class="tag s">Snort</span>' + esc(a.sig) : esc(a.org || '')) + '</span>' +
     '<span class="n">' + nb(a.n) + '</span><span class="n">' + (a.snort ? nb(a.snort) : '') + '</span>' +
     '<a class="wlink" href="https://www.abuseipdb.com/check/' + encodeURIComponent(a.ip) + '" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square"></i> AbuseIPDB</a></div>').join('');
-  $('latt').innerHTML = '<div class="arow ahead"><span>IP address</span><span>Location</span><span>Provider or alert</span><span class="n">Blocks</span><span class="n">Snort</span><span>Check</span></div>' +
+  $('latt').innerHTML = '<div class="arow ahead"><span>IP address</span><span>Location</span><span>Provider or alert</span><span class="n">Packets</span><span class="n">Snort</span><span>Check</span></div>' +
     (lignes || '<p class="tempty">No IP.</p>');
 }
 $('latt').addEventListener('click', ev => {
@@ -416,9 +416,9 @@ function cartes() {
   const c = (icone, titre, val, sous, coul) => '<div class="card"><i class="fa-solid ' + icone + '"' + (coul ? ' style="color:' + coul + '"' : '') + '></i><h2>' + titre +
     '</h2><div class="number"' + (coul ? ' style="color:' + coul + ';text-shadow:0 0 15px ' + coul + '"' : '') + '>' + nb(val) + '</div><p>' + sous + '</p></div>';
   $('cartes').innerHTML =
-    c('fa-ban', 'Blocks 1 h', t.wan_1h, 'incoming connections blocked', '#ff4d4d') +
+    c('fa-ban', 'Blocks 1 h', t.wan_1h, 'incoming packets blocked', '#ff4d4d') +
     c('fa-users-viewfinder', 'IPs 1 h', t.ips_1h, 'different addresses', '#ff8c42') +
-    c('fa-calendar-day', 'Blocks 24 h', t.wan_24h, 'on the WAN', '#ff4d4d') +
+    c('fa-calendar-day', 'Blocks 24 h', t.wan_24h, 'packets blocked on the WAN', '#ff4d4d') +
     c('fa-triangle-exclamation', 'Snort 24 h', t.snort_24h, 'alerts from the internet', t.snort_24h ? '#ff8c42' : '');
   const n = D.niveau || {};
   const box = $('mniveau');
