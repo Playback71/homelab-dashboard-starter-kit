@@ -116,7 +116,7 @@ way to adapt it is with Claude, step by step — see `2_PROMPT_FOR_CLAUDE.txt`.
 </p>
 
 <p align="center">
-  <img src="screenshots/threat-map.png" alt="Threat map: 3D globe with arcs from blocked IPs to the house, threat level, blocked connections per hour and per day" width="100%">
+  <img src="screenshots/threat-map-globe.png" alt="Threat map: 3D globe with arcs from blocked IPs to the house, threat level, blocked connections per hour and per day" width="100%">
   <br><sub><b>Threat map</b> — every connection blocked on the WAN, drawn on a 3D globe from the attacker's location to the house. Tap a point for the city, the provider, its label and type, and an AbuseIPDB link.</sub>
 </p>
 
