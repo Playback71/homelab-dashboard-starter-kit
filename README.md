@@ -183,11 +183,20 @@ and build your own APK. See `android/README.md`.
 ### Optional — firewall auto-blocklist
 
 The `check_pfsense_logs` node can read the firewall logs and, if you turn it on, add
-abusive IPs to a pfSense block list automatically. It's handy but **not required**, and
-it ships in "simulation" mode — it only proposes, it writes nothing — until you decide
-otherwise. If you'd rather nothing ever touches your firewall, just remove that node and
-the rest of the kit keeps working. Firewalls also differ from brand to brand (this kit
-uses pfSense), so this is one of the parts you'll adapt to your own gear.
+abusive IPs to a pfSense block list (an alias) automatically. An IP goes in when it has an
+AbuseIPDB score of 75 or more, OR at least 200 attempts in 24 hours, OR at least 50
+different ports probed. The reason and the date are written in the alias comment.
+
+The list cleans itself: an IP is removed after 60 days, and a network after 90 days
+(several IPs from the same /24 are grouped into one network entry). If it starts
+scanning again, it comes back with a new date. Entries you add by hand without a date are
+never removed, and the list stays under 200 entries.
+
+It's handy but **not required**, and it ships in "simulation" mode — it only proposes, it
+writes nothing — until you decide otherwise. If you'd rather nothing ever touches your
+firewall, just remove that node and the rest of the kit keeps working. Firewalls also
+differ from brand to brand (this kit uses pfSense), so this is one of the parts you'll
+adapt to your own gear.
 
 ## Credits
 
