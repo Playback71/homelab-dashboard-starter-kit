@@ -57,6 +57,8 @@ Follow my answers in Part 2 of the questionnaire. In any case:
 - When we start, create a TODO list as a file in the Project (TODO.md): what is to do,
   what is in progress, what is done. Update it at every step, and read it at the start
   of each new conversation so we pick up exactly where we left off.
+- If memory is turned on, update it regularly while we work (decisions, installed
+  versions, what is left to do).
 - Before I share anything publicly (GitHub, forums, screenshots), check every file and
   image for personal info: passwords, API keys, tokens, real IP addresses, domain names,
   user names, my city. Blur IPs in screenshots or redo them with sample data.

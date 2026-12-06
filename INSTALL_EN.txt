@@ -163,8 +163,14 @@ Optional - the threat map (menaces.html), workflow Carte_des_menaces.json:
     if needed, IGNORER (networks to hide, for example your VPN provider);
   - your own devices that connect through WireGuard (port 51820) are hidden from the map
     automatically, so your phone at work does not show up as an attacker;
+  - in the "Etiqueter menaces" node (right after "Collecter menaces"), set LOKI and INTERFACE_WAN
+    like in "Collecter menaces", and copy the same 5 numbers of the NIVEAU block. This node labels
+    each IP (late reply, research scanner, attempt), gives it a type from the ports it hits (scan,
+    targeted, mixed, noise; thresholds in the TYPES block) and computes the threat level again
+    without late replies and research scanners. Reverse names are looked up with Cloudflare DNS
+    over HTTPS and kept 30 days;
   - Execute step, then Publish; add the /carte-menaces/ relay (see the Nginx example);
-  - after a few days, adjust the NIVEAU thresholds (threat level) to your own numbers.
+  - after a few days, adjust the NIVEAU thresholds (threat level) to your own numbers, in both nodes.
 
 STEP 8 - OLLAMA (on the GPU PC, Linux)
 --------------------------------------
