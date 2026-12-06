@@ -1,5 +1,13 @@
 VERSIONS.txt : log of every change to the dashboard (example)
 
+2026-12-06  v2026.12.06-1
+-------------------------
+2_PROMPT_FOR_CLAUDE.txt: two new rules in "HOW TO WORK WITH ME": Claude keeps a TODO list file in the
+       Project (to do, in progress, done), updated at every step and read at the start of each new
+       conversation; and before anything is shared publicly, every file and screenshot is checked for
+       personal info (keys, tokens, real IPs, domain, user names, city), with IPs blurred or replaced by
+       sample data.
+
 2026-12-04  v2026.12.04-1
 -------------------------
 menaces.html: the numbers are blocked PACKETS, not connections (pfSense's filterlog writes one line per
