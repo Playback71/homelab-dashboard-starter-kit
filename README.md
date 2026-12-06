@@ -77,11 +77,17 @@ way to adapt it is with Claude, step by step — see `2_PROMPT_FOR_CLAUDE.txt`.
 - **Attack history**: on the pfSense page, tap the WAN blocks, SYN scans or Snort alerts
   card for its history read from Loki (1, 3, 7 or 30 days), with a comparison against
   the period before — handy to see whether a change actually reduced the noise.
-- **Live threat map**: every packet the firewall blocks on the WAN, and every Snort alert
-  from the internet, drawn on a world map as an arc from the attacker to the house. Live view
+- **Live threat map**: every connection the firewall blocks on the WAN, and every Snort alert
+  from the internet, drawn on a 3D globe as an arc from the attacker to the house. Live view
   (last 15 minutes replayed), last hour and last 24 hours, top countries and ports, an
   AbuseIPDB link for each IP. Located with the free MaxMind GeoLite service; your own
-  devices (WireGuard) are hidden automatically.
+  devices (WireGuard) are hidden automatically, and a line under the map says how many.
+  Each IP gets a label and a type from fixed rules (never the AI): **late replies** (replies to
+  your own devices that arrive after the connection is over, hidden by default), **research
+  scanners** (ranges published by Palo Alto Networks for Cortex Xpanse, or a known reverse DNS
+  name such as Censys or Shadowserver), and a type from the ports it hits: **scan**, **targeted
+  (one port)**, **mixed** or **noise (low volume)**. An info button explains each rule. The
+  SANS Internet Storm Center also keeps a public list of research scanners, useful to compare.
 - **Three styles** (Classic, Aurora, Light) for every page, one click apart, rebuilt from the classic
   pages by a script — see above.
 - **Documents by folder**: the Documentation page shows the sub-folders of `documents/` as
@@ -110,8 +116,14 @@ way to adapt it is with Claude, step by step — see `2_PROMPT_FOR_CLAUDE.txt`.
 </p>
 
 <p align="center">
-  <img src="screenshots/threat-map.png" alt="Threat map: arcs from blocked IPs around the world to the house, threat level, blocks per hour and per day" width="100%">
-  <br><sub><b>Threat map</b> — every packet blocked on the WAN, drawn from the attacker's location to the house. Tap a point for the city, the provider and an AbuseIPDB link. This screenshot uses sample data (documentation IP ranges).</sub>
+  <img src="screenshots/threat-map.png" alt="Threat map: 3D globe with arcs from blocked IPs to the house, threat level, blocked connections per hour and per day" width="100%">
+  <br><sub><b>Threat map</b> — every connection blocked on the WAN, drawn on a 3D globe from the attacker's location to the house. Tap a point for the city, the provider, its label and type, and an AbuseIPDB link.</sub>
+</p>
+
+<p align="center">
+  <img src="screenshots/threat-map-types.png" alt="Most active IPs of the last 24 hours with their type: scan, targeted (one port), mixed, noise; research scanners labelled" width="49%">
+  <img src="screenshots/threat-map-info.png" alt="Info window: how the type of an IP is decided from the firewall logs" width="49%">
+  <br><sub><b>Types, decided by fixed rules</b> — the most active IPs with their type, and the info window that explains how each type is decided. Both threat map screenshots use sample data (documentation IP ranges).</sub>
 </p>
 
 <sub>Screenshots come from the original dashboard, which is in French; the pages in this kit are translated to English. External and private IP addresses are blurred. The original may show a few cards that are newer than this kit.</sub>

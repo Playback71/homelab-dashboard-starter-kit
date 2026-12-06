@@ -27,11 +27,15 @@ WHAT IS IN THIS FOLDER
                        tap the WAN blocks, SYN scans or Snort alerts card for its history
                        (1, 3, 7 or 30 days, read from Loki through /loki-api/, with a
                        comparison against the period before)
-  menaces.html         Threat map: every packet pfSense blocks on the WAN and every Snort alert
-                       from the internet, as an arc from the attacker's location to the house;
-                       tabs Live (last 15 minutes replayed as animated hits), 1 hour and 24 hours;
-                       tap an IP for its city, provider, ports and an AbuseIPDB link; threat level
-                       LOW / MEDIUM / HIGH set by fixed rules in n8n. Data: workflow "Carte des
+  menaces.html         Threat map: every connection pfSense blocks on the WAN and every Snort alert
+                       from the internet, as an arc from the attacker's location to the house on a
+                       3D globe (drag to turn it; the water is translucent, the far side shows
+                       through); tabs Live (last 15 minutes replayed as animated hits), 1 hour and
+                       24 hours; tap an IP for its city, provider, label, type, ports and an
+                       AbuseIPDB link; labels and types from the n8n node "Etiqueter menaces"
+                       (late replies hidden by default, research scanners in purple, noise in
+                       mint green); "Hide the map" button keeps only the numbers and lists; threat
+                       level LOW / MEDIUM / HIGH set by fixed rules in n8n. Data: workflow "Carte des
                        menaces" through /carte-menaces/ ; world map and libraries stored in the site
                        (data/world-110m.json, js/lib/d3.v7.min.js, js/lib/topojson-client.min.js)
   proxmox.html         Proxmox: nodes, disks health, backups, VMs and containers, latest operations

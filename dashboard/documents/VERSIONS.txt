@@ -1,5 +1,26 @@
 VERSIONS.txt : log of every change to the dashboard (example)
 
+2026-12-06  v2026.12.06-1
+-------------------------
+menaces.html: 3D globe instead of the flat map (orthographic, slow rotation, drag to turn; translucent water
+       shows the far side), bright blue-white links, countries hit in cyan, row of numbers on the map;
+       "connections" instead of "packets" in the texts; labels and types from the new n8n node "Etiqueter
+       menaces": late replies (hidden by default, button to show them), research scanners (purple), and a
+       type per IP from the ports it hits: scan, targeted (one port), mixed, noise (low volume, mint green);
+       Type column and filter in the table, info window that explains each rule; "Attack" kept for priority
+       1 Snort alerts; note card on the left of the globe; "Hide the map" button; line "Hidden on the map"
+       (counts only, never the addresses); map kept dark in the Aurora and Light styles (Shadow DOM).
+       menaces-aurora.html and menaces-light.html rebuilt by scripts/make_style.py.
+n8n/Carte_des_menaces.json: new node "Etiqueter menaces" after "Collecter menaces" (fixed rules, never the
+       AI; research scanner ranges from Palo Alto Networks; reverse names with Cloudflare DNS over HTTPS,
+       cached 30 days); "Lire carte" sends the counts of hidden addresses (field masquees) instead of the
+       addresses themselves.
+INSTALL_EN.txt, README.md, README_DASHBOARD.txt: threat map sections updated, new screenshots with sample data.
+2_PROMPT_FOR_CLAUDE.txt: new rules in "HOW TO WORK WITH ME": Claude keeps a TODO list file in the Project
+       (to do, in progress, done), read at the start of each new conversation; memory updated regularly if
+       it is turned on; before anything is shared publicly, every file and screenshot is checked for personal
+       info (keys, tokens, real IPs, domain, user names, city).
+
 2026-12-04  v2026.12.04-1
 -------------------------
 menaces.html: the numbers are blocked PACKETS, not connections (pfSense's filterlog writes one line per
