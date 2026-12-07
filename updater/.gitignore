@@ -1,0 +1,5 @@
+# Your own settings (holds your n8n API key), backups and the local copy of the kit history
+kit-updater.json
+kit-backups/
+.kit-cache/
+__pycache__/

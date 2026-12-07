@@ -1,0 +1,75 @@
+# kit-updater — update your starter kit, keep your changes
+
+`kit_updater.py` updates an installed starter kit (the dashboard pages and the n8n
+workflows) to the latest version on GitHub, **whatever version you installed**, and keeps
+your own changes: your addresses, your keys, the lines you edited.
+
+Every update is made in 4 steps:
+
+1. **Backup**: a dated copy of every file and workflow it is about to change.
+2. **Update**: for each file it finds the kit version you started from, then keeps your
+   changes and adds the kit's changes (a "3-way merge", the same idea git uses).
+3. **Check**: the updated pages must answer, and the updated n8n workflows must still be active.
+4. **Automatic restore**: if anything fails, it puts everything back as it was and tells you why.
+
+If you and the kit changed the **same lines** of a file, that's a conflict: it stops
+**before touching anything** and lists the files, so you can decide.
+
+## Before you update: the Android app
+
+The Android app is not updated by this tool.
+
+- Download the latest `homelab-dashboard.apk` from the **Releases** page of the repository.
+- From version 1.1 on, it installs over the old one and keeps your dashboard address.
+- If you built version 1.0 yourself with Android Studio, **uninstall it first** (it was
+  signed with a different key), then install the new APK and type your dashboard address
+  once on the first screen.
+
+## Setup (once)
+
+Needs Python 3.8 or newer, `git`, and internet access to GitHub, on the machine that holds
+your dashboard files (where the web server reads them).
+
+1. Copy the `updater` folder anywhere on that machine.
+2. Copy `kit-updater.example.json` to `kit-updater.json` and fill it in:
+   - `dashboard_dir`: the folder your web server serves (where `index.html` is);
+   - `dashboard_url`: the address of your dashboard, used to check the pages after the
+     update (leave it empty to skip the check);
+   - `n8n_url` and `n8n_api_key`: your n8n address and an API key. Create the key yourself
+     in n8n (Settings → n8n API → Create an API key) and paste it **only in this file**.
+     Leave the key empty to update the dashboard only.
+3. Keep `kit-updater.json` private: it holds your n8n API key (it is in `.gitignore`).
+
+## Use
+
+```
+python3 kit_updater.py check            # shows what would change, touches nothing
+python3 kit_updater.py update           # backup, update, check; restores by itself if anything fails
+python3 kit_updater.py backups          # lists the backups
+python3 kit_updater.py restore          # puts the latest backup back
+python3 kit_updater.py restore NAME     # puts a given backup back
+```
+
+Before an update, download the latest `updater` folder from GitHub too (the tool itself gets
+fixes). Always start with `check`. After an update, clear your browser cache (Ctrl+F5) and the
+Android app cache to see the new pages.
+
+## What it touches, and what it doesn't
+
+- **Dashboard pages, scripts, styles**: updated with your changes kept.
+- **Never touched**: `documents/`, `images/`, `nginx-example/`, and the data files your own
+  scripts write (`echeances.json`, `sante-truenas.json`, `apps-updates.json`).
+- **A file you removed** stays removed. A file that is too different from every kit version
+  is treated as yours and left alone.
+- **n8n**: workflows are matched by name. Each node is updated the same way (your secrets
+  and edits kept). New nodes are added with their connections; check the settings at the
+  top of their code. A workflow you never imported is listed, not created: import it
+  yourself from the `n8n/` folder if you want it.
+- **Nginx, TrueNAS, pfSense and the other machines** are never touched.
+
+The tool keeps a small `.kit-updater-state.json` in your dashboard folder, so the next update
+knows exactly which kit version each file is based on.
+
+---
+Built by **Playback71** for the MY HOMELAB project, with the help of Claude (Anthropic).
+December 2026.

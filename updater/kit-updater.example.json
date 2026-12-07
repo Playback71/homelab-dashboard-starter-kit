@@ -1,0 +1,8 @@
+{
+  "dashboard_dir": "/path/to/your/site",
+  "dashboard_url": "http://192.168.100.10:8085/",
+  "n8n_url": "http://192.168.100.20:5678",
+  "n8n_api_key": "",
+  "repo": "https://github.com/Playback71/homelab-dashboard-starter-kit.git",
+  "branch": "main"
+}
