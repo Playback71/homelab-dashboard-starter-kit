@@ -17,13 +17,15 @@ If you and the kit changed the **same lines** of a file, that's a conflict: it s
 
 ## Before you update: the Android app
 
-The Android app is not updated by this tool.
+The Android app is not updated by this tool, and **you usually don't need to update it**:
+it only opens your dashboard, so the new pages show up in it as soon as the dashboard is
+updated (clear the app cache).
 
-- Download the latest `homelab-dashboard.apk` from the **Releases** page of the repository.
-- From version 1.1 on, it installs over the old one and keeps your dashboard address.
-- If you built version 1.0 yourself with Android Studio, **uninstall it first** (it was
-  signed with a different key), then install the new APK and type your dashboard address
-  once on the first screen.
+The app itself changed only once: **version 1.1** (December 2026) asks for your dashboard
+address on first launch, so a ready-made APK is on the **Releases** page. If your version
+1.0 works, you can keep it. If you still want 1.1 and you built 1.0 yourself with Android
+Studio, uninstall 1.0 first (it was signed with a different key), then install the APK and
+type your dashboard address once.
 
 ## Setup (once)
 

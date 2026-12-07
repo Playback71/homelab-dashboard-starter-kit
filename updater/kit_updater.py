@@ -42,11 +42,14 @@ TEXT_EXT = {".html", ".js", ".css", ".txt", ".json", ".py", ".md", ".svg", ".con
 MIN_MATCH = 0.5          # below this similarity, a file is treated as "yours" and left alone
 
 ANDROID_NOTE = """\
-About the Android app: it is not updated by this tool.
-  - Download the latest homelab-dashboard.apk from the Releases page of the repository.
-  - From version 1.1 on, it installs over the old one and keeps your dashboard address.
-  - If you built version 1.0 yourself with Android Studio, uninstall it first (different signing key),
-    then install the new APK and type your dashboard address once on the first screen.
+About the Android app: it is not updated by this tool, and you usually don't need to update it.
+  - The app only opens your dashboard: the new pages show up in it without updating the app
+    (clear the app cache after the update).
+  - The app itself changed once: version 1.1 (December 2026) asks for your dashboard address on first
+    launch, so a ready-made APK can be downloaded from the Releases page. If your version 1.0 works,
+    you can keep it.
+  - If you still want 1.1 and you built 1.0 yourself with Android Studio, uninstall 1.0 first (different
+    signing key), then install the APK and type your dashboard address once.
 """
 
 
