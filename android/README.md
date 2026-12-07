@@ -1,38 +1,65 @@
 # Dashboard — Android app
 
 A tiny Android app that opens the homelab dashboard full-screen in a WebView, so it
-looks and feels like a real app on your phone. That's all it does: it loads one URL,
-keeps the dark background, remembers the page settings (localStorage), and shows a
-friendly screen if the phone is off the home network.
+looks and feels like a real app on your phone. That's all it does: it loads your
+dashboard address, keeps the dark background, remembers the page settings
+(localStorage), and shows a friendly screen if the phone is off the home network.
 
 The app is **optional** — the dashboard already works in any phone browser. This just
 gives it a home-screen icon and a cleaner full-screen view.
 
-## Change one line, then build
+## Why the app asks for your address
 
-1. Open the folder in **Android Studio** (File → Open). Let it sync Gradle; it will
-   recreate the Gradle wrapper on its own.
-2. Set **your** dashboard address in two places:
-   - `app/src/main/java/app/homelab/dashboard/MainActivity.kt` — the line
-     `private val dashboardUrl = "http://192.168.100.10:8085/"`
-   - `app/src/main/res/xml/network_security_config.xml` — the `<domain>` line
-     (plain http is allowed only for the local addresses listed there)
+Every homelab has its own dashboard address (for example `http://192.168.1.50:8085/`),
+so it can't be built into a ready-made app. Instead, the app asks for it **on first
+launch** and saves it on the phone only. That way you can install the ready-made APK
+without Android Studio. You can change the address later with **Change address** on
+the "Dashboard unavailable" screen (or clear the app's data to start over).
+
+## Option 1 — install the ready-made APK (easiest)
+
+1. On the repository page, open **Releases** and download `homelab-dashboard.apk`
+   from the latest "Android app" release.
+2. Open the file on the phone to install it (Android asks once to allow
+   "install unknown apps" for your browser or file manager).
+3. Open **Dashboard** and type your dashboard address, the same one you open in a
+   browser. Tap **Save and open**.
+
+The APK is built by GitHub from the code in this folder (see
+`.github/workflows/android-apk.yml`). It is signed with a debug key: fine for your own
+phone, but it is not a Play Store build.
+
+## Option 2 — build it yourself with Android Studio
+
+Use this if you want to change the app (name, icon, texts) or you prefer to build from
+the code yourself.
+
+1. Open the `android` folder in **Android Studio** (File → Open). Let it sync Gradle; it
+   recreates the Gradle wrapper on its own.
+2. Optional: to skip the first-launch question, put your address in
+   `app/src/main/java/app/homelab/dashboard/MainActivity.kt`, on the line
+   `private const val DEFAULT_URL = ""` (for example `"http://192.168.1.50:8085/"`).
 3. Build the app: **Build → Build Bundle(s) / APK(s) → Build APK(s)**. Android Studio
    shows a link to the finished `.apk`.
-4. Copy that `.apk` to the phone and open it to install (you may need to allow
-   "install unknown apps" for your file manager once).
+4. Copy that `.apk` to the phone and open it to install.
 
 ## Good to know
 
+- Plain `http` is allowed (`app/src/main/res/xml/network_security_config.xml`), because
+  the address is typed on the phone and most homelab dashboards are local without TLS.
+  The app only opens the address you type.
+- From outside the house, the address only works through your VPN (for example
+  WireGuard), unless your dashboard is published some other way.
 - The visible app name is **Dashboard** (`app/src/main/res/values/strings.xml`).
 - Package id: `app.homelab.dashboard`. If you change it, the phone treats it as a new
   app (the old one stays until you uninstall it).
-- The error screen text is in English in `MainActivity.kt` — change those three lines
-  if you want another language.
+- The texts of the address screen and the error screen are in English in
+  `MainActivity.kt`.
 - After updating the dashboard pages on the server, clear the app's cache on the phone
   (Settings → Apps → Dashboard → Storage → Clear cache) so it reloads the new version.
+  ("Clear storage" also forgets the saved address.)
 - Requires Android 8 (API 26) or newer.
 
 ---
 Built by **Playback71** for the MY HOMELAB project, with the help of Claude (Anthropic).
-November 2026.
+November 2026, updated December 2026.
