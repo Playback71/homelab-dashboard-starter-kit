@@ -151,6 +151,8 @@ n8n/                           the 7 n8n workflows, cleaned
    Alertes_temps_reel.json         phone notifications
    Carte_des_menaces.json          threat map data (Loki + MaxMind GeoLite)
 android/                       optional Android app (WebView) — see android/README.md
+UPDATE.txt                     how to update an installed kit without losing your work
+updater/                       kit-updater: update an installed kit, keep your changes — see updater/README.md
 ```
 
 In the workflows: `A_REMPLIR` = a key/token/password was removed;
@@ -164,6 +166,16 @@ comments inside the workflows are in French; Claude can translate or explain the
 2. The fastest way to adapt it to your own hardware is with Claude: fill in
    `1_FILL_IN_FIRST.txt`, paste `2_PROMPT_FOR_CLAUDE.txt` into a Claude Project, and go
    one page at a time.
+
+## Updating
+
+Already installed an older version? The `updater/` folder holds **kit-updater**, a small
+Python tool that updates your dashboard pages and n8n workflows to the latest version
+**whatever version you installed**, and keeps your own changes (addresses, keys, edits). It
+makes a backup first, checks the result, and restores the backup by itself if anything goes
+wrong, and lets you choose each file and workflow with check boxes. Read **UPDATE.txt**
+first: it explains the process step by step and shows the choice menu. Setup details in
+`updater/README.md`.
 
 ## Android app (optional)
 
