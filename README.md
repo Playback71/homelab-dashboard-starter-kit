@@ -151,6 +151,7 @@ n8n/                           the 7 n8n workflows, cleaned
    Alertes_temps_reel.json         phone notifications
    Carte_des_menaces.json          threat map data (Loki + MaxMind GeoLite)
 android/                       optional Android app (WebView) — see android/README.md
+UPDATE.txt                     how to update an installed kit without losing your work
 updater/                       kit-updater: update an installed kit, keep your changes — see updater/README.md
 ```
 
@@ -172,8 +173,9 @@ Already installed an older version? The `updater/` folder holds **kit-updater**,
 Python tool that updates your dashboard pages and n8n workflows to the latest version
 **whatever version you installed**, and keeps your own changes (addresses, keys, edits). It
 makes a backup first, checks the result, and restores the backup by itself if anything goes
-wrong. Start with `python3 kit_updater.py check` to see what would change. See
-`updater/README.md` (it also explains how to update the Android app).
+wrong, and lets you choose each file and workflow with check boxes. Read **UPDATE.txt**
+first: it explains the process step by step and shows the choice menu. Setup details in
+`updater/README.md`.
 
 ## Android app (optional)
 

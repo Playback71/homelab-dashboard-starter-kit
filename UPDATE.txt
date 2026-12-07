@@ -1,0 +1,117 @@
+UPDATE.txt : v2026.12.07-1
+==========================================================================
+HOW TO UPDATE YOUR STARTER KIT (without losing your work)
+==========================================================================
+
+You installed the kit some time ago, you changed things (your addresses, your
+keys, maybe a page or two), and now there is a newer version on GitHub.
+The kit-updater tool (in the updater/ folder) brings you to the latest version
+and keeps what you changed. You decide what gets updated, and you can always
+go back.
+
+
+1. YOU CAN'T LOSE EVERYTHING
+--------------------------------------------------------------------------
+- Before changing anything, the tool saves a dated copy of every file and
+  every n8n workflow it is about to change (folder kit-backups/).
+- After the update, it checks that the pages answer and that the workflows
+  are still active. If anything fails, it puts everything back by itself.
+- Changed your mind later? One command puts the backup back:
+      python3 kit_updater.py restore
+- Your own data is never touched: documents/, images/, nginx-example/ and the
+  files your scripts write (echeances.json, sante-truenas.json, apps-updates.json).
+- Nginx, TrueNAS, pfSense and your other machines are never touched.
+
+
+2. THE STEPS
+--------------------------------------------------------------------------
+Once (setup): see updater/README.md. In short, copy the updater folder to the
+machine that holds your dashboard files, copy kit-updater.example.json to
+kit-updater.json, and fill in your dashboard folder (and, if you want the n8n
+part, your n8n address and an n8n API key that you create yourself).
+
+Then, each time you want to update:
+
+  a) Look first, change nothing:
+         python3 kit_updater.py check
+
+  b) Update, choosing what you want:
+         python3 kit_updater.py update
+
+  c) Clear your browser cache (Ctrl+F5) and the Android app cache.
+
+
+3. WHAT THE CHOICE MENU LOOKS LIKE
+--------------------------------------------------------------------------
+Before touching anything, "update" shows every file and every n8n workflow
+that would change, with a check box. Example:
+
+  CHOOSE WHAT TO UPDATE  ([x] = will be updated, [ ] = left as it is now)
+     1 [x] README_DASHBOARD.txt
+            your changes kept and the kit changes added
+     2 [x] menaces-aurora.html
+            you did not change it: replaced by the new version
+     3 [ ] menaces-light.html
+            you did not change it: replaced by the new version
+     4 [x] menaces.html
+            you did not change it: replaced by the new version
+     5 [x] n8n: Carte des menaces
+            Collecter menaces: kept (your version); Lire carte: updated;
+            Etiqueter menaces: new node added
+
+  Type numbers to check or uncheck (e.g. 2 5 or 3-7), a = all, n = none,
+  d NUMBER = show the changes of one line, Enter = update the checked ones,
+  q = quit without changes
+  >
+
+What you can type:
+  3        uncheck line 3 (type it again to check it back)
+  2-4      check or uncheck lines 2 to 4
+  a / n    check all / uncheck all
+  d 1      show exactly what would change in line 1 (lines removed and added)
+  Enter    update the checked lines, and only those
+  q        quit: nothing is changed
+
+What the lines mean:
+  "you did not change it"            you never edited this file: it is simply
+                                     replaced by the new version.
+  "your changes kept and the kit     you edited this file and the kit changed it
+   changes added"                    too, on other lines: both are kept.
+  "kept (your version)"              (n8n) the kit did not change this node:
+                                     yours stays as it is, with your keys.
+  "new node added"                   (n8n) a new node from the kit: check the
+                                     settings at the top of its code.
+
+An unchecked line stays exactly as it is now. The tool remembers it, and the
+next time it is unchecked by default (until the kit changes that file again).
+
+
+4. THE CASES WHERE THE TOOL LEAVES A FILE ALONE
+--------------------------------------------------------------------------
+- Conflict: you and the kit changed the SAME lines of a file. The tool does not
+  guess: that file is left as it is and listed, the rest can still be updated.
+- A file you removed stays removed.
+- A file too different from every version of the kit is treated as yours.
+- An n8n workflow you never imported is listed, not created: import it yourself
+  from the n8n/ folder if you want it.
+
+
+5. THE ANDROID APP
+--------------------------------------------------------------------------
+You usually don't need to update it: it only opens your dashboard, so the new
+pages show up in it after the update (clear the app cache). The app itself
+changed once: version 1.1 asks for your dashboard address on first launch and
+is on the Releases page. If your 1.0 works, keep it.
+
+
+6. IF SOMETHING GOES WRONG
+--------------------------------------------------------------------------
+- Run:  python3 kit_updater.py restore   (puts the last backup back)
+- Give your AI assistant (or open an issue on GitHub with) what the tool printed:
+  the messages say what failed and why. The tool's code is one Python file with
+  comments (updater/kit_updater.py), so an assistant can read it and help.
+
+
+--------------------------------------------------------------------------
+Built by Playback71 for the MY HOMELAB project, with the help of Claude
+(Anthropic). December 2026.
