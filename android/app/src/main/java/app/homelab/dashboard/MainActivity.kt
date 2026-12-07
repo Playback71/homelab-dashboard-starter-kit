@@ -1,69 +1,191 @@
 // Dashboard — Android app (WebView) for the MY HOMELAB project
-// Built by Playback71, with the help of Claude (Anthropic) — November 2026
+// v2026.12.07-1 : asks for the dashboard address on first launch (saved on the phone), so a ready-made
+//                 APK works for everyone; "Change address" button on the error screen ; v2026.11 : first version
+// Built by Playback71, with the help of Claude (Anthropic) — November 2026, updated December 2026
 
 package app.homelab.dashboard
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.Context
 import android.graphics.Color
+import android.graphics.Typeface
 import android.os.Bundle
+import android.text.InputType
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.inputmethod.EditorInfo
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
 
 class MainActivity : Activity() {
 
-    // Your dashboard address — CHANGE this line to point at your own dashboard
-    private val dashboardUrl = "http://192.168.100.10:8085/"
+    companion object {
+        // Optional: if you build the app yourself, you can put your address here
+        // (e.g. "http://192.168.100.10:8085/"). Leave it empty to ask on first launch.
+        private const val DEFAULT_URL = ""
 
-    private lateinit var web: WebView
+        private const val PREFS = "dashboard"
+        private const val KEY_URL = "url"
+        private const val SETTINGS_LINK = "dashboard-app://settings"
+    }
 
-    private val errorPage = """
+    private var web: WebView? = null
+
+    private fun savedUrl(): String =
+        getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_URL, null) ?: DEFAULT_URL
+
+    private fun saveUrl(url: String) {
+        getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_URL, url).apply()
+    }
+
+    // "192.168.100.10:8085" -> "http://192.168.100.10:8085/"
+    private fun cleanUrl(input: String): String {
+        var u = input.trim()
+        if (u.isEmpty()) return ""
+        if (!u.startsWith("http://") && !u.startsWith("https://")) u = "http://$u"
+        if (!u.endsWith("/") && u.substringAfter("://").indexOf('/') < 0) u += "/"
+        return u
+    }
+
+    private fun dp(v: Int): Int =
+        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt()
+
+    private fun errorPage(url: String) = """
         <html><body style="background:#000;color:#fff;font-family:sans-serif;
         text-align:center;padding:48px 24px;font-size:20px">
         <h2 style="color:#FFD400">Dashboard unavailable</h2>
-        <p>Check that the phone is on your home Wi-Fi.</p>
-        <p><a href="$dashboardUrl" style="color:#fff;font-size:24px">Retry</a></p>
+        <p>Check that the phone is on your home Wi-Fi (or your VPN).</p>
+        <p style="color:#ccc;font-size:16px">Address: $url</p>
+        <p><a href="$url" style="color:#fff;font-size:24px">Retry</a></p>
+        <p><a href="$SETTINGS_LINK" style="color:#7fdfff;font-size:20px">Change address</a></p>
         </body></html>
     """.trimIndent()
 
-    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        web = WebView(this)
-        web.setBackgroundColor(Color.BLACK)
-        setContentView(web)
+        val url = savedUrl()
+        if (url.isEmpty()) showSetup("") else showDashboard(url, savedInstanceState)
+    }
 
-        web.settings.apply {
+    // First launch (or "Change address"): ask for the dashboard address
+    private fun showSetup(current: String) {
+        web?.destroy()
+        web = null
+
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(28), dp(48), dp(28), dp(28))
+            setBackgroundColor(Color.BLACK)
+        }
+        fun text(s: String, size: Float, color: Int, bold: Boolean = false) = TextView(this).apply {
+            text = s
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
+            setTextColor(color)
+            if (bold) typeface = Typeface.DEFAULT_BOLD
+            setPadding(0, 0, 0, dp(14))
+        }
+
+        box.addView(text("Dashboard address", 26f, Color.parseColor("#FFD400"), true))
+        box.addView(text(
+            "Type the address of your homelab dashboard, the same one you open in a browser.",
+            18f, Color.WHITE))
+        box.addView(text(
+            "Why the app asks: every homelab has its own address, so it can't be built into the app. " +
+            "It is saved on this phone only, and you can change it later (\"Change address\" on the error screen).",
+            15f, Color.parseColor("#BBBBBB")))
+
+        val field = EditText(this).apply {
+            hint = "http://192.168.100.10:8085/"
+            setText(current)
+            setSingleLine(true)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            imeOptions = EditorInfo.IME_ACTION_DONE
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.parseColor("#777777"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+        }
+        box.addView(field)
+
+        val error = text("", 15f, Color.parseColor("#FF6B6B"))
+        val save = Button(this).apply { text = "Save and open" }
+
+        val go = {
+            val u = cleanUrl(field.text.toString())
+            if (u.isEmpty() || u.substringAfter("://").length < 3) {
+                error.text = "Please type an address, for example http://192.168.100.10:8085/"
+            } else {
+                saveUrl(u)
+                showDashboard(u, null)
+            }
+        }
+        save.setOnClickListener { go() }
+        field.setOnEditorActionListener { _, id, _ ->
+            if (id == EditorInfo.IME_ACTION_DONE) { go(); true } else false
+        }
+
+        box.addView(save)
+        box.addView(error)
+        box.addView(text(
+            "Examples: http://192.168.100.10:8085/ (local IP and port of your dashboard), " +
+            "or https://dashboard.example.com/ if you use your own domain.",
+            14f, Color.parseColor("#999999")))
+
+        setContentView(ScrollView(this).apply {
+            setBackgroundColor(Color.BLACK)
+            addView(box)
+        })
+        field.requestFocus()
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun showDashboard(url: String, savedInstanceState: Bundle?) {
+        val w = WebView(this)
+        web = w
+        w.setBackgroundColor(Color.BLACK)
+        setContentView(w)
+
+        w.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true   // needed for localStorage (the Supervision page settings)
             cacheMode = WebSettings.LOAD_DEFAULT
         }
 
-        web.webViewClient = object : WebViewClient() {
-            override fun onReceivedError(
-                view: WebView,
-                request: WebResourceRequest,
-                error: WebResourceError
-            ) {
+        w.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                if (request.url.toString() == SETTINGS_LINK) {
+                    showSetup(savedUrl())
+                    return true
+                }
+                return false
+            }
+
+            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                 if (request.isForMainFrame) {
-                    view.loadDataWithBaseURL(null, errorPage, "text/html", "utf-8", null)
+                    view.loadDataWithBaseURL(null, errorPage(url), "text/html", "utf-8", null)
                 }
             }
         }
 
-        if (savedInstanceState == null) web.loadUrl(dashboardUrl) else web.restoreState(savedInstanceState)
+        if (savedInstanceState == null) w.loadUrl(url) else w.restoreState(savedInstanceState)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        web.saveState(outState)
+        web?.saveState(outState)
     }
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (web.canGoBack()) web.goBack() else super.onBackPressed()
+        val w = web
+        if (w != null && w.canGoBack()) w.goBack() else super.onBackPressed()
     }
 }

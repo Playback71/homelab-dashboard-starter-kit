@@ -168,9 +168,10 @@ comments inside the workflows are in French; Claude can translate or explain the
 ## Android app (optional)
 
 The `android/` folder holds a tiny Android app that opens the dashboard full-screen in a
-WebView, so it gets a home-screen icon. It's optional — the dashboard works in any phone
-browser. Open the folder in Android Studio, change one line (your dashboard address),
-and build your own APK. See `android/README.md`.
+WebView, with its own home-screen icon. The easiest way: download the ready-made APK from
+**Releases**, install it, and type your dashboard address on the first screen (the app
+asks because every homelab has its own address; it is saved on the phone only). You can
+also build it yourself in Android Studio. See `android/README.md`.
 
 ## Security
 

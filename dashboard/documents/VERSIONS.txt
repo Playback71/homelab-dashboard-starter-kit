@@ -1,5 +1,13 @@
 VERSIONS.txt : log of every change to the dashboard (example)
 
+2026-12-07  v2026.12.07-1
+-------------------------
+android/: the app asks for the dashboard address on first launch and saves it on the phone (before, the
+       address had to be typed in the code and the app built with Android Studio); "Change address" on the
+       error screen; plain http allowed for any address (the address is typed by you); version 1.1.
+       New GitHub Actions workflow (.github/workflows/android-apk.yml) that builds the APK and attaches it
+       to a release, so it can be installed without Android Studio. android/README.md and README.md updated.
+
 2026-12-06  v2026.12.06-1
 -------------------------
 menaces.html: 3D globe instead of the flat map (orthographic, slow rotation, drag to turn; translucent water
