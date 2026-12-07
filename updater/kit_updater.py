@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-# kit_updater.py : v2026.12.07-1 : first version
+# kit_updater.py : v2026.12.07-2 : you choose what to update (check boxes for each file and each n8n workflow,
+#   see the changes before choosing); files in conflict are left alone instead of stopping everything ;
+#   v2026.12.07-1 : first version
 # Updates an installed MY HOMELAB starter kit (dashboard pages + n8n workflows) to the latest version on GitHub,
 # whatever version you installed, and keeps your own changes (addresses, keys, edits).
 #
 #   python3 kit_updater.py check            show what would change, touch nothing (dry run)
-#   python3 kit_updater.py update           backup, update, verify; restores the backup by itself if anything fails
+#   python3 kit_updater.py update           choose what to update (check boxes), then backup, update, verify;
+#                                           restores the backup by itself if anything fails
+#   python3 kit_updater.py update --all     same, without the choice: everything that can be updated
 #   python3 kit_updater.py backups          list the backups
 #   python3 kit_updater.py restore [NAME]   put a backup back (the latest one if no name)
 #
@@ -151,18 +155,17 @@ class Kit:
         vs = self.versions(path)
         if not vs:
             return None, None, 0.0
-        if hint:   # sha256 of the kit version written by the last update (used if your file still looks like it)
-            for c, b in vs:
-                if h(b) == hint:
-                    sc = similarity(b.decode("utf-8", "replace"), mine.decode("utf-8", "replace"))
-                    if sc >= MIN_MATCH:
-                        return c, b, sc
         for c, b in vs:
             if b == mine:
                 return c, b, 1.0
         txt = mine.decode("utf-8", "replace")
-        best = max(vs, key=lambda cb: similarity(cb[1].decode("utf-8", "replace"), txt))
-        return best[0], best[1], similarity(best[1].decode("utf-8", "replace"), txt)
+        scored = [(similarity(b.decode("utf-8", "replace"), txt), c, b) for c, b in vs]
+        best = max(scored, key=lambda x: x[0])
+        # hint = sha256 of the kit version written by the last update: preferred when it is about as close
+        for sc, c, b in scored:
+            if hint and h(b) == hint and sc >= best[0] - 0.02:
+                return c, b, sc
+        return best[1], best[2], best[0]
 
 
 def merge3(mine, base, theirs):
@@ -328,14 +331,19 @@ def plan_n8n(cfg, kit, state, api):
         hint = state.get("workflows", {}).get(name)
         best, best_score = None, -1.0
         mine_txt = "\n".join(node_key(n) for n in sorted(mine["nodes"], key=lambda n: n["name"]))
-        vers = kit.versions(kp)
-        hinted = [(c, b) for c, b in vers if hint and h(b) == hint]
-        for c, b in (hinted or vers):
+        scored = []
+        for c, b in kit.versions(kp):
             wf = json.loads(b)
             txt = "\n".join(node_key(n) for n in sorted(wf["nodes"], key=lambda n: n["name"]))
-            sc = similarity(txt, mine_txt)
-            if sc > best_score:
+            scored.append((similarity(txt, mine_txt), c, wf, h(b)))
+        top = max(x[0] for x in scored)
+        for sc, c, wf, hb in sorted(scored, key=lambda x: -x[0]):
+            if hint and hb == hint and sc >= top - 0.02:   # the version written by the last update, if about as close
                 best, best_score = (c, wf), sc
+                break
+        if best is None:
+            sc, c, wf, hb = max(scored, key=lambda x: x[0])
+            best, best_score = (c, wf), sc
         base_c, basewf = best
         base_nodes = {n["name"]: n for n in basewf["nodes"]}
         new_nodes = {n["name"]: n for n in newwf["nodes"]}
@@ -519,19 +527,101 @@ def cmd_check(cfg):
     say("\nNothing was changed (check mode). Run 'update' to apply.")
 
 
-def cmd_update(cfg):
+def show_diff(old, new, title):
+    a = old.decode("utf-8", "replace").splitlines() if isinstance(old, bytes) else old.splitlines()
+    b = new.decode("utf-8", "replace").splitlines() if isinstance(new, bytes) else new.splitlines()
+    lines = list(difflib.unified_diff(a, b, "yours", "after the update", lineterm="", n=1))
+    say("\n--- Changes for %s (%d lines; - removed, + added) ---" % (title, len(lines)))
+    for l in lines[:120]:
+        say(l[:160])
+    if len(lines) > 120:
+        say("... (%d more lines)" % (len(lines) - 120))
+    say("--- end ---")
+
+
+def choose(dash_plan, n8n_plan, state):
+    """Check boxes: you decide, file by file and workflow by workflow, what gets updated."""
+    items = []
+    for i in dash_plan:
+        if i["action"] in ("replace", "merge", "add"):
+            items.append({"kind": "file", "ref": i, "label": i["rel"], "why": i["why"],
+                          "on": state.get("declined", {}).get(i["rel"]) != h(i["new"])})
+    for w in n8n_plan:
+        if w["action"] == "update":
+            items.append({"kind": "wf", "ref": w, "label": "n8n: " + w["name"],
+                          "why": "; ".join(w["notes"]) or "changed", "on": True})
+    if not items:
+        return
+    if not sys.stdin.isatty():
+        die("no keyboard to choose: run 'update' in a terminal, or 'update --all' to take everything.")
+    while True:
+        say("\nCHOOSE WHAT TO UPDATE  ([x] = will be updated, [ ] = left as it is now)")
+        for n, it in enumerate(items, 1):
+            say("  %2d [%s] %s" % (n, "x" if it["on"] else " ", it["label"]))
+            say("          %s" % it["why"][:150])
+        say("\nType numbers to check or uncheck (e.g. 2 5 or 3-7), a = all, n = none,")
+        say("d NUMBER = show the changes of one line, Enter = update the checked ones, q = quit without changes")
+        ans = input("> ").strip().lower()
+        if ans == "":
+            break
+        if ans == "q":
+            say("Nothing was changed.")
+            sys.exit(0)
+        if ans in ("a", "n"):
+            for it in items:
+                it["on"] = ans == "a"
+            continue
+        if ans.startswith("d"):
+            try:
+                it = items[int(ans[1:].strip()) - 1]
+            except (ValueError, IndexError):
+                say("Unknown number.")
+                continue
+            if it["kind"] == "file":
+                r = it["ref"]
+                old = read_bytes(r["dest"]) if os.path.exists(r["dest"]) else b""
+                show_diff(old, r["merged"] if r["action"] == "merge" else r["new"], r["rel"])
+            else:
+                w = it["ref"]
+                before = {n["name"]: n for n in w["before"]["nodes"]}
+                for node in w["after"]["nodes"]:
+                    b = before.get(node["name"])
+                    if b is None or json.dumps(b, sort_keys=True) != json.dumps(node, sort_keys=True):
+                        old = (b or {}).get("parameters", {})
+                        new = node.get("parameters", {})
+                        show_diff(old.get("jsCode", json.dumps(old, indent=1)), new.get("jsCode", json.dumps(new, indent=1)),
+                                  "n8n node " + node["name"])
+            continue
+        for part in ans.replace(",", " ").split():
+            try:
+                if "-" in part:
+                    lo, hi = (int(x) for x in part.split("-", 1))
+                    nums = range(lo, hi + 1)
+                else:
+                    nums = [int(part)]
+                for k in nums:
+                    items[k - 1]["on"] = not items[k - 1]["on"]
+            except (ValueError, IndexError):
+                say("Unknown choice: %s" % part)
+    for it in items:
+        if not it["on"]:
+            it["ref"]["action"] = "declined"
+
+
+def cmd_update(cfg, take_all=False):
     say(ANDROID_NOTE)
     kit, state, dash_plan, n8n_plan, n8n_note, api = prepare(cfg)
     show_plan(dash_plan, n8n_plan, n8n_note)
     conflicts = [i for i in dash_plan if i["action"] == "conflict"] + [w for w in n8n_plan if w["action"] == "conflict"]
     if conflicts:
-        say("\nSTOPPED before changing anything: there are conflicts (listed above).")
-        say("Your files are untouched. Look at those files, or ask for help with the list above.")
-        sys.exit(2)
+        say("\nNote: %d item(s) in conflict (listed above) will be left as they are now." % len(conflicts))
+    if not take_all:
+        choose(dash_plan, n8n_plan, state)
     todo = [i for i in dash_plan if i["action"] in ("replace", "merge", "add")]
     todo_wf = [w for w in n8n_plan if w["action"] == "update"]
     if not todo and not todo_wf:
-        say("\nEverything is already up to date.")
+        declined = [i for i in dash_plan + n8n_plan if i["action"] == "declined"]
+        say("\nNothing selected: nothing was changed." if declined else "\nEverything is already up to date.")
         save_state(cfg, kit, dash_plan, n8n_plan, state)
         return
     bdir = make_backup(cfg, dash_plan, n8n_plan)
@@ -570,7 +660,13 @@ def cmd_update(cfg):
 
 def save_state(cfg, kit, dash_plan, n8n_plan, old):
     st = {"kit_commit": kit.head, "updated": datetime.datetime.now().isoformat(timespec="seconds"),
-          "files": dict(old.get("files", {})), "workflows": dict(old.get("workflows", {}))}
+          "files": dict(old.get("files", {})), "workflows": dict(old.get("workflows", {})),
+          "declined": dict(old.get("declined", {}))}
+    for i in dash_plan:   # files you chose not to update: unchecked by default next time (same kit version)
+        if i["action"] == "declined":
+            st["declined"][i["rel"]] = h(i["new"])
+        elif i["action"] in ("replace", "merge", "add", "same"):
+            st["declined"].pop(i["rel"], None)
     for i in dash_plan:   # sha256 of the kit version each file is now based on
         if i["action"] in ("replace", "merge", "add", "same"):
             st["files"][i["rel"]] = h(i["new"])
@@ -590,7 +686,7 @@ def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else "help"
     if cmd not in ("check", "update", "backups", "restore"):
         say(__doc__ or "")
-        say("Usage: python3 kit_updater.py check | update | backups | restore [NAME]")
+        say("Usage: python3 kit_updater.py check | update [--all] | backups | restore [NAME]")
         return
     for tool in ("git",):
         if shutil.which(tool) is None:
@@ -599,7 +695,7 @@ def main():
     if cmd == "check":
         cmd_check(cfg)
     elif cmd == "update":
-        cmd_update(cfg)
+        cmd_update(cfg, take_all="--all" in sys.argv[2:])
     elif cmd == "backups":
         b = list_backups(cfg)
         say("\n".join(b) if b else "No backup yet.")

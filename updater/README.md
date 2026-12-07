@@ -4,16 +4,20 @@
 workflows) to the latest version on GitHub, **whatever version you installed**, and keeps
 your own changes: your addresses, your keys, the lines you edited.
 
-Every update is made in 4 steps:
+Every update is made in 5 steps:
 
-1. **Backup**: a dated copy of every file and workflow it is about to change.
-2. **Update**: for each file it finds the kit version you started from, then keeps your
+1. **Your choice**: a list with a check box for every file and every n8n workflow that would
+   change. You uncheck what you want to keep as it is (for example a page you rewrote your
+   own way), and you can look at the exact changes of a line before deciding.
+2. **Backup**: a dated copy of every file and workflow it is about to change.
+3. **Update**: for each checked file it finds the kit version you started from, then keeps your
    changes and adds the kit's changes (a "3-way merge", the same idea git uses).
-3. **Check**: the updated pages must answer, and the updated n8n workflows must still be active.
-4. **Automatic restore**: if anything fails, it puts everything back as it was and tells you why.
+4. **Check**: the updated pages must answer, and the updated n8n workflows must still be active.
+5. **Automatic restore**: if anything fails, it puts everything back as it was and tells you why.
 
-If you and the kit changed the **same lines** of a file, that's a conflict: it stops
-**before touching anything** and lists the files, so you can decide.
+If you and the kit changed the **same lines** of a file, that's a conflict: that file is
+left exactly as it is, and it is listed so you can look at it. The rest can still be updated.
+A file you unchecked stays unchecked the next time (until the kit changes it again).
 
 ## Before you update: the Android app
 
@@ -46,11 +50,16 @@ your dashboard files (where the web server reads them).
 
 ```
 python3 kit_updater.py check            # shows what would change, touches nothing
-python3 kit_updater.py update           # backup, update, check; restores by itself if anything fails
+python3 kit_updater.py update           # check boxes, then backup, update, check; restores by itself if anything fails
+python3 kit_updater.py update --all     # same without the check boxes: everything that can be updated
 python3 kit_updater.py backups          # lists the backups
 python3 kit_updater.py restore          # puts the latest backup back
 python3 kit_updater.py restore NAME     # puts a given backup back
 ```
+
+In the check-box list: type numbers to check or uncheck (`2 5` or `3-7`), `a` = all,
+`n` = none, `d 4` = show the changes of line 4, Enter = update the checked ones,
+`q` = quit without changing anything.
 
 Before an update, download the latest `updater` folder from GitHub too (the tool itself gets
 fixes). Always start with `check`. After an update, clear your browser cache (Ctrl+F5) and the

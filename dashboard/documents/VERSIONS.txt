@@ -5,8 +5,10 @@ VERSIONS.txt : log of every change to the dashboard (example)
 updater/ (new): kit_updater.py updates an installed kit (dashboard pages and n8n workflows) to the latest
        version, whatever version was installed, and keeps the user's changes (3-way merge per file and per
        n8n node). Backup first, check after (pages answer, workflows still active), automatic restore if
-       anything fails; stops before touching anything if the user and the kit changed the same lines.
-       Commands: check, update, backups, restore. Explains the Android app update before starting.
+       anything fails. Before updating, a check-box list lets you choose each file and each n8n workflow
+       (and see the exact changes); unchecked items are remembered. A file where you and the kit changed the
+       same lines is left as it is and listed. Commands: check, update [--all], backups, restore. Explains
+       that the Android app usually needs no update.
        README.md: new "Updating" section.
 
 2026-12-07  v2026.12.07-1
