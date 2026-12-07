@@ -10,7 +10,7 @@ gives it a home-screen icon and a cleaner full-screen view.
 
 ## Why the app asks for your address
 
-Every homelab has its own dashboard address (for example `http://192.168.1.50:8085/`),
+Every homelab has its own dashboard address (for example `http://192.168.100.10:8085/`),
 so it can't be built into a ready-made app. Instead, the app asks for it **on first
 launch** and saves it on the phone only. That way you can install the ready-made APK
 without Android Studio. You can change the address later with **Change address** on
@@ -38,7 +38,7 @@ the code yourself.
    recreates the Gradle wrapper on its own.
 2. Optional: to skip the first-launch question, put your address in
    `app/src/main/java/app/homelab/dashboard/MainActivity.kt`, on the line
-   `private const val DEFAULT_URL = ""` (for example `"http://192.168.1.50:8085/"`).
+   `private const val DEFAULT_URL = ""` (for example `"http://192.168.100.10:8085/"`).
 3. Build the app: **Build → Build Bundle(s) / APK(s) → Build APK(s)**. Android Studio
    shows a link to the finished `.apk`.
 4. Copy that `.apk` to the phone and open it to install.

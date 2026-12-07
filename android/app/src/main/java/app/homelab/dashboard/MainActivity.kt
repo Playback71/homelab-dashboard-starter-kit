@@ -30,7 +30,7 @@ class MainActivity : Activity() {
 
     companion object {
         // Optional: if you build the app yourself, you can put your address here
-        // (e.g. "http://192.168.1.50:8085/"). Leave it empty to ask on first launch.
+        // (e.g. "http://192.168.100.10:8085/"). Leave it empty to ask on first launch.
         private const val DEFAULT_URL = ""
 
         private const val PREFS = "dashboard"
@@ -47,7 +47,7 @@ class MainActivity : Activity() {
         getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_URL, url).apply()
     }
 
-    // "192.168.1.50:8085" -> "http://192.168.1.50:8085/"
+    // "192.168.100.10:8085" -> "http://192.168.100.10:8085/"
     private fun cleanUrl(input: String): String {
         var u = input.trim()
         if (u.isEmpty()) return ""
@@ -104,7 +104,7 @@ class MainActivity : Activity() {
             15f, Color.parseColor("#BBBBBB")))
 
         val field = EditText(this).apply {
-            hint = "http://192.168.1.50:8085/"
+            hint = "http://192.168.100.10:8085/"
             setText(current)
             setSingleLine(true)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
@@ -121,7 +121,7 @@ class MainActivity : Activity() {
         val go = {
             val u = cleanUrl(field.text.toString())
             if (u.isEmpty() || u.substringAfter("://").length < 3) {
-                error.text = "Please type an address, for example http://192.168.1.50:8085/"
+                error.text = "Please type an address, for example http://192.168.100.10:8085/"
             } else {
                 saveUrl(u)
                 showDashboard(u, null)
@@ -135,7 +135,7 @@ class MainActivity : Activity() {
         box.addView(save)
         box.addView(error)
         box.addView(text(
-            "Examples: http://192.168.1.50:8085/ (local IP and port of your dashboard), " +
+            "Examples: http://192.168.100.10:8085/ (local IP and port of your dashboard), " +
             "or https://dashboard.example.com/ if you use your own domain.",
             14f, Color.parseColor("#999999")))
 

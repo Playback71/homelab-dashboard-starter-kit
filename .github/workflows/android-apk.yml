@@ -53,6 +53,6 @@ jobs:
           name: Android app ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'android-v1.1' }}
           body: |
             Ready-made APK of the dashboard app. Install it on your phone, open it, and type your
-            dashboard address on the first screen (for example http://192.168.1.50:8085/).
+            dashboard address on the first screen (for example http://192.168.100.10:8085/).
             See android/README.md for details.
           files: homelab-dashboard.apk
