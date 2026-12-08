@@ -1,5 +1,11 @@
 VERSIONS.txt : log of every change to the dashboard (example)
 
+2026-12-07  v2026.12.07-3
+-------------------------
+menaces.html v2026.12.07-1: the house is always labelled "Home" on the globe and drawn in yellow, in the map and in
+       the legend (easier to tell apart from the blue-white links); small layout updates.
+       menaces-aurora.html and menaces-light.html rebuilt by scripts/make_style.py.
+
 2026-12-07  v2026.12.07-2
 -------------------------
 updater/ (new): kit_updater.py updates an installed kit (dashboard pages and n8n workflows) to the latest
