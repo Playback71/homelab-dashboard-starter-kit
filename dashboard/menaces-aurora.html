@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<!-- menaces-aurora.html : v2026.12.06-1 : Aurora version of menaces.html (v2026.12.06-1), built automatically by scripts/make_style.py: same content, style css/aurora.css and js/aurora.js -->
-<!-- menaces.html : v2026.12.06-1 : 3D globe (orthographic, slow rotation, drag to turn; translucent water shows the far side), bright blue-white links, countries hit in cyan, row of numbers on the map ; labels from the n8n node "Etiqueter menaces": late replies (hidden by default), research scanners (purple), and a type per IP from the ports it hits (scan, targeted (one port), mixed, noise (low volume)) with an info window that explains the rules ; "Attack" only for priority 1 Snort alerts ; note card on the left of the globe ; "Hide the map" button ; "Hidden on the map" line (counts only, never addresses) ; map kept dark in the Aurora and Light styles (Shadow DOM) ; v2026.12.04-1 : wording ; v2026.12.03-6 : first version (English) -->
+<!-- menaces-aurora.html : v2026.12.07-1 : Aurora version of menaces.html (v2026.12.07-1), built automatically by scripts/make_style.py: same content, style css/aurora.css and js/aurora.js -->
+<!-- menaces.html : v2026.12.07-1 : the house is labelled "Home" on the globe and drawn in yellow (easier to tell apart) ; small layout updates ; v2026.12.06-1 : 3D globe (orthographic, slow rotation, drag to turn; translucent water shows the far side), bright blue-white links, countries hit in cyan, row of numbers on the map ; labels from the n8n node "Etiqueter menaces": late replies (hidden by default), research scanners (purple), and a type per IP from the ports it hits (scan, targeted (one port), mixed, noise (low volume)) with an info window that explains the rules ; "Attack" only for priority 1 Snort alerts ; note card on the left of the globe ; "Hide the map" button ; "Hidden on the map" line (counts only, never addresses) ; map kept dark in the Aurora and Light styles (Shadow DOM) ; v2026.12.04-1 : wording ; v2026.12.03-6 : first version (English) -->
 <html lang="en" class="aurora">
 <head>
 <meta charset="UTF-8">
@@ -122,6 +122,21 @@ body.en-veille #veille{display:block;}
 #veille .vnb .n{font-size:2.6rem;font-weight:300;line-height:1.1;}
 #veille .vfil{font-size:1.35rem;text-align:right;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 #veille .vfil .h{color:#9fdcff;margin-right:10px;}
+#veille .vcartes{position:absolute;right:44px;bottom:40px;z-index:2;display:flex;flex-direction:column;align-items:stretch;gap:14px;width:330px;pointer-events:none;--vc:#00ff88;}
+#veille .vcartes:empty{display:none;}
+#veille .vcartes.moyen{--vc:#ffc107;}#veille .vcartes.eleve{--vc:#ff4d4d;}
+#veille .vcarte{border:2px solid var(--vc);border-radius:14px;padding:10px 18px;background:rgba(0,0,0,.45);}
+#veille .vcarte .t{font-family:'Orbitron',sans-serif;font-size:.78rem;letter-spacing:1.5px;color:#e8f6ff;white-space:nowrap;}
+#veille .vcarte .v{font-family:'Orbitron',sans-serif;font-size:1.7rem;font-weight:700;color:var(--vc);text-shadow:0 0 16px var(--vc);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#veille .vcarte .v.dr{font-family:inherit;font-size:3rem;text-shadow:none;line-height:1.1;}
+#veille .vcarte .v.py{font-family:inherit;font-size:1.6rem;}
+#veille .vcarte .sv{font-size:1rem;color:#e8f6ff;margin-top:2px;}
+#veille .vcarte .tags .tag{font-size:1.05rem;padding:3px 10px;margin:4px 6px 0 0;}
+#veille .vcarte{animation:vapparait .6s ease;}
+@keyframes vapparait{from{opacity:0;transform:translateX(18px);}to{opacity:1;transform:none;}}
+.tag.bru{background:rgba(127,227,179,.16);color:#b6f2d4;border:1px solid #7fe3b3;}
+@media (min-width:901px){#veille .vfil{display:none;}}
+@media (max-width:900px){#veille .vcartes{display:none;}}
 #veille.nuit .vint{opacity:.32;}
 #veille .vsortie{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);font-size:.95rem;color:#cfe3f5;opacity:0;transition:opacity .6s;}
 #veille.indice .vsortie{opacity:.8;}
@@ -172,7 +187,7 @@ body.en-veille #veille{display:block;}
 .arc.choisi{stroke-opacity:1 !important;stroke-width:3 !important;stroke:#ffffff !important;}
 .point{filter:url(#lueur);}
 .point{cursor:pointer;}
-.maison-halo{fill:none;stroke:#ffffff;stroke-width:2;animation:onde 2.4s ease-out infinite;transform-box:fill-box;transform-origin:center;}
+.maison-halo{fill:none;stroke:#ffd84d;stroke-width:2;animation:onde 2.4s ease-out infinite;transform-box:fill-box;transform-origin:center;}
 @keyframes onde{from{transform:scale(.4);opacity:1}to{transform:scale(2.8);opacity:0}}
 .impact{fill:none;stroke:#bfe6ff;stroke-width:2;animation:impact 1s ease-out forwards;transform-box:fill-box;transform-origin:center;}
 @keyframes impact{from{transform:scale(.3);opacity:1}to{transform:scale(3.2);opacity:0}}
@@ -216,8 +231,8 @@ body.en-veille #veille{display:block;}
 <style id="zoom-mobile">@media (max-width:900px){html{zoom:0.9}}</style>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="./css/aurora.css?v=v2026.12.06-1">
-<script src="./js/aurora.js?v=v2026.12.06-1"></script>
+<link rel="stylesheet" href="./css/aurora.css?v=v2026.12.07-1">
+<script src="./js/aurora.js?v=v2026.12.07-1"></script>
 </head>
 
 <body class="compact-cards">
@@ -228,6 +243,7 @@ body.en-veille #veille{display:block;}
 <div class="vbas"><div class="vnb"><div><div class="t">Blocked connections · 1 h</div><div class="n" id="vn1">--</div></div>
 <div><div class="t">Blocked connections · 24 h</div><div class="n" id="vn24">--</div></div></div>
 <div class="vfil" id="vfil"></div></div>
+<div class="vcartes" id="vcartes"></div>
 </div><div class="vsortie">Touch the screen or press Esc to go back</div></div>
 <div class="background"></div>
 <div class="overlay"></div>
@@ -267,8 +283,8 @@ body.en-veille #veille{display:block;}
 <button type="button" data-p="24h">24 hours</button>
 <button type="button" class="mrep" id="brep" title="Replies to devices of the house that arrived after the connection was over: not attacks">Late replies: hidden</button>
 <button type="button" class="mplein" id="bcarte" aria-pressed="false"><i class="fa-solid fa-eye-slash"></i> Hide the map</button>
-<button type="button" class="mplein" id="bveille"><i class="fa-solid fa-tv"></i> Display mode</button>
 <button type="button" class="mplein" id="plein" hidden><i class="fa-solid fa-expand"></i> Full screen</button>
+<button type="button" class="mplein" id="bveille"><i class="fa-solid fa-tv"></i> Display mode</button><button type="button" class="binfo" data-info="affichage" title="Use this mode as a screensaver" aria-label="Use this mode as a screensaver"><i class="fa-solid fa-circle-info"></i></button>
 </div>
 </div>
 <div class="mzone" id="mzone">
@@ -278,7 +294,7 @@ body.en-veille #veille{display:block;}
 <svg id="carte" viewBox="0 0 1000 520" role="img" aria-label="World map of the blocked attempts"></svg>
 <div class="mencart mniveau" id="mniveau"><div class="t">THREAT LEVEL</div><div class="v">--</div></div>
 <div class="mencart mlegende">
-<span><span class="c" style="background:#fff;box-shadow:0 0 8px #9fdcff"></span>Home</span>
+<span><span class="c" style="background:#ffd84d;box-shadow:0 0 8px #ffd84d"></span>Home</span>
 <span><span class="c" style="background:#9fdcff;box-shadow:0 0 8px #9fdcff"></span>Blocked by the firewall</span>
 <span><span class="c" style="background:#ffb066;box-shadow:0 0 8px #ffb066"></span>Snort alert</span>
 <span><span class="c" style="background:#c792ff;box-shadow:0 0 8px #c792ff"></span>Research scanner</span>
@@ -325,7 +341,7 @@ const URL_DONNEES = '/carte-menaces/';
 const URL_MONDE = './data/world-110m.json?v=v2026.12.04-1';
 const REFRESH_MS = 60000;           // reads the data every minute (n8n rebuilds it every 5 minutes)
 const REJOUER_MS = 300000;          // the feed of the last 15 minutes is replayed over 5 minutes
-const COUL = { blocage: '#9fdcff', point: '#d8f1ff', snort: '#ffb066', maison: '#ffffff', scanner: '#c792ff', pscanner: '#e0c4ff', bruit: '#7fe3b3', pbruit: '#b6f2d4', reponse: '#5f7390', preponse: '#7d8ea8' };
+const COUL = { blocage: '#9fdcff', point: '#d8f1ff', snort: '#ffb066', maison: '#ffd84d', scanner: '#c792ff', pscanner: '#e0c4ff', bruit: '#7fe3b3', pbruit: '#b6f2d4', reponse: '#5f7390', preponse: '#7d8ea8' };
 // Labels given by the n8n node "Etiqueter menaces" (cat: tentative = attempt, scanner, or reponse = late reply)
 let montrerRep = false;
 const visible = a => montrerRep || a.cat !== 'reponse';
@@ -551,7 +567,7 @@ function redessiner(maintenant) {
       gMaison.append('circle').attr('class', 'maison-halo').attr('cx', v.x).attr('cy', v.y).attr('r', 10);
       gMaison.append('circle').attr('cx', v.x).attr('cy', v.y).attr('r', 5).attr('fill', COUL.maison).attr('filter', 'url(#lueur)');
       gMaison.append('text').attr('x', v.x + 10).attr('y', v.y + 20).attr('fill', '#e8f6ff')
-        .attr('font-size', 15).attr('font-family', 'Orbitron, sans-serif').text(m.nom || 'Home');
+        .attr('font-size', 15).attr('font-family', 'Orbitron, sans-serif').text('Home');   // always "Home" (a city name can be too long)
     }
   }
   // Hits in progress: a glowing ball and its trail following the arc to the house
@@ -704,6 +720,19 @@ function listes(liste) {
 }
 // ---- Info window: how each type is decided (fixed rules of the n8n node "Etiqueter menaces") ----
 function ouvrirInfo(sujet) {
+  if (sujet === 'affichage') {
+    const adr = location.origin + location.pathname + '?veille=1';
+    $('fi-contenu').innerHTML =
+      '<h3 id="fi-titre"><i class="fa-solid fa-tv"></i> Display mode and screensaver</h3>' +
+      '<p>Display mode shows only the big globe on a black background, the threat level, the time, the connections blocked over 1 h and 24 h, and the latest attempt (IP address, port, flag, country, labels). It is made for a screen that stays on: a tablet near the rack, a TV, a 2nd monitor.</p>' +
+      '<div class="fi-bloc vise"><h4>As a screensaver</h4><p>This page can be used as a screensaver: an idle PC simply opens the address below in full screen, without a browser bar (for example with XScreenSaver or a small kiosk-mode script on Linux, or a .scr file on Windows). The session lock must stay active on top of it.</p><p><b>' + esc(adr) + '</b></p></div>' +
+      '<div class="fi-bloc"><h4>What it does by itself</h4><p>Night mode from 11 pm to 6 am, or after 10 minutes without an attempt, if the level is LOW: dimmer, slower rotation. If the level goes up, the screen brightens again and the level pulses. Every minute the image moves a few pixels to protect OLED screens and TVs.</p></div>' +
+      '<div class="fi-bloc"><h4>To exit</h4><p>Touch the screen, move the mouse or press Esc.</p></div>';
+    $('fi-fond').hidden = false;
+    $('fi-fermer').focus({ preventScroll: true });
+    document.querySelector('.fi-boite').scrollTop = 0;
+    return;
+  }
   const g = Object.assign({ bruitMax: 4, balayagePorts: 10, cibleePart: 0.8, partReponse: 0.8, portsService: ['443', '80', '53', '123'] },
     (D && D.totaux && D.totaux.regles_types) || {});
   const pc = x => Math.round(x * 100) + ' %';
@@ -780,6 +809,7 @@ function ajouterFil(e) {
   div.innerHTML = '<span class="h">' + heure(e.t).slice(0, 5) + '</span><span class="q" title="' + esc(e.ip + ' · ' + lieu) + '">' + quoi +
     ' · ' + drapeau(e.code) + ' ' + esc(e.pays || 'Unknown') + ' · ' + esc(e.ip) + '</span>';
   dernierEv = Date.now();
+  if (enVeille) cartesVeille(e);
   if (enVeille) $('vfil').innerHTML = '<span class="h">' + heure(e.t).slice(0, 5) + '</span>' + (e.type === 'snort' ? esc(e.sig || 'Snort alert') : esc(e.proto ? e.proto.toUpperCase() : '') + (e.port ? ' ' + esc(nomPort(e.port)) : '')) + ' · ' + drapeau(e.code) + ' ' + esc(e.pays || 'Unknown') + (e.profil ? ' · ' + esc(PROFILS_COURTS[e.profil]) : '');
   const fil = $('lfil');
   fil.insertBefore(div, fil.firstChild);
@@ -902,7 +932,7 @@ function entrerVeille() {
   $('mzone').classList.add('veille');
   viewBoxAvant = svg.attr('viewBox');
   svg.attr('viewBox', PETIT ? (CX - R * 1.12) + ' ' + (CY - R * 1.5) + ' ' + (R * 2.24) + ' ' + (R * 2.7) : (CX - R * 1.8) + ' ' + (CY - R * 1.42) + ' ' + (R * 3.6) + ' ' + (R * 2.52));
-  $('vfil').innerHTML = '';
+  $('vfil').innerHTML = ''; $('vcartes').innerHTML = '';
   majVeille(); decaler();
   minuterieVeille = setInterval(() => { majVeille(); if (new Date().getSeconds() < 5) decaler(); }, 5000);
   if (document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
@@ -933,6 +963,25 @@ document.addEventListener('mousemove', ev => {
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && enVeille) { veilleDepuis = 0; sortirVeille(); } });
 if (new URLSearchParams(location.search).get('veille') === '1') setTimeout(entrerVeille, 300);
 
+// Display mode: the latest attempt in cards stacked at the bottom right (IP, port, flag, country, labels), in the color of the level card
+function cartesVeille(e) {
+  const snort = e.type === 'snort';
+  const niv = (D && D.niveau && D.niveau.code) || 'faible';
+  $('vcartes').className = 'vcartes ' + niv;
+  const carte = (titre, valeur, cls, sous) => '<div class="vcarte"><div class="t">' + titre + '</div><div class="v ' + (cls || '') + '">' + valeur + '</div>' + (sous ? '<div class="sv">' + sous + '</div>' : '') + '</div>';
+  const quoi = (e.proto || e.port) ? esc(e.proto ? e.proto.toUpperCase() : '') + (e.port ? ' ' + esc(String(e.port)) : '') : esc(e.sig || 'Snort alert');
+  const service = snort ? esc(e.sig || 'Snort alert') : e.port && PORTS[e.port] ? esc(PORTS[e.port]) : '';
+  const tags = (snort ? tagSnort(e) || '<span class="tag s">Snort</span>' : '') + tagCat(e) +
+    (e.profil ? '<span class="tag ' + (e.profil === 'bruit' ? 'bru' : 'p') + '">' + esc(PROFILS_COURTS[e.profil]) + '</span>' : '') +
+    (!snort && !e.cat && !e.profil ? '<span class="tag b">Blocked</span>' : '');
+  $('vcartes').innerHTML =
+    carte('IP ADDRESS', esc(e.ip || '?')) +
+    carte('LATEST ATTEMPT · ' + heure(e.t).slice(0, 5), quoi, '', service) +
+    (drapeau(e.code) ? carte('FLAG', drapeau(e.code), 'dr') : '') +
+    carte('COUNTRY', esc(e.pays || 'Unknown'), 'py', esc(e.ville || '')) +
+    (tags ? carte('LABELS', '', '', '<div class="tags">' + tags + '</div>') : '');
+}
+
 (async () => {
   try {
     await chargerMonde();
@@ -945,6 +994,6 @@ if (new URLSearchParams(location.search).get('veille') === '1') setTimeout(entre
 })();
 </script>
 <script src="./js/clock.js"></script>
-<script src="./js/fit-page-aurora.js?v=v2026.12.06-1" data-min="0.85"></script>
+<script src="./js/fit-page-aurora.js?v=v2026.12.07-1" data-min="0.85"></script>
 </body>
 </html>
