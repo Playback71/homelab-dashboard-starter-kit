@@ -55,5 +55,7 @@ jobs:
           body: |
             Ready-made APK of the dashboard app. Install it on your phone, open it, and type your
             dashboard address on the first screen (for example http://192.168.100.10:8085/).
-            See android/README.md for details.
+            Android, Play Protect or your antivirus may warn you because the app is not from the
+            Play Store: that is normal for any app installed this way. The only permission is
+            Internet. See "Warnings you may see while installing" in android/README.md.
           files: homelab-dashboard.apk

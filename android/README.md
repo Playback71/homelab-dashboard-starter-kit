@@ -40,6 +40,26 @@ in the app), check every number, keep `http://` and the port, and turn your VPN 
 you are away from home. A wrong address gives a black screen for a while, then the error
 screen with **Change address**.
 
+### Warnings you may see while installing (normal)
+
+Android and security apps are careful with any app that does not come from the Play
+Store. You may see some of these; they are expected:
+
+| Where | What it says (roughly) | What to do |
+|---|---|---|
+| Browser, while downloading | "This type of file can harm your device" | Download anyway |
+| Android | "For your security, your phone is not allowed to install unknown apps from this source" | Settings, allow for this browser or file manager (once) |
+| Google Play Protect | "Unknown app" or "App scan recommended" | More details, then Install anyway (or scan it: it comes back clean) |
+| Samsung phones | "Auto Blocker" blocks the install | Turn Auto Blocker off for the install, then back on |
+| Antivirus (Norton, Avast, Bitdefender…) | "App from an unknown source" or "not from Google Play" | Allow or trust the app |
+
+Why: the app is not on the Play Store and it is signed with a free developer key, so
+nobody at Google reviewed it. It is not a virus warning: these messages appear for every
+app installed this way. You can check the app yourself: all its code is in this folder,
+the APK is built by GitHub from that code (Actions tab, nothing built on a private
+computer), and the only permission it asks for is Internet, to open your dashboard
+address. It does not read your contacts, photos, location or messages.
+
 The APK is built by GitHub from the code in this folder (see
 `.github/workflows/android-apk.yml`). It is signed with a debug key: fine for your own
 phone, but it is not a Play Store build. Install it only from this repository's
