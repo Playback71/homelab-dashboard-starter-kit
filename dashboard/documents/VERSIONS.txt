@@ -2,9 +2,9 @@ VERSIONS.txt : log of every change to the dashboard (example)
 
 2026-12-08  v2026.12.08-3
 -------------------------
-android/README.md: new section "Warnings you may see while installing (normal)": browser download warning, unknown
-       apps permission, Play Protect, Samsung Auto Blocker, antivirus (Norton and others), with what to do and a short
-       reason (not on the Play Store, free developer key, built by GitHub from the public code, Internet permission only).
+android/README.md: new short section "Warnings you may see while installing (normal)": browser, Android, Play Protect,
+       Samsung Auto Blocker or antivirus warnings are expected; why (not on the Play Store, free developer key, built by
+       GitHub from the public code, Internet permission only).
        Same short note in the text of each new APK release.
 
 2026-12-08  v2026.12.08-2
