@@ -25,6 +25,21 @@ the "Dashboard unavailable" screen (or clear the app's data to start over).
 3. Open **Dashboard** and type your dashboard address, the same one you open in a
    browser. Tap **Save and open**.
 
+The end of the address chooses the start page and the style (from 1.3, the **Classic**,
+**Aurora** and **Light** buttons under the field fill it in for you):
+
+| End of the address | Opens |
+|---|---|
+| `…:8085/` or `…/index.html` | Home page, Classic style |
+| `…/index-aurora.html` | Home page, Aurora style |
+| `…/index-light.html` | Home page, Light style |
+| any other page, e.g. `…/menaces.html` | That page (here the threat map) |
+
+Before typing: open the address in the phone's browser first (if it works there, it works
+in the app), check every number, keep `http://` and the port, and turn your VPN on when
+you are away from home. A wrong address gives a black screen for a while, then the error
+screen with **Change address**.
+
 The APK is built by GitHub from the code in this folder (see
 `.github/workflows/android-apk.yml`). It is signed with a debug key: fine for your own
 phone, but it is not a Play Store build. Install it only from this repository's

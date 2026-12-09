@@ -1,5 +1,13 @@
 VERSIONS.txt : log of every change to the dashboard (example)
 
+2026-12-08  v2026.12.08-2
+-------------------------
+Android app 1.3 (MainActivity.kt v2026.12.08-2): the address screen explains which page opens first (index.html
+       Classic, index-aurora.html Aurora, index-light.html Light, any other page) with Classic / Aurora / Light
+       buttons that fill in the end of the address, and tips before typing (test in the browser first, check every
+       number, keep http:// and the port, VPN away from home, page settings kept per device). Installs over 1.2.
+       android/README.md: table of start pages.
+
 2026-12-08  v2026.12.08-1
 -------------------------
 Android app 1.2 (MainActivity.kt v2026.12.08-1): file buttons now work in the app; the "Import" button of the

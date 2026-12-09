@@ -11,8 +11,8 @@ android {
         applicationId = "app.homelab.dashboard"
         minSdk = 26
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
     }
 
     // Always the same signing key (dashboard-debug.keystore, a debug key with the standard "android"

@@ -1,5 +1,6 @@
 // Dashboard — Android app (WebView) for the MY HOMELAB project
-// v2026.12.08-1 : file picker for <input type="file"> (the "Import" button of the Supervision page did nothing
+// v2026.12.08-2 : address screen: which page opens first (Classic, Aurora, Light buttons that fill in the page)
+//                 and tips before typing the address ; v2026.12.08-1 : file picker for <input type="file"> (the "Import" button of the Supervision page did nothing
 //                 in the app) ; v2026.12.07-1 : asks for the dashboard address on first launch (saved on the phone), so a ready-made
 //                 APK works for everyone; "Change address" button on the error screen ; v2026.11 : first version
 // Built by Playback71, with the help of Claude (Anthropic) — November 2026, updated December 2026
@@ -123,6 +124,32 @@ class MainActivity : Activity() {
         }
         box.addView(field)
 
+        // Style buttons: keep the start of the address (http://IP:port/) and put the chosen page at the end
+        fun withPage(page: String) {
+            var t = field.text.toString().trim()
+            if (t.isEmpty()) t = "http://"
+            if (!t.contains("://")) t = "http://$t"
+            val scheme = t.substringBefore("://")
+            val host = t.substringAfter("://").substringBefore("/")
+            field.setText("$scheme://$host/$page")
+            field.setSelection(if (host.isEmpty()) "$scheme://".length else field.text.length)
+        }
+        val styles = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(6), 0, dp(6))
+        }
+        listOf("Classic" to "index.html", "Aurora" to "index-aurora.html", "Light" to "index-light.html").forEach { (label, page) ->
+            styles.addView(Button(this).apply {
+                text = label
+                isAllCaps = false
+                setOnClickListener { withPage(page) }
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        }
+        box.addView(text("Start style (fills in the end of the address):", 15f, Color.parseColor("#DDDDDD")).apply {
+            setPadding(0, dp(12), 0, 0)
+        })
+        box.addView(styles)
+
         val error = text("", 15f, Color.parseColor("#FF6B6B"))
         val save = Button(this).apply { text = "Save and open" }
 
@@ -142,10 +169,32 @@ class MainActivity : Activity() {
 
         box.addView(save)
         box.addView(error)
+        box.addView(text("Which page opens first", 18f, Color.parseColor("#FFD400"), true).apply {
+            setPadding(0, dp(18), 0, dp(8))
+        })
         box.addView(text(
-            "Examples: http://192.168.100.10:8085/ (local IP and port of your dashboard), " +
+            "The end of the address chooses the page and the style:\n" +
+            "•  …/index.html : Classic style\n" +
+            "•  …/index-aurora.html : Aurora style (dark glass)\n" +
+            "•  …/index-light.html : Light style\n" +
+            "•  any other page works too, for example …/menaces.html (threat map) or …/supervision-aurora.html\n" +
+            "•  only the IP and port (…:8085/) opens the Classic home page",
+            15f, Color.parseColor("#DDDDDD")))
+        box.addView(text("Before you type", 18f, Color.parseColor("#FFD400"), true).apply {
+            setPadding(0, dp(10), 0, dp(8))
+        })
+        box.addView(text(
+            "•  Open the address in the phone's browser first: if it works there, it works here.\n" +
+            "•  Check every number: 192.168… is not 192.169… (a wrong number gives a black screen for a while, then the error screen).\n" +
+            "•  Keep http:// (most homelab dashboards have no https) and the port, for example :8085.\n" +
+            "•  Away from home, turn your VPN on first (for example WireGuard).\n" +
+            "•  Settings of a page (for example the Home Assistant address and token on Supervision) are kept per device: " +
+            "enter them again, or use Import, after a new install.",
+            15f, Color.parseColor("#DDDDDD")))
+        box.addView(text(
+            "Examples: http://192.168.100.10:8085/index-aurora.html (local IP and port of your dashboard), " +
             "or https://dashboard.example.com/ if you use your own domain.",
-            14f, Color.parseColor("#999999")))
+            15f, Color.parseColor("#DDDDDD")))
 
         setContentView(ScrollView(this).apply {
             setBackgroundColor(Color.BLACK)
