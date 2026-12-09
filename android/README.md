@@ -40,6 +40,15 @@ in the app), check every number, keep `http://` and the port, and turn your VPN 
 you are away from home. A wrong address gives a black screen for a while, then the error
 screen with **Change address**.
 
+### Warnings you may see while installing (normal)
+
+Your browser, Android, Google Play Protect, Samsung Auto Blocker or your antivirus (Norton
+and others) may warn you or block the install: allow it or choose "Install anyway".
+It is not a virus warning. The app is not on the Play Store and it is signed with a free
+developer key, so nobody at Google reviewed it, and these messages appear for every app
+installed this way. All its code is in this folder, the APK is built by GitHub from that
+code, and its only permission is Internet, to open your dashboard address.
+
 The APK is built by GitHub from the code in this folder (see
 `.github/workflows/android-apk.yml`). It is signed with a debug key: fine for your own
 phone, but it is not a Play Store build. Install it only from this repository's
