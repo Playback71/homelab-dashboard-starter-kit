@@ -14,5 +14,6 @@
 *.apk
 *.aab
 *.keystore
+!app/dashboard-debug.keystore
 *.jks
 keystore.properties

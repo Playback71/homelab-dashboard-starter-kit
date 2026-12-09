@@ -1,5 +1,12 @@
 VERSIONS.txt : log of every change to the dashboard (example)
 
+2026-12-08  v2026.12.08-1
+-------------------------
+Android app 1.2 (MainActivity.kt v2026.12.08-1): file buttons now work in the app; the "Import" button of the
+       Supervision page opens the phone's file picker (before, a WebView ignored it and nothing happened).
+       Every APK is now signed with the same key (android/app/dashboard-debug.keystore), so later versions
+       install over the old one; coming from 1.1, uninstall the old app once. android/README.md updated.
+
 2026-12-07  v2026.12.07-3
 -------------------------
 menaces.html v2026.12.07-1: the house is always labelled "Home" on the globe and drawn in yellow, in the map and in

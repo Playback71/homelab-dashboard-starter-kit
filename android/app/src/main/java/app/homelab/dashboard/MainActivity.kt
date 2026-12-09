@@ -1,5 +1,6 @@
 // Dashboard — Android app (WebView) for the MY HOMELAB project
-// v2026.12.07-1 : asks for the dashboard address on first launch (saved on the phone), so a ready-made
+// v2026.12.08-1 : file picker for <input type="file"> (the "Import" button of the Supervision page did nothing
+//                 in the app) ; v2026.12.07-1 : asks for the dashboard address on first launch (saved on the phone), so a ready-made
 //                 APK works for everyone; "Change address" button on the error screen ; v2026.11 : first version
 // Built by Playback71, with the help of Claude (Anthropic) — November 2026, updated December 2026
 
@@ -7,14 +8,19 @@ package app.homelab.dashboard
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
+import android.net.Uri
 import android.os.Bundle
 import android.text.InputType
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.inputmethod.EditorInfo
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -36,9 +42,11 @@ class MainActivity : Activity() {
         private const val PREFS = "dashboard"
         private const val KEY_URL = "url"
         private const val SETTINGS_LINK = "dashboard-app://settings"
+        private const val PICK_FILE = 41
     }
 
     private var web: WebView? = null
+    private var fileCallback: ValueCallback<Array<Uri>>? = null
 
     private fun savedUrl(): String =
         getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_URL, null) ?: DEFAULT_URL
@@ -175,7 +183,40 @@ class MainActivity : Activity() {
             }
         }
 
+        // A WebView ignores <input type="file"> unless the app opens the file picker itself
+        // (used by the "Import" button of the Supervision page).
+        w.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(
+                view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams
+            ): Boolean {
+                fileCallback?.onReceiveValue(null)
+                fileCallback = callback
+                val pick = Intent(Intent.ACTION_GET_CONTENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "*/*"   // ".json" is not a type Android knows; the page checks the file itself
+                }
+                return try {
+                    startActivityForResult(Intent.createChooser(pick, "Choose a file"), PICK_FILE)
+                    true
+                } catch (e: ActivityNotFoundException) {
+                    fileCallback = null
+                    false
+                }
+            }
+        }
+
         if (savedInstanceState == null) w.loadUrl(url) else w.restoreState(savedInstanceState)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == PICK_FILE) {
+            fileCallback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data))
+            fileCallback = null
+        } else {
+            @Suppress("DEPRECATION")
+            super.onActivityResult(requestCode, resultCode, data)
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

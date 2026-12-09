@@ -27,7 +27,14 @@ the "Dashboard unavailable" screen (or clear the app's data to start over).
 
 The APK is built by GitHub from the code in this folder (see
 `.github/workflows/android-apk.yml`). It is signed with a debug key: fine for your own
-phone, but it is not a Play Store build.
+phone, but it is not a Play Store build. Install it only from this repository's
+Releases page.
+
+**Updating the app:** from version 1.2, every APK is signed with the same key
+(`app/dashboard-debug.keystore`), so a new version installs over the old one and keeps
+your address and page settings. Coming from **1.1 or an app you built yourself**,
+uninstall the old app once first (Android refuses an app signed with a different key),
+then type your address again.
 
 ## Option 2 — build it yourself with Android Studio
 
@@ -58,6 +65,10 @@ the code yourself.
 - After updating the dashboard pages on the server, clear the app's cache on the phone
   (Settings → Apps → Dashboard → Storage → Clear cache) so it reloads the new version.
   ("Clear storage" also forgets the saved address.)
+- File buttons work in the app (from 1.2): for example **Import** on the Supervision page
+  opens the phone's file picker, to load your saved settings file (.json).
+- Each device keeps its own page settings (for example the Home Assistant address and
+  token on the Supervision page): enter or import them once in the app.
 - Requires Android 8 (API 26) or newer.
 
 ---
