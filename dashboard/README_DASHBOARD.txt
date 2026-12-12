@@ -34,7 +34,13 @@ WHAT IS IN THIS FOLDER
                        24 hours; tap an IP for its city, provider, label, type, ports and an
                        AbuseIPDB link; labels and types from the n8n node "Etiqueter menaces"
                        (late replies hidden by default, research scanners in purple, noise in
-                       mint green); "Hide the map" button keeps only the numbers and lists; threat
+                       mint green, types decided on real attempts: resends of the same try count
+                       once); "Sensitive port" label (SSH, Telnet, RDP... even once) and "Same
+                       provider" label (3 IPs or more from one provider); collapsible "Admin ports
+                       (24 h)" list of every IP that tried an admin port, with filters and a "See
+                       all" button; Details and Most active IPs collapsible too (choice kept in
+                       the browser); display mode shows each attempt once, with "N min ago" and the
+                       provider under the IP; "Hide the map" button keeps only the numbers and lists; threat
                        level LOW / MEDIUM / HIGH set by fixed rules in n8n. Data: workflow "Carte des
                        menaces" through /carte-menaces/ ; world map and libraries stored in the site
                        (data/world-110m.json, js/lib/d3.v7.min.js, js/lib/topojson-client.min.js)

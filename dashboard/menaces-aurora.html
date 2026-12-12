@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<!-- menaces-aurora.html : v2026.12.07-1 : Aurora version of menaces.html (v2026.12.07-1), built automatically by scripts/make_style.py: same content, style css/aurora.css and js/aurora.js -->
-<!-- menaces.html : v2026.12.07-1 : the house is labelled "Home" on the globe and drawn in yellow (easier to tell apart) ; small layout updates ; v2026.12.06-1 : 3D globe (orthographic, slow rotation, drag to turn; translucent water shows the far side), bright blue-white links, countries hit in cyan, row of numbers on the map ; labels from the n8n node "Etiqueter menaces": late replies (hidden by default), research scanners (purple), and a type per IP from the ports it hits (scan, targeted (one port), mixed, noise (low volume)) with an info window that explains the rules ; "Attack" only for priority 1 Snort alerts ; note card on the left of the globe ; "Hide the map" button ; "Hidden on the map" line (counts only, never addresses) ; map kept dark in the Aurora and Light styles (Shadow DOM) ; v2026.12.04-1 : wording ; v2026.12.03-6 : first version (English) -->
+<!-- menaces-aurora.html : v2026.12.12-1 : Aurora version of menaces.html (v2026.12.12-1), built automatically by scripts/make_style.py: same content, style css/aurora.css and js/aurora.js -->
+<!-- menaces.html : v2026.12.12-1 : needs the n8n nodes "Etiqueter menaces" v2026.12.12-1, "Collecter menaces" v2026.12.12-1 and "Lire carte" v2026.12.12-1 ; new collapsible block "Admin ports (24 h)" (every IP blocked on SSH, Telnet, RDP... even once, not only the 40 most active: ports hit, type, real attempts, last try with "ago", 20 rows then a "See all" button, tap a row = IP card) ; "Sensitive port" (orange) and "Same provider · N IPs" (teal) labels in the table, the IP card, the live feed and display mode ; "Sensitive port" and "Same provider" filters above the table ; "Real 24 h" column (one different source port = one attempt, resends count once) ; "Details", "Most active IPs" and "Admin ports" collapsible (click the title, choice kept in the browser, open by default) ; display mode: each attempt shown only once (the replayed live feed no longer repeats the same attempts) with "N min ago" under the latest attempt and the IP provider under the IP address ; top banner says its number is without late replies and research scanners ; info window: real attempts, Sensitive port, Same provider ; v2026.12.07-1 : the house is labelled "Home" on the globe and drawn in yellow (easier to tell apart) ; small layout updates ; v2026.12.06-1 : 3D globe (orthographic, slow rotation, drag to turn; translucent water shows the far side), bright blue-white links, countries hit in cyan, row of numbers on the map ; labels from the n8n node "Etiqueter menaces": late replies (hidden by default), research scanners (purple), and a type per IP from the ports it hits (scan, targeted (one port), mixed, noise (low volume)) with an info window that explains the rules ; "Attack" only for priority 1 Snort alerts ; note card on the left of the globe ; "Hide the map" button ; "Hidden on the map" line (counts only, never addresses) ; map kept dark in the Aurora and Light styles (Shadow DOM) ; v2026.12.04-1 : wording ; v2026.12.03-6 : first version (English) -->
 <html lang="en" class="aurora">
 <head>
 <meta charset="UTF-8">
@@ -54,7 +54,7 @@
 
 /* ---- Table of attackers ---- */
 .atable{display:grid;max-height:420px;overflow-y:auto;}
-.arow{display:grid;grid-template-columns:150px minmax(0,1.1fr) minmax(0,1.2fr) 255px 90px 70px 110px;gap:12px;padding:7px 0;border-top:1px solid rgba(255,255,255,.12);font-size:1rem;color:#fff;align-items:center;cursor:pointer;}
+.arow{display:grid;grid-template-columns:150px minmax(0,1.1fr) minmax(0,1.2fr) 255px 90px 90px 70px 110px;gap:12px;padding:7px 0;border-top:1px solid rgba(255,255,255,.12);font-size:1rem;color:#fff;align-items:center;cursor:pointer;}
 .arow:hover,.arow.choisi{background:rgba(255,77,77,.12);}
 .arow.ahead{font-weight:bold;color:#ff8c42;border-top:none;position:sticky;top:0;background:#12181d;cursor:default;}
 .arow.ahead:hover{background:#12181d;}
@@ -96,6 +96,8 @@
   .arow{grid-template-columns:1fr 1fr;}
   .arow.ahead{display:none;}
   .arow .sn{display:none;}
+  .prow{grid-template-columns:1fr 1fr;}
+  .prow.ahead{display:none;}
   .monglets button,.mplein,.mrep{padding:6px 11px;font-size:.95rem;}
 }
 /* display mode */
@@ -131,10 +133,34 @@ body.en-veille #veille{display:block;}
 #veille .vcarte .v.dr{font-family:inherit;font-size:3rem;text-shadow:none;line-height:1.1;}
 #veille .vcarte .v.py{font-family:inherit;font-size:1.6rem;}
 #veille .vcarte .sv{font-size:1rem;color:#e8f6ff;margin-top:2px;}
+#veille .vcarte .sv .org{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 #veille .vcarte .tags .tag{font-size:1.05rem;padding:3px 10px;margin:4px 6px 0 0;}
 #veille .vcarte{animation:vapparait .6s ease;}
 @keyframes vapparait{from{opacity:0;transform:translateX(18px);}to{opacity:1;transform:none;}}
 .tag.bru{background:rgba(127,227,179,.16);color:#b6f2d4;border:1px solid #7fe3b3;}
+/* v2026.12.12-1 : Sensitive port, Same provider, Admin ports, collapsible blocks */
+.tag.sens{background:rgba(255,176,84,.18);color:#ffd29a;border:1px solid #ffb054;}
+.tag.grp{background:rgba(64,214,214,.15);color:#a8f0f0;border:1px solid #40d6d6;}
+.ptete{display:flex;align-items:center;gap:10px;flex-wrap:wrap;cursor:pointer;user-select:none;}
+.ptete h3,.ptete h2{margin:0;}
+.ptete .resume{font-size:1rem;color:#ffd29a;}
+.ptete .chev{margin-left:auto;color:#9fdcff;transition:transform .2s;}
+.fermable.ferme .chev{transform:rotate(-90deg);}
+.fermable.ferme .pcorps{display:none;}
+.pchips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;}
+.pchips span{font-size:.95rem;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:3px 10px;color:#fff;}
+.ptable{display:grid;}
+.prow{display:grid;grid-template-columns:150px minmax(0,1.1fr) minmax(0,1.4fr) minmax(0,1fr) 90px 120px 110px;gap:12px;padding:7px 0;border-top:1px solid rgba(255,255,255,.12);font-size:1rem;color:#fff;align-items:center;cursor:pointer;}
+.prow:hover,.prow.choisi{background:rgba(255,176,84,.12);}
+.prow.ahead{font-weight:bold;color:#ffb054;border-top:none;cursor:default;}
+.prow.ahead:hover{background:none;}
+.prow .ip{font-weight:bold;}
+.prow .el{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.prow .n{text-align:right;font-variant-numeric:tabular-nums;}
+.prow .ports{color:#ffd29a;}
+.prow .sous{display:block;font-size:.85rem;color:#cfe3f5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pplus{font:inherit;font-size:.95rem;color:#e8f6ff;background:rgba(0,0,0,.35);border:1px solid rgba(255,176,84,.5);border-radius:9px;padding:6px 14px;cursor:pointer;margin-top:10px;}
+.pnote{font-size:.95rem;color:#e8f6ff;margin-top:10px;}
 @media (min-width:901px){#veille .vfil{display:none;}}
 @media (max-width:900px){#veille .vcartes{display:none;}}
 #veille.nuit .vint{opacity:.32;}
@@ -160,6 +186,8 @@ body.en-veille #veille{display:block;}
 .binfo:hover{color:#ffffff;}
 .tag.sc{background:rgba(199,146,255,.2);color:#e6d2ff;border:1px solid #c792ff;}
 .tag.r{background:rgba(125,142,168,.18);color:#cfd8e4;border:1px solid #7d8ea8;}
+.tag.sens{background:rgba(255,176,84,.18);color:#ffd29a;border:1px solid #ffb054;}
+.tag.grp{background:rgba(64,214,214,.15);color:#a8f0f0;border:1px solid #40d6d6;}
 .minfo .expl{color:#dbe4ef;}
 @keyframes clign{50%{opacity:.25}}
 .mzone{position:relative;border-radius:18px;overflow:hidden;border:1px solid rgba(120,200,255,.45);
@@ -231,8 +259,8 @@ body.en-veille #veille{display:block;}
 <style id="zoom-mobile">@media (max-width:900px){html{zoom:0.9}}</style>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="./css/aurora.css?v=v2026.12.07-1">
-<script src="./js/aurora.js?v=v2026.12.07-1"></script>
+<link rel="stylesheet" href="./css/aurora.css?v=v2026.12.12-1">
+<script src="./js/aurora.js?v=v2026.12.12-1"></script>
 </head>
 
 <body class="compact-cards">
@@ -251,14 +279,14 @@ body.en-veille #veille{display:block;}
 <header>
 <div class="logo"><i class="fa-solid fa-server"></i> MY HOMELAB</div>
 <nav>
-<a href="/index-aurora.html"><i class="fa-solid fa-gauge"></i> Dashboard</a>
-<a href="/journal-aurora.html"><i class="fa-solid fa-clock-rotate-left"></i> Journal</a>
-<a href="/reseau-aurora.html"><i class="fa-solid fa-network-wired"></i> Network</a>
-<a href="/supervision-aurora.html"><i class="fa-solid fa-eye"></i> Supervision</a>
-<a href="/proxmox-aurora.html"><i class="fa-solid fa-layer-group"></i> Proxmox</a>
-<a href="/pfsense-aurora.html"><i class="fa-solid fa-shield-halved"></i> pfSense</a>
+<a href="/index.html"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+<a href="/journal.html"><i class="fa-solid fa-clock-rotate-left"></i> Journal</a>
+<a href="/reseau.html"><i class="fa-solid fa-network-wired"></i> Network</a>
+<a href="/supervision.html"><i class="fa-solid fa-eye"></i> Supervision</a>
+<a href="/proxmox.html"><i class="fa-solid fa-layer-group"></i> Proxmox</a>
+<a href="/pfsense.html"><i class="fa-solid fa-shield-halved"></i> pfSense</a>
 <a class="active" href="/menaces-aurora.html"><i class="fa-solid fa-crosshairs"></i> Threats</a>
-<a href="/documentation-aurora.html"><i class="fa-solid fa-book"></i> Documentation</a>
+<a href="/documentation.html"><i class="fa-solid fa-book"></i> Documentation</a>
 </nav>
 <div class="time">
 <i class="fa-regular fa-clock"></i>
@@ -301,27 +329,40 @@ body.en-veille #veille{display:block;}
 <span><span class="c" style="background:#7fe3b3;box-shadow:0 0 8px #7fe3b3"></span>Noise (low volume)<button type="button" class="binfo" data-info="bruit" title="How we decide it is noise" aria-label="How we decide it is noise"><i class="fa-solid fa-circle-info"></i></button></span>
 <span id="leg-rep" hidden><span class="c" style="background:#7d8ea8"></span>Late reply</span>
 </div>
-<div class="mencart mnotecarte"><i class="fa-solid fa-shield-halved"></i>Every one of these connections was already blocked by pfSense: the map shows where the attempts come from, not intrusions. Each blocked connection counts once (a scanner that retries 3 times counts 3); the IP count is distinct addresses. Late replies (replies to your own devices) are hidden by default, and neither they nor research scanners count in the threat level. The word "attack" is kept for priority 1 Snort alerts.</div>
+<div class="mencart mnotecarte"><i class="fa-solid fa-shield-halved"></i>Every one of these connections was already blocked by pfSense: the map shows where the attempts come from, not intrusions. Each blocked connection counts once (a scanner that retries 3 times counts 3); the IP count is distinct addresses. The type of each IP, however, is decided on its real attempts: automatic resends of the same try count only once. Late replies (replies to your own devices) are hidden by default, and neither they nor research scanners count in the threat level. The word "attack" is kept for priority 1 Snort alerts.</div>
 <div class="mencart minfo" id="minfo">Tap a point or a row of the table to see the details of an IP.</div>
 <div class="mvide" id="mvide">Loading the map…</div>
 </div>
-<p class="mnote"><i class="fa-solid fa-shield-halved"></i> Every one of these connections was already blocked by pfSense: the map shows where the attempts come from, not intrusions. Each blocked connection counts once (a scanner that retries 3 times counts 3); the IP count is distinct addresses. Late replies (replies to your own devices) are hidden by default, and neither they nor research scanners count in the threat level. The word "attack" is kept for priority 1 Snort alerts.</p>
+<p class="mnote"><i class="fa-solid fa-shield-halved"></i> Every one of these connections was already blocked by pfSense: the map shows where the attempts come from, not intrusions. Each blocked connection counts once (a scanner that retries 3 times counts 3); the IP count is distinct addresses. The type of each IP, however, is decided on its real attempts: automatic resends of the same try count only once. Late replies (replies to your own devices) are hidden by default, and neither they nor research scanners count in the threat level. The word "attack" is kept for priority 1 Snort alerts.</p>
 <p class="mmasque" id="mmasque" hidden></p>
 </section>
 
 <section class="cards" id="cartes"></section>
 
-<section class="panel">
-<h2><i class="fa-solid fa-list"></i> Details</h2>
+<section class="panel fermable" id="bdetail">
+<div class="ptete" id="pdetail-tete" role="button" tabindex="0" aria-expanded="true"><h2><i class="fa-solid fa-list"></i> Details</h2><span class="resume" id="dresume"></span><i class="fa-solid fa-chevron-down chev"></i></div>
+<div class="pcorps">
 <div class="tgrid">
 <div class="tbox"><h3><i class="fa-solid fa-flag"></i><span id="titre-pays">Countries</span></h3><div id="lpays"></div></div>
 <div class="tbox"><h3><i class="fa-solid fa-door-open"></i><span id="titre-ports">Ports hit</span></h3><div id="lports"></div></div>
 <div class="tbox"><h3><i class="fa-solid fa-bolt"></i>Live (replayed)</h3><div class="fil" id="lfil"></div></div>
 </div>
-<div class="tbox" style="margin-top:18px">
-<h3><i class="fa-solid fa-user-secret"></i><span id="titre-att">Most active IPs</span></h3>
+</div>
+<div class="tbox fermable" id="batt" style="margin-top:18px">
+<div class="ptete" id="patt-tete" role="button" tabindex="0" aria-expanded="true"><h3><i class="fa-solid fa-user-secret"></i><span id="titre-att">Most active IPs</span></h3><span class="resume" id="aresume"></span><i class="fa-solid fa-chevron-down chev"></i></div>
+<div class="pcorps">
 <div class="ffiltre" id="fprofil"></div>
 <div class="atable" id="latt"></div>
+</div>
+</div>
+<div class="tbox fermable" id="bportes" style="margin-top:18px">
+<div class="ptete" id="pportes-tete" role="button" tabindex="0" aria-expanded="true"><h3><i class="fa-solid fa-door-closed" style="color:#ffb054"></i>Admin ports (24 h)</h3><span class="resume" id="presume"></span><button type="button" class="binfo" data-info="sensible" title="What this list shows" aria-label="What this list shows"><i class="fa-solid fa-circle-info"></i></button><i class="fa-solid fa-chevron-down chev"></i></div>
+<div class="pcorps">
+<div class="pchips" id="pchips"></div>
+<div class="ptable" id="lportes"></div>
+<div id="pbas"></div>
+<p class="pnote">Every IP that tried an admin port (SSH, Telnet, RDP...), even once, not only the 40 most active of the map. All blocked by pfSense. Tap a row to see the IP card.</p>
+</div>
 </div>
 </section>
 
@@ -362,6 +403,11 @@ const PROFILS_COURTS = { balayage: 'Scan', ciblee: 'Targeted (one port)', mixte:
 const texteProfil = a => !a.profil ? '' : PROFILS_COURTS[a.profil] + ((a.profil === 'balayage' || a.profil === 'mixte') && a.nb_ports ? ' · ' + a.nb_ports + ' ports' : a.profil === 'ciblee' && a.port_principal ? ' · ' + nomPort(a.port_principal) : '');
 let filtreProfil = '';
 const tagCat = a => a.cat === 'scanner' ? '<span class="tag sc">Research scanner</span>' : a.cat === 'reponse' ? '<span class="tag r">Late reply</span>' : '';
+// v2026.12.12-1 : Sensitive port (an admin port was hit) and Same provider (at least 3 IPs from the same provider in the period)
+const aSens = a => !!(a && a.cat !== 'reponse' && a.sensible && a.sensible.length);
+const tagSens = a => aSens(a) ? '<span class="tag sens" title="' + esc(a.sensible.join(', ')) + '">Sensitive port</span>' : '';
+const tagGrp = a => a && a.groupe && a.groupe_ips ? '<span class="tag grp" title="' + esc(a.groupe + ': ' + a.groupe_ips + ' IPs') + '">Same provider · ' + a.groupe_ips + ' IPs</span>' : '';
+const ilya = t => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? 'less than a minute ago' : m < 60 ? m + ' min ago' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + deux(m % 60) : '') + ' ago'; };
 const PORTS = { 21: 'FTP', 22: 'SSH', 23: 'Telnet', 25: 'SMTP', 53: 'DNS', 80: 'HTTP', 110: 'POP3', 123: 'NTP', 135: 'RPC', 139: 'NetBIOS',
   143: 'IMAP', 161: 'SNMP', 389: 'LDAP', 443: 'HTTPS', 445: 'SMB', 465: 'SMTPS', 587: 'SMTP', 993: 'IMAPS', 1433: 'MSSQL', 1723: 'PPTP',
   1900: 'SSDP', 2375: 'Docker', 3306: 'MySQL', 3389: 'RDP', 5060: 'SIP', 5432: 'PostgreSQL', 5900: 'VNC', 6379: 'Redis', 8080: 'HTTP-alt',
@@ -607,9 +653,10 @@ function listePeriode() {
   if (periode !== 'direct') return ((D.periodes || {})[periode] || {}).attaquants || [];
   const m = new Map();
   (D.evenements || []).forEach(e => {
-    const o = m.get(e.ip) || Object.assign({}, e, { n: 0, snort: 0, ports: new Set() });
+    const o = m.get(e.ip) || Object.assign({}, e, { n: 0, snort: 0, ports: new Set(), sensible: [] });
     if (e.type === 'snort') { o.snort++; o.sig = e.sig; o.prio = e.prio; } else o.n++;
     if (e.port) o.ports.add(e.port);
+    (e.sensible || []).forEach(x => { if (!o.sensible.includes(x)) o.sensible.push(x); });
     m.set(e.ip, o);
   });
   return [...m.values()].map(o => Object.assign(o, { ports: [...o.ports] })).sort((a, b) => (b.n + b.snort * 10) - (a.n + a.snort * 10));
@@ -657,23 +704,27 @@ function dessiner() {
 // ---- Details of an IP ----
 function choisir(ip) {
   choisi = ip;
-  const a = listePeriode().find(x => x.ip === ip) || (D.evenements || []).find(x => x.ip === ip);
+  const a = listePeriode().find(x => x.ip === ip) || (D.evenements || []).find(x => x.ip === ip) || ((D.sensibles || {}).ips || []).find(x => x.ip === ip);
   if (!a) return;
+  document.querySelectorAll('.prow[data-ip]').forEach(r => r.classList.toggle('choisi', r.dataset.ip === ip));
   gArcs.selectAll('path').classed('choisi', x => x.ip === ip);
   gPoints.selectAll('circle').attr('stroke', x => x.ip === ip ? '#fff' : 'none');
   document.querySelectorAll('.arow[data-ip]').forEach(r => r.classList.toggle('choisi', r.dataset.ip === ip));
   const lieu = [a.ville, a.pays].filter(Boolean).join(', ') || 'Unknown position';
-  const ports = (a.ports || []).slice(0, 6).map(nomPort).join(', ');
+  const ports = (a.ports || []).slice(0, 6).map(p => /^\d+$/.test(String(p)) ? nomPort(p) : String(p)).join(', ');
   $('minfo').innerHTML = '<div class="ip">' + esc(ip) + '</div>' +
     '<div>' + drapeau(a.code) + ' ' + esc(lieu) + (a.rayon_km ? ' (within ' + a.rayon_km + ' km)' : '') + '</div>' +
     (a.cat === 'scanner' ? '<div>' + tagCat(a) + esc(a.scanner || '') + '</div><div class="expl">Scans the whole internet for research or security, publicly.</div>' : '') +
     (a.cat === 'reponse' ? '<div>' + tagCat(a) + '</div><div class="expl">Reply to a device of the house that arrived after the connection was over: not an attack.</div>' : '') +
     (a.profil ? '<div><span class="tag p">' + esc(PROFILS[a.profil]) + '</span>' + esc(EXPL_PROFIL[a.profil]) + (a.profil === 'ciblee' && a.port_principal ? ' (' + esc(nomPort(a.port_principal)) + ')' : '') + '<button type="button" class="binfo" data-info="' + a.profil + '" aria-label="How the type is decided"><i class="fa-solid fa-circle-info"></i></button></div>' : '') +
+    (aSens(a) ? '<div>' + tagSens(a) + esc(a.sensible.join(', ')) + '</div><div class="expl">Admin port: nobody has honest business there from the outside.</div>' : '') +
+    (a.groupe && a.groupe_ips ? '<div>' + tagGrp(a) + '</div><div class="expl">' + esc(a.groupe) + ': ' + a.groupe_ips + ' IPs from this provider in the period' + (a.groupe_port ? ', all on port ' + esc(nomPort(a.groupe_port)) : '') + '.</div>' : '') +
     (a.org ? '<div>' + esc(a.org) + '</div>' : '') +
     (a.nom_inverse ? '<div>' + esc(a.nom_inverse) + '</div>' : '') +
     (a.snort && Number(a.prio) === 1 ? '<div>' + tagSnort(a) + 'priority 1 Snort alert</div>' : '') +
-    '<div>' + nb(a.n) + ' blocked connection(s)' + (a.snort ? ' · ' + nb(a.snort) + ' Snort alert(s)' : '') + '</div>' +
-    (ports ? '<div>Ports : ' + esc(ports) + '</div>' : '') +
+    (a.n != null ? '<div>' + nb(a.n) + ' blocked connection(s)' + (a.snort ? ' · ' + nb(a.snort) + ' Snort alert(s)' : '') + '</div>' : '') +
+    (a.tentatives != null ? '<div>' + nb(a.tentatives) + ' real attempt(s) in 24 h' + (a.dernier ? ' · last one ' + ilya(a.dernier) : '') + '</div>' : '') +
+    (ports ? '<div>Ports: ' + esc(ports) + '</div>' : '') +
     (a.sig ? '<div>Snort : ' + esc(a.sig) + '</div>' : '') +
     '<div><a href="https://www.abuseipdb.com/check/' + encodeURIComponent(ip) + '" target="_blank" rel="noopener noreferrer">Check on AbuseIPDB</a></div>';
 }
@@ -704,20 +755,88 @@ function listes(liste) {
   $('lports').innerHTML = boite(ports, 'No port.');
   // Table
   $('titre-att').textContent = 'Most active IPs (' + nomP + ')';
+  const nS = liste.filter(aSens).length, nG = liste.filter(a => a.groupe).length;
+  $('aresume').textContent = nb(liste.length) + ' IPs' + (nS ? ' · ' + nS + (nS > 1 ? ' sensitive ports' : ' sensitive port') : '') + (nG ? ' · ' + nG + ' same provider' : '');
+  const topPays = [...pays].sort((a, b) => b[1] - a[1])[0];
+  $('dresume').textContent = nomP + (topPays ? ' · mostly ' + topPays[0] : '');
   const nbProfil = t => liste.filter(a => (a.profil || '') === t).length;
   $('fprofil').innerHTML = [['', 'All · ' + liste.length]].concat(Object.keys(PROFILS).map(k => [k, PROFILS[k] + ' · ' + nbProfil(k)]))
+    .concat([['sens', 'Sensitive port · ' + liste.filter(aSens).length], ['grp', 'Same provider · ' + liste.filter(a => a.groupe).length]])
     .map(([k, t]) => '<button type="button" data-f="' + k + '"' + (filtreProfil === k ? ' class="actif"' : '') + '>' + esc(t) + '</button>' +
       (k === 'bruit' ? '<button type="button" class="binfo" data-info="bruit" title="How we decide it is noise" aria-label="How we decide it is noise"><i class="fa-solid fa-circle-info"></i></button>' : '')).join('');
-  const lignes = liste.filter(a => !filtreProfil || a.profil === filtreProfil).slice(0, 50).map(a =>
+  const garde = a => !filtreProfil || (filtreProfil === 'sens' ? aSens(a) : filtreProfil === 'grp' ? !!a.groupe : a.profil === filtreProfil);
+  const lignes = liste.filter(garde).slice(0, 50).map(a =>
     '<div class="arow' + (choisi === a.ip ? ' choisi' : '') + '" data-ip="' + esc(a.ip) + '"><span class="ip">' + esc(a.ip) + '</span>' +
     '<span class="el">' + drapeau(a.code) + ' ' + esc([a.ville, a.pays].filter(Boolean).join(', ') || 'Unknown') + '</span>' +
-    '<span class="el" title="' + esc(a.sig || a.org) + '">' + (a.snort ? tagSnort(a) + esc(a.sig) : tagCat(a) + esc(a.cat === 'scanner' ? (a.scanner || a.org || '') : (a.org || ''))) + '</span>' +
-    '<span class="el">' + esc(texteProfil(a)) + '</span>' +
-    '<span class="n">' + nb(a.n) + '</span><span class="n sn">' + (a.snort ? nb(a.snort) : '') + '</span>' +
+    '<span class="el" title="' + esc(a.sig || a.org) + '">' + (a.snort ? tagSnort(a) + esc(a.sig) : tagCat(a) + tagGrp(a) + esc(a.cat === 'scanner' ? (a.scanner || a.org || '') : (a.org || ''))) + '</span>' +
+    '<span class="el" title="' + esc(aSens(a) ? a.sensible.join(', ') : '') + '">' + tagSens(a) + esc(texteProfil(a)) + '</span>' +
+    '<span class="n">' + nb(a.n) + '</span><span class="n">' + (a.tentatives != null ? nb(a.tentatives) : '') + '</span><span class="n sn">' + (a.snort ? nb(a.snort) : '') + '</span>' +
     '<a class="wlink" href="https://www.abuseipdb.com/check/' + encodeURIComponent(a.ip) + '" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square"></i> AbuseIPDB</a></div>').join('');
-  $('latt').innerHTML = '<div class="arow ahead"><span>IP address</span><span>Location</span><span>Provider or alert</span><span>Type<button type="button" class="binfo" data-info="" title="How the type is decided" aria-label="How the type is decided"><i class="fa-solid fa-circle-info"></i></button></span><span class="n">Blocked</span><span class="n sn">Snort</span><span>Check</span></div>' +
+  $('latt').innerHTML = '<div class="arow ahead"><span>IP address</span><span>Location</span><span>Provider or alert</span><span>Type<button type="button" class="binfo" data-info="" title="How the type is decided" aria-label="How the type is decided"><i class="fa-solid fa-circle-info"></i></button></span><span class="n">Blocked</span><span class="n" title="Real attempts in 24 h: automatic resends of the same try count only once">Real 24 h</span><span class="n sn">Snort</span><span>Check</span></div>' +
     (lignes || '<p class="tempty">No IP.</p>');
+  portes();
 }
+
+// ---- Admin ports (24 h): full list from the node "Etiqueter menaces" (v2026.12.12-1) ----
+let portesTout = false;
+// Collapsible blocks: a click on the title opens or closes the block; choice kept in the browser; open by default
+function fermable(idBloc, idTete, cle) {
+  const bloc = document.getElementById(idBloc), tete = document.getElementById(idTete);
+  let ferme = false;
+  try { ferme = localStorage.getItem(cle) === 'fermee'; } catch (e) { /* storage not available: open */ }
+  const appliquer = () => { bloc.classList.toggle('ferme', ferme); tete.setAttribute('aria-expanded', ferme ? 'false' : 'true'); };
+  const basculer = ev => {
+    if (ev && ev.target.closest('.binfo')) return;
+    ferme = !ferme;
+    try { localStorage.setItem(cle, ferme ? 'fermee' : 'ouverte'); } catch (e) { /* nothing */ }
+    appliquer();
+  };
+  tete.addEventListener('click', basculer);
+  tete.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); basculer(ev); } });
+  appliquer();
+}
+fermable('bportes', 'pportes-tete', 'menaces-portes');
+fermable('bdetail', 'pdetail-tete', 'menaces-detail');
+fermable('batt', 'patt-tete', 'menaces-ip-actives');
+function portes() {
+  const S = (D && D.sensibles) || null;
+  if (!S || !Array.isArray(S.ips)) {
+    $('presume').textContent = '';
+    $('pchips').innerHTML = '';
+    $('lportes').innerHTML = '<p class="tempty">No data yet (n8n node "Etiqueter menaces" v2026.12.12-1 or newer, and "Lire carte" v2026.12.12-1).</p>';
+    $('pbas').innerHTML = '';
+    return;
+  }
+  const svc = S.par_service || [];
+  $('presume').textContent = nb(S.total_ips) + ' IPs' + (svc.length ? ' · ' + svc.slice(0, 3).map(x => x.service.split(' ')[0] + ' ' + x.ips).join(' · ') : '') + ' · all blocked';
+  $('pchips').innerHTML = svc.map(x => '<span>' + esc(x.service) + ' · ' + nb(x.ips) + ' IPs</span>').join('');
+  const montre = portesTout ? S.ips : S.ips.slice(0, 20);
+  const typeDe = a => a.cat === 'scanner' ? tagCat(a) + esc(a.scanner || '') : esc(a.profil ? PROFILS_COURTS[a.profil] : '');
+  $('lportes').innerHTML = '<div class="prow ahead"><span>IP address</span><span>Location</span><span>Ports hit</span><span>Type</span><span class="n">Attempts</span><span>Last try</span><span>Check</span></div>' +
+    (montre.map(a => '<div class="prow' + (choisi === a.ip ? ' choisi' : '') + '" data-ip="' + esc(a.ip) + '"><span class="ip">' + esc(a.ip) + '</span>' +
+      '<span class="el">' + (a.pays ? drapeau(a.code) + ' ' + esc([a.ville, a.pays].filter(Boolean).join(', ')) : '<span style="color:#cfe3f5">Country pending</span>') + (a.org ? '<span class="sous">' + esc(a.org) + '</span>' : '') + '</span>' +
+      '<span class="el ports" title="' + esc((a.ports || []).join(', ')) + '">' + esc((a.ports || []).join(', ')) + '</span>' +
+      '<span class="el">' + typeDe(a) + '</span>' +
+      '<span class="n">' + nb(a.tentatives) + '</span>' +
+      '<span>' + (a.dernier ? heure(a.dernier).slice(0, 5) + '<span class="sous">' + esc(ilya(a.dernier)) + '</span>' : '') + '</span>' +
+      '<a class="wlink" href="https://www.abuseipdb.com/check/' + encodeURIComponent(a.ip) + '" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square"></i> AbuseIPDB</a></div>').join('') ||
+      '<p class="tempty">No IP on the admin ports in the last 24 hours.</p>');
+  $('pbas').innerHTML = S.ips.length > 20 ? '<button type="button" class="pplus" id="pplus">' + (portesTout ? 'Show only the 20 most recent' : 'See all ' + nb(S.ips.length) + (S.total_ips > S.ips.length ? ' (of ' + nb(S.total_ips) + ')' : '')) + '</button>' : '';
+}
+document.getElementById('pbas').addEventListener('click', ev => {
+  if (!ev.target.closest('#pplus')) return;
+  portesTout = !portesTout;
+  portes();
+});
+document.getElementById('lportes').addEventListener('click', ev => {
+  if (ev.target.closest('a')) return;
+  const r = ev.target.closest('.prow[data-ip]');
+  if (!r) return;
+  choisir(r.dataset.ip);
+  const a = ((D.sensibles || {}).ips || []).find(x => x.ip === r.dataset.ip);
+  if (a) tourneVers(a);
+  if (!carteFermee) document.getElementById('panneau-carte').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
 // ---- Info window: how each type is decided (fixed rules of the n8n node "Etiqueter menaces") ----
 function ouvrirInfo(sujet) {
   if (sujet === 'affichage') {
@@ -733,21 +852,24 @@ function ouvrirInfo(sujet) {
     document.querySelector('.fi-boite').scrollTop = 0;
     return;
   }
-  const g = Object.assign({ bruitMax: 4, balayagePorts: 10, cibleePart: 0.8, partReponse: 0.8, portsService: ['443', '80', '53', '123'] },
+  const g = Object.assign({ bruitMax: 4, balayagePorts: 10, cibleePart: 0.8, partReponse: 0.8, portsService: ['443', '80', '53', '123'],
+    portsSensibles: ['FTP 21', 'SSH 22', 'Telnet 23', 'SSH 2222', 'Telnet 2323', 'SMB 445', 'MSSQL 1433', 'MySQL 3306', 'RDP 3389', 'VNC 5900'], groupeMinIps: 3 },
     (D && D.totaux && D.totaux.regles_types) || {});
   const pc = x => Math.round(x * 100) + ' %';
   const bloc = (k, titre, texte) => '<div class="fi-bloc' + (sujet === k ? ' vise' : '') + '"><h4>' + titre + '</h4><p>' + texte + '</p></div>';
   $('fi-contenu').innerHTML =
     '<h3 id="fi-titre"><i class="fa-solid fa-circle-info"></i> How the type of an IP is decided</h3>' +
     '<p>The data: each time pfSense blocks a connection coming from the internet on the WAN, it writes a line in its firewall log (filterlog), with the IP address, the source port and the destination port. These lines are kept in Loki.</p>' +
-    '<p>Every 5 minutes, the n8n node "Etiqueter menaces" counts, for each IP on the map, its lines of the last 24 hours and the ports it hits. These are fixed rules, never the AI.</p>' +
-    bloc('bruit', 'Noise (low volume)', 'What we measure: ' + g.bruitMax + ' blocked connections or fewer in 24 hours for this IP. Most of the time it is the background noise of the internet: a bot that knocks on random addresses once, then moves on. But a single house cannot prove it: a botnet can also spread its attempts over many IPs that each send very few. Noise means low volume, not harmless.') +
-    bloc('balayage', 'Scan', 'More than ' + g.bruitMax + ' connections and ' + g.balayagePorts + ' different ports or more: a scanner going around the doors to see which ones answer.') +
-    bloc('ciblee', 'Targeted attempt (one port)', 'What we measure: more than ' + g.bruitMax + ' connections, ' + pc(g.cibleePart) + ' or more of them on a single port (e.g. 22 SSH, 3389 RDP, 23 Telnet). It aims at a specific service, not necessarily your house: most of these bots try the same port all over the internet, to guess passwords or test a known flaw.') +
-    bloc('mixte', 'Mixed', 'More than ' + g.bruitMax + ' connections on a few different ports (fewer than ' + g.balayagePorts + '), with no main port.') +
+    '<p>Every 5 minutes, the n8n node "Etiqueter menaces" counts, for each IP on the map, its real attempts of the last 24 hours and the ports it hits. One real attempt = one try with a different source port: when pfSense blocks without answering, the other machine sends the same try again several times with the same source port, and these resends count only once. These are fixed rules, never the AI.</p>' +
+    bloc('bruit', 'Noise (low volume)', 'What we measure: ' + g.bruitMax + ' real attempts or fewer in 24 hours for this IP, or only ping (ICMP). Most of the time it is the background noise of the internet: a bot that knocks on random addresses once, then moves on. But a single house cannot prove it: a botnet can also spread its attempts over many IPs that each send very few. Noise means low volume, not harmless.') +
+    bloc('balayage', 'Scan', 'More than ' + g.bruitMax + ' real attempts and ' + g.balayagePorts + ' different ports or more: a scanner going around the doors to see which ones answer.') +
+    bloc('ciblee', 'Targeted attempt (one port)', 'What we measure: more than ' + g.bruitMax + ' real attempts, ' + pc(g.cibleePart) + ' or more of them on a single port (e.g. 22 SSH, 3389 RDP, 23 Telnet). It aims at a specific service, not necessarily your house: most of these bots try the same port all over the internet, to guess passwords or test a known flaw.') +
+    bloc('mixte', 'Mixed', 'More than ' + g.bruitMax + ' real attempts on a few different ports (fewer than ' + g.balayagePorts + '), with no main port.') +
     bloc('reponse', 'Late reply', 'At least ' + pc(g.partReponse) + ' of its packets come from a service port (' + g.portsService.join(', ') + ') to a port 1024 or higher at your place: it is the reply of a server to a device of the house (e.g. a smart speaker), arriving after the connection was over. It is not an attempt: no type, hidden by default.') +
     bloc('scanner', 'Research scanner', 'Address in a range published by a research company (e.g. Palo Alto Cortex Xpanse) or a known reverse name (deepfield, censys, shodan, shadowserver…). The port type is added anyway.') +
-    '<p>All these connections are already blocked by pfSense. The thresholds are set at the top of the node "Etiqueter menaces" (TYPES block).</p>';
+    bloc('sensible', 'Sensitive port and admin ports', 'Label added on top of the type as soon as an IP tries an admin port, even once: ' + g.portsSensibles.join(', ') + '. Nobody has honest business on these ports from the outside. The "Admin ports (24 h)" list shows every one of these IPs, not only the 40 most active of the map. Above a set number of different IPs in an hour, the threat level goes to MEDIUM.') +
+    bloc('groupe', 'Same provider', 'At least ' + g.groupeMinIps + ' IPs from the same provider (according to MaxMind) in the same period: often a single operation spread over several addresses. But not always the same person: a big hosting company (Amazon, Google…) has many different customers.') +
+    '<p>All these connections are already blocked by pfSense. The thresholds are set at the top of the node "Etiqueter menaces" (TYPES, PORTS_SENSIBLES, GROUPE and NIVEAU blocks).</p>';
   $('fi-fond').hidden = false;
   $('fi-fermer').focus({ preventScroll: true });
   const boite = document.querySelector('.fi-boite'), vise = boite.querySelector('.fi-bloc.vise');
@@ -793,8 +915,15 @@ function rejouer() {
   });
 }
 
+// Display mode: each attempt is shown only once (the feed of the last 15 minutes is replayed every 5 minutes)
+const cleEv = e => e.t + '|' + e.ip + '|' + (e.port || '') + '|' + (e.type || '');
+let vusVeille = new Set();
+const dejaVu = e => vusVeille.has(cleEv(e));
+const marquerVu = e => { const k = cleEv(e); if (vusVeille.has(k)) return false; vusVeille.add(k); if (vusVeille.size > 5000) vusVeille = new Set([...vusVeille].slice(-2500)); return true; };
+let derniereVeille = null;
 function tir(e) {
   if (document.hidden || !D || !aPos(D.maison) || !aPos(e) || !visible(e)) return;
+  if (enVeille && dejaVu(e)) return;   // already shown in display mode: no new shot
   tirs.push({ e: e, debut: performance.now(), c: e.type === 'snort' ? COUL.snort : coulArc(e) });
 }
 
@@ -803,14 +932,15 @@ function ajouterFil(e) {
   const lieu = [e.ville, e.pays].filter(Boolean).join(', ') || 'Unknown';
   const quoi = e.type === 'snort'
     ? tagSnort(e) + esc(e.sig || 'alerte')
-    : (tagCat(e) || '<span class="tag b">Blocked</span>') + esc(e.proto ? e.proto.toUpperCase() : '') + (e.port ? ' port ' + esc(nomPort(e.port)) : '');
+    : (tagCat(e) || '<span class="tag b">Blocked</span>') + (e.port && aSens(e) && e.sensible.some(x => x.endsWith(' ' + e.port)) ? '<span class="tag sens">Sensitive port</span>' : '') + esc(e.proto ? e.proto.toUpperCase() : '') + (e.port ? ' port ' + esc(nomPort(e.port)) : '');
   const div = document.createElement('div');
   div.className = 'fev nouveau';
   div.innerHTML = '<span class="h">' + heure(e.t).slice(0, 5) + '</span><span class="q" title="' + esc(e.ip + ' · ' + lieu) + '">' + quoi +
     ' · ' + drapeau(e.code) + ' ' + esc(e.pays || 'Unknown') + ' · ' + esc(e.ip) + '</span>';
   dernierEv = Date.now();
-  if (enVeille) cartesVeille(e);
-  if (enVeille) $('vfil').innerHTML = '<span class="h">' + heure(e.t).slice(0, 5) + '</span>' + (e.type === 'snort' ? esc(e.sig || 'Snort alert') : esc(e.proto ? e.proto.toUpperCase() : '') + (e.port ? ' ' + esc(nomPort(e.port)) : '')) + ' · ' + drapeau(e.code) + ' ' + esc(e.pays || 'Unknown') + (e.profil ? ' · ' + esc(PROFILS_COURTS[e.profil]) : '');
+  const neuf = enVeille && marquerVu(e);
+  if (neuf) cartesVeille(e);
+  if (neuf) $('vfil').innerHTML = '<span class="h">' + heure(e.t).slice(0, 5) + '</span>' + (e.type === 'snort' ? esc(e.sig || 'Snort alert') : esc(e.proto ? e.proto.toUpperCase() : '') + (e.port ? ' ' + esc(nomPort(e.port)) : '')) + ' · ' + drapeau(e.code) + ' ' + esc(e.pays || 'Unknown') + (e.profil ? ' · ' + esc(PROFILS_COURTS[e.profil]) : '');
   const fil = $('lfil');
   fil.insertBefore(div, fil.firstChild);
   while (fil.children.length > 60) fil.removeChild(fil.lastChild);
@@ -834,7 +964,9 @@ function cartes() {
   box.title = (n.raisons || []).join('\n');
   const st = $('status');
   st.className = 'online' + (n.code === 'eleve' ? ' down' : n.code === 'moyen' ? ' degraded' : '');
-  st.querySelector('span').textContent = (n.raisons || ['Level ' + (TEXTE_NIVEAU[n.texte] || n.texte || '?')])[0];
+  const rp = t.reponses_1h != null ? t.reponses_1h : null;
+  st.querySelector('span').textContent = (n.raisons || ['Level ' + (TEXTE_NIVEAU[n.texte] || n.texte || '?')])[0] +
+    (rp != null ? ' (without the ' + nb(rp) + ' late replies and research scanners; the cards below count everything)' : '');
 }
 
 // ---- Loading ----
@@ -918,6 +1050,7 @@ function majVeille() {
   const nuit = FORCER_NUIT || (calme && (h >= NUIT_DEBUT || h < NUIT_FIN || Date.now() - dernierEv > CALME_MS));
   $('veille').classList.toggle('nuit', nuit);
   facteurVitesse = nuit ? 0.35 : 1;
+  if (derniereVeille && $('vilya')) $('vilya').textContent = ilya(derniereVeille.t);
 }
 function decaler() {
   const dx = Math.round((Math.random() - 0.5) * 12), dy = Math.round((Math.random() - 0.5) * 12);
@@ -933,6 +1066,7 @@ function entrerVeille() {
   viewBoxAvant = svg.attr('viewBox');
   svg.attr('viewBox', PETIT ? (CX - R * 1.12) + ' ' + (CY - R * 1.5) + ' ' + (R * 2.24) + ' ' + (R * 2.7) : (CX - R * 1.8) + ' ' + (CY - R * 1.42) + ' ' + (R * 3.6) + ' ' + (R * 2.52));
   $('vfil').innerHTML = ''; $('vcartes').innerHTML = '';
+  vusVeille = new Set(); derniereVeille = null;
   majVeille(); decaler();
   minuterieVeille = setInterval(() => { majVeille(); if (new Date().getSeconds() < 5) decaler(); }, 5000);
   if (document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
@@ -971,12 +1105,14 @@ function cartesVeille(e) {
   const carte = (titre, valeur, cls, sous) => '<div class="vcarte"><div class="t">' + titre + '</div><div class="v ' + (cls || '') + '">' + valeur + '</div>' + (sous ? '<div class="sv">' + sous + '</div>' : '') + '</div>';
   const quoi = (e.proto || e.port) ? esc(e.proto ? e.proto.toUpperCase() : '') + (e.port ? ' ' + esc(String(e.port)) : '') : esc(e.sig || 'Snort alert');
   const service = snort ? esc(e.sig || 'Snort alert') : e.port && PORTS[e.port] ? esc(PORTS[e.port]) : '';
+  derniereVeille = e;
   const tags = (snort ? tagSnort(e) || '<span class="tag s">Snort</span>' : '') + tagCat(e) +
     (e.profil ? '<span class="tag ' + (e.profil === 'bruit' ? 'bru' : 'p') + '">' + esc(PROFILS_COURTS[e.profil]) + '</span>' : '') +
+    tagSens(e) + tagGrp(e) +
     (!snort && !e.cat && !e.profil ? '<span class="tag b">Blocked</span>' : '');
   $('vcartes').innerHTML =
-    carte('IP ADDRESS', esc(e.ip || '?')) +
-    carte('LATEST ATTEMPT · ' + heure(e.t).slice(0, 5), quoi, '', service) +
+    carte('IP ADDRESS', esc(e.ip || '?'), '', e.org ? '<span class="org">' + esc(e.org) + '</span>' : '') +
+    carte('LATEST ATTEMPT · ' + heure(e.t).slice(0, 5), quoi, '', (service ? service + '<br>' : '') + '<span id="vilya">' + esc(ilya(e.t)) + '</span>') +
     (drapeau(e.code) ? carte('FLAG', drapeau(e.code), 'dr') : '') +
     carte('COUNTRY', esc(e.pays || 'Unknown'), 'py', esc(e.ville || '')) +
     (tags ? carte('LABELS', '', '', '<div class="tags">' + tags + '</div>') : '');
@@ -994,6 +1130,6 @@ function cartesVeille(e) {
 })();
 </script>
 <script src="./js/clock.js"></script>
-<script src="./js/fit-page-aurora.js?v=v2026.12.07-1" data-min="0.85"></script>
+<script src="./js/fit-page-aurora.js?v=v2026.12.12-1" data-min="0.85"></script>
 </body>
 </html>
