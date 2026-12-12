@@ -86,7 +86,13 @@ way to adapt it is with Claude, step by step — see `2_PROMPT_FOR_CLAUDE.txt`.
   your own devices that arrive after the connection is over, hidden by default), **research
   scanners** (ranges published by Palo Alto Networks for Cortex Xpanse, or a known reverse DNS
   name such as Censys or Shadowserver), and a type from the ports it hits: **scan**, **targeted
-  (one port)**, **mixed** or **noise (low volume)**. An info button explains each rule. The
+  (one port)**, **mixed** or **noise (low volume)**, decided on **real attempts** (when the firewall
+  drops a packet without answering, the other machine sends the same try again 5 or 6 times; these
+  resends count once). On top of the type, a **Sensitive port** label as soon as an IP tries an admin
+  port (SSH, Telnet, RDP, SMB, MSSQL, MySQL, VNC, FTP), even once, and a **Same provider** label when 3
+  IPs or more come from the same provider in the same period. A collapsible **Admin ports (24 h)** list
+  shows every IP that tried one of these ports, not only the 40 most active, and the threat level goes
+  to MEDIUM above a set number of them in an hour. An info button explains each rule. The
   SANS Internet Storm Center also keeps a public list of research scanners, useful to compare.
 - **Three styles** (Classic, Aurora, Light) for every page, one click apart, rebuilt from the classic
   pages by a script — see above.
@@ -121,9 +127,14 @@ way to adapt it is with Claude, step by step — see `2_PROMPT_FOR_CLAUDE.txt`.
 </p>
 
 <p align="center">
-  <img src="screenshots/threat-map-types.png" alt="Most active IPs of the last 24 hours with their type: scan, targeted (one port), mixed, noise; research scanners labelled" width="49%">
-  <img src="screenshots/threat-map-info.png" alt="Info window: how the type of an IP is decided from the firewall logs" width="49%">
-  <br><sub><b>Types, decided by fixed rules</b> — the most active IPs with their type, and the info window that explains how each type is decided. Both threat map screenshots use sample data (documentation IP ranges).</sub>
+  <img src="screenshots/threat-map-types.png" alt="Most active IPs of the last 24 hours with their type, real attempts, Sensitive port and Same provider labels; research scanners labelled" width="49%">
+  <img src="screenshots/threat-map-info.png" alt="Info window: how the type of an IP is decided, Sensitive port and Same provider rules" width="49%">
+  <br><sub><b>Types and labels, decided by fixed rules</b> — the most active IPs with their type, real attempts and labels, and the info window that explains each rule.</sub>
+</p>
+
+<p align="center">
+  <img src="screenshots/threat-map-admin-ports.png" alt="Admin ports (24 h): every IP blocked on SSH, Telnet, RDP, MSSQL and other admin ports, with ports hit, type, attempts and last try" width="100%">
+  <br><sub><b>Admin ports (24 h)</b> — every IP that tried SSH, Telnet, RDP or another admin port, even once, with the ports hit, its type and when it last tried. The threat map screenshots use sample data (documentation IP ranges, invented providers).</sub>
 </p>
 
 <sub>Screenshots come from the original dashboard, which is in French; the pages in this kit are translated to English. External and private IP addresses are blurred. The original may show a few cards that are newer than this kit.</sub>

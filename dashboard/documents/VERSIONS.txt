@@ -1,5 +1,34 @@
 VERSIONS.txt : log of every change to the dashboard (example)
 
+2026-12-12  v2026.12.12-1
+-------------------------
+Threat map: real attempts, Sensitive port, Same provider, Admin ports list.
+n8n "Carte des menaces":
+       Etiqueter menaces v2026.12.12-1 (starter kit): real attempts (one different source port = one attempt; when
+       pfSense drops a packet without answering, the other machine sends the same try again 5 or 6 times, and these
+       resends now count once); the types use these real attempts; raw lines read in 4 slices of 6 hours (up to
+       20,000 lines); ICMP read too (an IP that only pings is noise); "Sensitive port" label (PORTS_SENSIBLES: FTP 21,
+       SSH 22, Telnet 23, SSH 2222, Telnet 2323, SMB 445, MSSQL 1433, MySQL 3306, RDP 3389, VNC 5900) added on top of
+       the type, even for noise; "Same provider" label (GROUPE.minIps: 3 IPs or more from the same MaxMind provider
+       in the same period); full "Admin ports (24 h)" list of every IP blocked on these ports, even once (SENSIBLES.max
+       400, ignored networks and WireGuard devices removed); threat level MEDIUM from NIVEAU.portesMoyen (25) different
+       IPs on admin ports in the last hour. Execution summary: lines_read, real_attempts, resends_removed,
+       admin_ports_1h / 24h / by_service / latest_10, same_provider_24h.
+       Collecter menaces v2026.12.12-1 (starter kit): MaxMind positions also looked up for the IPs of the Admin ports
+       list, last in the queue, within the daily reserve (geoReserveFil); comments translated to English (the settings block is left as it was, so your keys and settings merge without conflict when you update).
+       Lire carte v2026.12.12-1: also sends sensibles (with the location of each IP), groupes and etiquettes.
+menaces.html v2026.12.12-1: collapsible "Admin ports (24 h)" block (summary per service, 20 rows then "See all",
+       ports hit, type, real attempts, last try with "N min ago", tap a row for the IP card); "Sensitive port" (orange)
+       and "Same provider · N IPs" (teal) labels in the table, the IP card, the live feed and display mode; filters
+       "Sensitive port" and "Same provider"; "Real 24 h" column; "Details", "Most active IPs" and "Admin ports"
+       collapsible (click the title, choice kept in the browser); display mode shows each attempt only once, with
+       "N min ago" and the provider under the IP address; the top banner says its number is without late replies and
+       research scanners; info window: real attempts, Sensitive port, Same provider.
+       menaces-aurora.html and menaces-light.html rebuilt by scripts/make_style.py.
+README.md, INSTALL_EN.txt, dashboard/README_DASHBOARD.txt: threat map sections updated. Screenshots threat-map-types.png
+       and threat-map-info.png redone, threat-map-admin-ports.png added (sample data, documentation IP ranges).
+       Update with kit_updater.py (see UPDATE.txt): your MaxMind keys, LOKI address and settings are kept.
+
 2026-12-08  v2026.12.08-3
 -------------------------
 android/README.md: new short section "Warnings you may see while installing (normal)": browser, Android, Play Protect,
