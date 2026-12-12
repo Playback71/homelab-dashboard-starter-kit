@@ -74,6 +74,13 @@ way to adapt it is with Claude, step by step — see `2_PROMPT_FOR_CLAUDE.txt`.
   came back — a 3 a.m. outage is still there in the morning.
 - **Per-device history**: tap any card on the network map for its timeline over 1, 3, 7
   or 30 days (one bar per hour).
+- **About the pfSense and threat map sections**: they are not a firewall and they don't
+  block anything. pfSense does the blocking. These pages only read the logs pfSense already
+  writes (filterlog and Snort, stored in Loki) and interpret them with fixed rules. The
+  labels, types and threat level are an interpretation of those logs, not proof of who is
+  behind an IP. The only part that writes to pfSense is the optional auto-blocklist (see
+  Security), which ships in simulation mode: when turned on, it adds IPs to an alias, and
+  your own pfSense rule does the blocking.
 - **Attack history**: on the pfSense page, tap the WAN blocks, SYN scans or Snort alerts
   card for its history read from Loki (1, 3, 7 or 30 days), with a comparison against
   the period before — handy to see whether a change actually reduced the noise.
