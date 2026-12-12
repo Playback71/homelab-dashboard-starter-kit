@@ -25,7 +25,9 @@ menaces.html v2026.12.12-1: collapsible "Admin ports (24 h)" block (summary per 
        "N min ago" and the provider under the IP address; the top banner says its number is without late replies and
        research scanners; info window: real attempts, Sensitive port, Same provider.
        menaces-aurora.html and menaces-light.html rebuilt by scripts/make_style.py.
-README.md, INSTALL_EN.txt, dashboard/README_DASHBOARD.txt: threat map sections updated. Screenshots threat-map-types.png
+README.md, INSTALL_EN.txt, dashboard/README_DASHBOARD.txt: threat map sections updated. README: new note before the
+       pfSense items of "What it does": the pfSense and threat map sections are not a firewall and block nothing;
+       they read and interpret the pfSense logs (only the optional auto-blocklist writes to a pfSense alias). Screenshots threat-map-types.png
        and threat-map-info.png redone, threat-map-admin-ports.png added (sample data, documentation IP ranges).
        Update with kit_updater.py (see UPDATE.txt): your MaxMind keys, LOKI address and settings are kept.
 
