@@ -56,7 +56,7 @@ pfsense.html v2026.12.13-1: "Attacks to watch" becomes "Attempts to watch" (the 
        Snort alerts); "Research scanner" label, in purple like on the threat map, in "Attempts to watch" and "Most
        active IPs", read from the threat map (/carte-menaces/ relay); without the threat map, the page works as
        before, without the label. pfsense-aurora.html and pfsense-light.html rebuilt by scripts/make_style.py.
-dashboard/README_DASHBOARD.txt: "attempts to watch".
+dashboard/README_DASHBOARD.txt v2026.12.13-1: "attempts to watch".
 Update with kit_updater.py (see UPDATE.txt): the code of the nodes is merged and your keys, addresses and settings
        are kept. Three things to do by hand, because the tool does not change node settings: Settings, On Error:
        Continue on check_echeances and Prompt Ollama (Verifier system) and on HTTP Request (Rapport-matin). The two

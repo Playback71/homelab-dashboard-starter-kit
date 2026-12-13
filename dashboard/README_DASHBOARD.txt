@@ -1,6 +1,6 @@
 MY HOMELAB - DASHBOARD EXAMPLE (web pages)
 ==========================================
-Version: v2026.11.29-4
+Version: v2026.12.13-1
 
 These are the real dashboard pages of the MY HOMELAB project, translated to English.
 Use them as a BASE or as an EXAMPLE of the look (dark theme, neon cyan, cards).
