@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<!-- pfsense-light.html : v2026.12.03-6 : Light version of pfsense.html (v2026.12.03-6), built automatically by scripts/make_style.py: same content, style css/light.css and js/light.js -->
-<!-- pfsense.html : v2026.12.03-6 : "Threats" tab in the menu (threat map) ; v2026.11.29-4 : generic subtitle (no hardware model) ; v2026.11.28-14 : new menu order ; Aurora / Light style buttons ; fit-page.js minimum zoom 85 % (bigger text) ; v2026.11.24-3 : no "Tap to see the history" tooltip on an open card ; abbreviated labels rounded to one decimal (10.6 k instead of 10.606 k) ; "MY HOMELAB" logo instead of "PROXMOX LAB" ; v2026.11.24-1 : English version (MY HOMELAB starter kit). pfSense page: system, NVMe disk, gateways, interfaces, services, firewall and Snort (Loki) ; v2026.11.24-1 : WAN blocks, SYN scans and Snort alerts cards: a click shows their history read from Loki (1 day = 5-minute curve, 3 days = hourly curve, 7 and 30 days = one bar per day), comparison with the period before ; gateway cards show a short name (NORDVPN1 instead of NORDVPN1_VPNV4, full name on hover) -->
+<!-- pfsense-light.html : v2026.12.13-1 : Light version of pfsense.html (v2026.12.13-1), built automatically by scripts/make_style.py: same content, style css/light.css and js/light.js -->
+<!-- pfsense.html : v2026.12.13-1 : "Attacks to watch" becomes "Attempts to watch" (the word "attack" stays for priority 1 Snort alerts) ; "Research scanner" label, in purple like on the threat map, in "Attempts to watch" and "Most active IPs", read from the threat map (/carte-menaces/ relay, labels of the n8n node "Etiqueter menaces") ; v2026.12.03-6 : "Threats" tab in the menu (threat map) ; v2026.11.29-4 : generic subtitle (no hardware model) ; v2026.11.28-14 : new menu order ; Aurora / Light style buttons ; fit-page.js minimum zoom 85 % (bigger text) ; v2026.11.24-3 : no "Tap to see the history" tooltip on an open card ; abbreviated labels rounded to one decimal (10.6 k instead of 10.606 k) ; "MY HOMELAB" logo instead of "PROXMOX LAB" ; v2026.11.24-1 : English version (MY HOMELAB starter kit). pfSense page: system, NVMe disk, gateways, interfaces, services, firewall and Snort (Loki) ; v2026.11.24-1 : WAN blocks, SYN scans and Snort alerts cards: a click shows their history read from Loki (1 day = 5-minute curve, 3 days = hourly curve, 7 and 30 days = one bar per day), comparison with the period before ; gateway cards show a short name (NORDVPN1 instead of NORDVPN1_VPNV4, full name on hover) -->
 <html lang="en" class="light">
 <head>
 <meta charset="UTF-8">
@@ -44,6 +44,8 @@
 .wlink{color:#fff;text-decoration:underline;font-weight:bold;white-space:nowrap;}
 .wlink:hover{color:#ffc107;}
 .wbtn{cursor:pointer;background:transparent;font-size:1rem;font-family:inherit;}
+.tag{display:inline-block;font-size:.85rem;font-weight:700;padding:1px 7px;border-radius:6px;margin-right:6px;}
+.tag.sc{background:rgba(199,146,255,.2);color:#e6d2ff;border:1px solid #c792ff;}
 @media (max-width:760px){.wrow{grid-template-columns:1fr 1fr;}.wrow.whead{display:none;}}
 .tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px;}
 .tbox{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:16px;min-width:0;}
@@ -84,8 +86,8 @@
 <style id="zoom-mobile">@media (max-width:900px){html{zoom:0.9}}</style>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="./css/light.css?v=v2026.12.03-6">
-<script src="./js/light.js?v=v2026.12.03-6"></script>
+<link rel="stylesheet" href="./css/light.css?v=v2026.12.13-1">
+<script src="./js/light.js?v=v2026.12.13-1"></script>
 </head>
 
 <body class="compact-cards">
@@ -307,6 +309,21 @@ const LRE_SNORT = ' | regexp `\\[[0-9]+:[0-9]+:[0-9]+\\] (?P<msg>.*?) (?:\\[Clas
 
 let lastR = null, lokiOk = false, lokiStarted = false, nvmeStarted = false;
 
+// Research scanners recognized by the n8n node "Etiqueter menaces" (read from the threat map, v2026.12.13-1).
+// Without the threat map (no /carte-menaces/ relay), the page works as before, without the label.
+async function scannersCarte() {
+  const r = await fetch('/carte-menaces/', { cache: 'no-store' });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const d = await r.json();
+  const m = {};
+  const ajoute = a => { if (a && a.cat === 'scanner' && a.ip) m[a.ip] = a.scanner || 'scanner'; };
+  Object.values(d.periodes || {}).forEach(p => (p.attaquants || []).forEach(ajoute));
+  (d.evenements || []).forEach(ajoute);
+  return m;
+}
+let scannersRecherche = {};
+const tagScanner = ip => scannersRecherche[ip] ? '<span class="tag sc">Research scanner</span>' + esc(scannersRecherche[ip]) + ' · ' : '';
+
 async function lq(expr) {
   const r = await fetch('/loki-api/loki/api/v1/query?query=' + encodeURIComponent(expr), { cache: 'no-store' });
   if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -370,20 +387,22 @@ function copyText(text, btn) {
 
 function renderWatch(list) {
   if (!list.length) {
-    return '<div class="watchbox ok"><div class="watchhead"><i class="fa-solid fa-shield-halved"></i><h3>Attacks to watch</h3></div>' +
+    return '<div class="watchbox ok"><div class="watchhead"><i class="fa-solid fa-shield-halved"></i><h3>Attempts to watch</h3></div>' +
       '<p class="watchsum">No external IP to watch over 24 h.</p></div>';
   }
   list.sort((a, b) => b.ports - a.ports || b.n - a.n);
   const best = list[0];
   const quoi = best.ports >= SURV.ports ? 'scanning ' + best.ports + ' different ports' : 'with ' + best.n + ' attempts';
-  const sum = list.length + ' external IP' + (list.length > 1 ? 's' : '') + ' to watch, including ' + best.ip + ' ' + quoi + '.';
+  const nSc = list.filter(x => scannersRecherche[x.ip]).length;
+  const sum = list.length + ' external IP' + (list.length > 1 ? 's' : '') + ' to watch, including ' + best.ip + ' ' + quoi + '.' +
+    (nSc ? ' ' + nSc + (nSc > 1 ? ' are known research scanners.' : ' is a known research scanner.') : '');
   const rows = list.map(x => {
     const url = 'https://www.abuseipdb.com/check/' + encodeURIComponent(x.ip);
     return '<div class="wrow"><span class="wip">' + esc(x.ip) + '</span><span>' + x.n + ' attempts</span><span>' + x.ports + ' ports</span>' +
-      '<span class="wwhy" title="' + esc(x.motifs.join(' · ')) + '">' + esc(x.motifs.join(' · ')) + '</span>' +
+      '<span class="wwhy" title="' + esc((scannersRecherche[x.ip] ? 'Research scanner: ' + scannersRecherche[x.ip] + ' · ' : '') + x.motifs.join(' · ')) + '">' + tagScanner(x.ip) + esc(x.motifs.join(' · ')) + '</span>' +
       '<a class="wlink" href="' + url + '" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square"></i> AbuseIPDB</a></div>';
   }).join('');
-  return '<div class="watchbox"><div class="watchhead"><i class="fa-solid fa-user-secret"></i><h3>Attacks to watch</h3>' +
+  return '<div class="watchbox"><div class="watchhead"><i class="fa-solid fa-user-secret"></i><h3>Attempts to watch</h3>' +
     '<button class="gbtn wbtn" id="copyips" type="button"><i class="fa-regular fa-copy"></i> Copy the IPs</button></div>' +
     '<p class="watchsum">' + esc(sum) + '</p>' +
     '<div class="wtable"><div class="wrow whead"><span>IP address</span><span>Attempts</span><span>Ports</span><span>Why</span><span>Check</span></div>' + rows + '</div></div>';
@@ -750,7 +769,7 @@ window.addEventListener('resize', () => { if (lkOuverte && lkDonnees) dessinerHi
 
 async function loadLoki() {
   try {
-    const [wan, syn, snort, h1, scanners, lignes, sigs, ifaces] = await Promise.all([
+    const [wan, syn, snort, h1, scanners, lignes, sigs, ifaces, sc] = await Promise.all([
       lnum(lcount(LFL, LWAN, '24h')),
       lnum(lcount(LFL, LWAN + LSYN, '24h')),
       lnum(lcount(LSN, '', '24h')),
@@ -758,8 +777,10 @@ async function loadLoki() {
       ltop('topk(' + SURV.maxIp + ', sum by (src) (count_over_time(' + LFL + LWAN + LRE_SYN + ' | src!="" [24h])))', 'src', SURV.maxIp),
       lignesSyn().catch(() => ({ parPort: {}, portsIp: {} })),
       ltop('topk(5, sum by (msg) (count_over_time(' + LSN + LRE_SNORT + ' | msg!="" [24h])))', 'msg', 5),
-      ltop('topk(5, sum by (iface) (count_over_time(' + LFL + LRE_IFACE + ' | action="block" [24h])))', 'iface', 5)
+      ltop('topk(5, sum by (iface) (count_over_time(' + LFL + LRE_IFACE + ' | action="block" [24h])))', 'iface', 5),
+      scannersCarte().catch(() => null)
     ]);
+    if (sc) scannersRecherche = sc;   // threat map unreachable: the last known list is kept
 
     const ports = Object.keys(lignes.parPort).map(p => ({ k: p, n: lignes.parPort[p] })).sort((a, b) => b.n - a.n).slice(0, 5);
 
@@ -793,7 +814,7 @@ async function loadLoki() {
     majCartesLoki({ wan, syn, snort }, h1);
 
     $('loki-lists').innerHTML =
-      topBox('Most active IPs', 'fa-user-secret', scanners.slice(0, 5), '#ff4d4d', false) +
+      topBox('Most active IPs', 'fa-user-secret', scanners.slice(0, 5), '#ff4d4d', false, k => k + (scannersRecherche[k] ? ' (scanner: ' + scannersRecherche[k] + ')' : '')) +
       topBox('Targeted ports', 'fa-door-open', ports, '#ffc107', false, k => 'Port ' + k) +
       topBox('Snort alerts', 'fa-shield-virus', sigs, '#ffc107', true) +
       topBox('Blocks by interface', 'fa-network-wired', ifaces, '#ff4d4d', false, k => hw[k] || k);
@@ -858,6 +879,6 @@ timer = setInterval(load, REFRESH_MS);
 load();
 </script>
 <script src="./js/clock.js"></script>
-<script src="./js/fit-page-light.js?v=v2026.12.03-6" data-min="0.85"></script>
+<script src="./js/fit-page-light.js?v=v2026.12.13-1" data-min="0.85"></script>
 </body>
 </html>

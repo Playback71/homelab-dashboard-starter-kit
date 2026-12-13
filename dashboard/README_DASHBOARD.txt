@@ -23,7 +23,7 @@ WHAT IS IN THIS FOLDER
   journal.html         Morning report written by the local AI (n8n), "Run the Workflow" button,
                        recent activity (Kuma + Proxmox), Synology containers
   pfsense.html         pfSense: system, NVMe disk, gateways, interfaces, services,
-                       firewall and Snort statistics read from Loki, attacks to watch;
+                       firewall and Snort statistics read from Loki, attempts to watch;
                        tap the WAN blocks, SYN scans or Snort alerts card for its history
                        (1, 3, 7 or 30 days, read from Loki through /loki-api/, with a
                        comparison against the period before)
@@ -120,7 +120,7 @@ WHAT TO CHANGE FIRST
   (your switch) to the top (the Internet or your VPN). Keep only the links you have.
 - The network map (reseau.html, rows 1 to 5): your own devices.
 - Thresholds: rack temperature 30 / 35 °C (supervision.html), disks and backups (js/sante.js),
-  attacks to watch (pfsense.html, SURV). They must match the fixed rules of your n8n report.
+  attempts to watch (pfsense.html, SURV). They must match the fixed rules of your n8n report.
 - echeances.json: your own deadlines (domain, certificates) and restore tests.
 - The navigation menu is the same block at the top of every page: change it once, copy it everywhere,
   then run scripts/make_style.py so the Aurora and Light pages follow.

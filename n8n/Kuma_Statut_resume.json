@@ -17,7 +17,9 @@
     {
       "parameters": {
         "url": "http://IP_PRIVEE_4:PORT_3/api/status-page/homelab",
-        "options": {}
+        "options": {
+          "timeout": 10000
+        }
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
@@ -34,7 +36,9 @@
     {
       "parameters": {
         "url": "http://IP_PRIVEE_4:PORT_3/api/status-page/heartbeat/homelab",
-        "options": {}
+        "options": {
+          "timeout": 10000
+        }
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
@@ -61,7 +65,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const items = $input.all();\nconst configItem = items.find(i => i.json.publicGroupList)?.json;\nconst heartbeatItem = items.find(i => i.json.uptimeList || i.json.heartbeatList)?.json;\n\nconst idToName = {};\nfor (const group of configItem?.publicGroupList || []) {\n  for (const m of group.monitorList || []) {\n    idToName[m.id] = m.name;\n  }\n}\n\nconst uptimeList = heartbeatItem?.uptimeList || {};\nconst heartbeatList = heartbeatItem?.heartbeatList || {};\n\nconst monitors = Object.keys(idToName).map(id => {\n  const uptime = uptimeList[`${id}_24`];\n  const hb = heartbeatList[id] || [];\n  const last = hb[hb.length - 1];\n  return {\n    name: idToName[id],\n    status: last ? (last.status === 1 ? \"up\" : \"down\") : \"unknown\",\n    uptime24h: uptime != null ? Math.round(uptime * 1000) / 10 : null,\n  };\n});\n\nreturn [{ json: { monitors } }];"
+        "jsCode": "// Code in JavaScript (sous-workflow « Kuma - Statut résumé ») : v2026.12.12-1 : revue du 12 déc. 2026 : état de chaque moniteur\n//   selon le code de Kuma : 1 = up, 0 = down, 2 = pending (en attente : Kuma réessaie avant de déclarer la panne),\n//   3 = maintenance (avant : tout ce qui n'était pas 1 devenait « down ») ; première ligne de version de ce nœud\n// Résume la page de statut « homelab » d'Uptime Kuma pour le rapport du matin (nœud check_kuma de Verifier system).\n// Entrées (réunies par Merge) : la configuration de la page (publicGroupList) et les battements (heartbeatList, uptimeList).\n// Sortie : 1 item { monitors: [ { name, status, uptime24h } ] } ; status : up, down, pending, maintenance, ou unknown\n// (aucun battement reçu) ; uptime24h : disponibilité sur 24 h en %, à 0,1 près.\nconst ETATS = { 0: 'down', 1: 'up', 2: 'pending', 3: 'maintenance' };\n\nconst items = $input.all();\nconst configItem = items.find(i => i.json.publicGroupList)?.json;\nconst heartbeatItem = items.find(i => i.json.uptimeList || i.json.heartbeatList)?.json;\n\nconst idToName = {};\nfor (const group of configItem?.publicGroupList || []) {\n  for (const m of group.monitorList || []) {\n    idToName[m.id] = m.name;\n  }\n}\n\nconst uptimeList = heartbeatItem?.uptimeList || {};\nconst heartbeatList = heartbeatItem?.heartbeatList || {};\n\nconst monitors = Object.keys(idToName).map(id => {\n  const uptime = uptimeList[`${id}_24`];\n  const hb = heartbeatList[id] || [];\n  const last = hb[hb.length - 1];   // Kuma donne les battements du plus ancien au plus récent\n  return {\n    name: idToName[id],\n    status: last ? (ETATS[last.status] || 'down') : 'unknown',\n    uptime24h: uptime != null ? Math.round(uptime * 1000) / 10 : null,\n  };\n});\n\nreturn [{ json: { monitors } }];\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
