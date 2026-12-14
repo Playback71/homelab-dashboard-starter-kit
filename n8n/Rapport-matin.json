@@ -21,7 +21,8 @@
           "id": "A_REMPLIR",
           "name": "Header Auth account"
         }
-      }
+      },
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -42,7 +43,7 @@
     {
       "parameters": {
         "respondWith": "text",
-        "responseBody": "={{ $json.data[0].html_content }}",
+        "responseBody": "={{ ($json.data && $json.data[0] && $json.data[0].html_content) || '<!DOCTYPE html><html lang=\"fr\"><head><meta charset=\"UTF-8\"><title>Rapport du matin</title></head><body style=\"font-family:sans-serif;background:#1a1a1a;color:#e0e0e0;padding:40px;line-height:1.6\"><h1 style=\"color:#4fc3f7\">Rapport du matin indisponible</h1><p>' + (($json.error && ($json.error.message || $json.error)) || 'La table rapport_matin ne contient aucun rapport.') + '</p><p>Rapport-matin v2026.12.12-1 (workflow n8n)</p></body></html>' }}",
         "options": {
           "responseHeaders": {
             "entries": [

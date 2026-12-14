@@ -1,5 +1,70 @@
 VERSIONS.txt : log of every change to the dashboard (example)
 
+2026-12-13  v2026.12.13-1
+-------------------------
+Workflows brought up to date with the original setup (fixes from the review of December 12), and the pfSense page.
+The workflows stay in French, like the rest of the kit's workflows (comments, AI prompt and report).
+n8n "Verifier system":
+       Préparer systèmes v2026.12.12-1: a script that answers ok: false with a message gives the WARN its rule
+       expects, instead of a CRIT "Appel en échec"; an empty or unexpected answer (Kuma without monitors, Glances
+       without any known data, UniFi without devices, Proxmox without nodes) is a WARN with a reason, never an OK;
+       data over 4,000 characters: full copy in the "complet" field, read by the safety checks of Code in
+       JavaScript1 (the AI still gets 4,000 characters at most); Uptime Kuma: pending monitor = WARN, maintenance =
+       information; Home Assistant: update list read as JSON (template ending with | tojson) or in the old format,
+       even with an apostrophe in a name; Backups: a Proxmox task ended with "WARNINGS" counts as a success, with a
+       warning; pfSense Journaux: "external IPs to watch" and "block list updated" become information (OK line,
+       text kept in the report); Synology: data scrubbing scheduled by DSM is normal maintenance, not a CRIT.
+       Code in JavaScript1 v2026.12.12-1: Uptime Kuma safety check reads the full data when it is over 4,000
+       characters; pfSense Journaux text written by the code even when the line is OK; when the call to Ollama
+       fails, the line keeps its status and shows "Pas de réponse d'Ollama" with the reasons of the fixed rules.
+       check_tunnels_vpn v2026.12.12-1: same code as "Statut tunnels" below.
+       check_echeances and Prompt Ollama: Settings, On Error: Continue (a failed call no longer stops the report).
+n8n "Statut tunnels et VPN":
+       Statut tunnels v2026.12.12-1: 10 s timeout per call, Cloudflare and pfSense read at the same time (before:
+       one after the other without timeout, so a VPN outage froze the card for over a minute); tunnel connections
+       read from Cloudflare's dedicated address (the connections field of the tunnel list is announced as retired);
+       a value not filled in (A_REMPLIR or COLLER_) is recognized; clearer messages.
+n8n "Journal des pannes":
+       Lire le journal v2026.12.12-1: an outage that never ends (device unplugged, monitor paused) no longer
+       swallows the next ones (a device that drops more than 10 min after the last drop opens a new outage); a
+       device that dropped more than 3 min BEFORE pfSense is no longer a consequence of pfSense, and the cause is
+       the lowest link among those that dropped in the first 3 minutes; a device coming back is recognized by its
+       monitor number (before: by its name); "pfSense règles" dropping in the same outage as the Internet, and not
+       because of Proxmox2 or Loki: the cause becomes the pfSense rules, plus the ISP.
+       Mettre à jour le journal v2026.12.12-1: stops with an error when Kuma returns no monitor (before: ok: true and
+       nothing said); a monitor removed from the status page during its outage: absent 2 polls in a row (10 min),
+       its outage ends (before: "ongoing" for up to 30 days); DEBUT_JOURNAL setting removed.
+n8n "Kuma - Statut résumé":
+       Code in JavaScript v2026.12.12-1: state of each monitor from Kuma's code: up, down, pending (Kuma retries
+       before declaring an outage), maintenance, unknown (before: everything that was not up became "down").
+       HTTP Request and HTTP Request1: Options, Timeout 10000 (10 s).
+n8n "Alertes temps réel":
+       Vérifier et alerter v2026.12.12-1: an API that does not answer no longer makes its problems "resolved"
+       (before: UniFi or pfSense unreachable for 5 min = a "resolved" notification, then the same problem again 10
+       min later); 10 s timeout per call; sources_lues (sources read) in the output.
+n8n "Rapport-matin":
+       Respond to Webhook v2026.12.12-1: answers with the report if there is one, otherwise a page "Rapport du matin
+       indisponible" with the reason (empty table, refused key). HTTP Request: Settings, On Error: Continue (needed so
+       the answer above gets the error).
+n8n "Carte des menaces":
+       Collecter menaces v2026.12.12-2 (starter kit): MaxMind that does not answer at all (VPN tunnel or Internet
+       down) stops at the first failure instead of trying every IP (before: up to 60 x 15 s = 15 min per run, and
+       runs overlapping); 10 s timeout instead of 15; the list of WireGuard devices (a query over 7 days of logs) is
+       read again once an hour instead of every 5 minutes, and the last known list is kept if Loki does not answer.
+       The settings block is unchanged, so your keys and settings merge without conflict.
+pfsense.html v2026.12.13-1: "Attacks to watch" becomes "Attempts to watch" (the word "attack" stays for priority 1
+       Snort alerts); "Research scanner" label, in purple like on the threat map, in "Attempts to watch" and "Most
+       active IPs", read from the threat map (/carte-menaces/ relay); without the threat map, the page works as
+       before, without the label. pfsense-aurora.html and pfsense-light.html rebuilt by scripts/make_style.py.
+dashboard/README_DASHBOARD.txt v2026.12.13-1: "attempts to watch".
+Update with kit_updater.py (see UPDATE.txt): the code of the nodes is merged and your keys, addresses and settings
+       are kept. Three things to do by hand, because the tool does not change node settings: Settings, On Error:
+       Continue on check_echeances and Prompt Ollama (Verifier system) and on HTTP Request (Rapport-matin). The two
+       HTTP Request nodes of "Kuma - Statut résumé" hold your Kuma address, so the tool lists this workflow as a
+       conflict and leaves it alone: copy the code of its node "Code in JavaScript" from n8n/Kuma_Statut_resume.json,
+       then add Options, Timeout 10000 to both HTTP Request nodes.
+
+
 2026-12-12  v2026.12.12-1
 -------------------------
 Threat map: real attempts, Sensitive port, Same provider, Admin ports list.
