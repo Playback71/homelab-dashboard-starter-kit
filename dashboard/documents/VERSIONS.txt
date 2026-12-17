@@ -1,5 +1,68 @@
 VERSIONS.txt : log of every change to the dashboard (example)
 
+2026-12-17  v2026.12.17-1
+-------------------------
+Phone alerts for failed sign-ins and for workflow errors, the morning report brought up to date (Proxmox storages, AI
+rules), the Containers card of the home page, and a fix to kit-updater.
+The workflows stay in French, like the rest of the kit's workflows (comments, AI prompt and report).
+n8n "Alertes connexions" (new, n8n/Alertes_connexions.json):
+       Surveiller connexions v2026.12.17-1, every 5 minutes: reads in Loki the last 15 minutes of failed sign-ins on
+       pfSense (web interface, SSH, sshguard lockouts; the same lines as check_connexions in the morning report) and
+       sends ONE phone notification per attack, even for 200 tries. An address from the Internet: alert at its first
+       try; a device of the home: alert at 3 failed tries, or as soon as pfSense locks it out. The attack ends after
+       60 minutes without a new failure; one last notification if an address from the Internet joins an attack that
+       came from home. Loki that does not answer: no notification (the error is kept in the workflow memory). Tested
+       with 10 cases (9 typos from home, 200 SSH tries from the Internet, 50 addresses at once, IPv6, Loki down...).
+n8n "Erreurs des workflows" (new, n8n/Erreurs_des_workflows.json):
+       Préparer message v2026.12.14-1: when a workflow that names it as its Error workflow (Settings) fails, the phone
+       gets the workflow, the node and the error message. One notification per workflow and per hour; the failures
+       in between are counted in the next one.
+       Both new workflows: setup in INSTALL_EN.txt, step 7, "Optional - phone alerts".
+n8n "Verifier system":
+       check_proxmox1_stockage and check_proxmox2_stockage (new HTTP nodes, GET /nodes/<node>/storage of the Proxmox
+       API, same address and token as check_proxmox1_disques and check_proxmox2_disques; the token needs the
+       Datastore.Audit permission, which the PVEAuditor role has): a full thin storage (local-lvm) stops every VM and
+       container of the node.
+       Préparer systèmes v2026.12.16-1: Proxmox 1 and Proxmox 2 lines read the storages of their node: a storage of
+       the node (not shared) at 80 % = WARN, at 90 % = CRIT, an inactive storage = WARN ("local" has no threshold of
+       its own: same disk as the system disk, already checked; a shared NFS storage is checked on the NAS line);
+       TrueNAS and Synology lines: the number of mount points seen by Glances is no longer given to the AI (on
+       TrueNAS, every ZFS dataset is one, and the AI wrote "with 151 disks"); the fullest disk and its thresholds do
+       not change.
+       Code in JavaScript1 v2026.12.15-2: Proxmox lines: the code adds the storages and their free space at the end of
+       the text; Uptime Kuma safety net also when the line is OK: if outages ended in the last 24 h, the code writes
+       the text (number of outages, times from the outage log, probable cause), because the AI got the number and the
+       times wrong; outages listed oldest first.
+       check_pfsense_logs v2026.12.15-1: real attempts, like the threat map: when pfSense drops a packet without
+       answering, the other machine sends the same try again; these resends now count once, and the thresholds 10, 50
+       and 200 (block list) use real attempts; raw lines read in 4 slices of 6 hours (5,000 lines at most each).
+       check_connexions and check_unifi_apps_updates v2026.12.14-1: 20 s timeout per call.
+       check_ha: the template ends with | tojson (update list sent as JSON, read correctly even with an apostrophe in
+       a name; Préparer systèmes reads both formats).
+       Prompt Ollama (Body v2026.12.16-1): Proxmox updates: fixed fix sentence ("Installer les N mises à jour de
+       paquets du nœud.") and never a Proxmox VE version (the AI invented "version 7.4-6"); Snort Suppress List: it
+       hides alerts and blocks nothing, the AI never proposes it to block an IP, never puts an Internet address in a
+       fix, and never adds an IP to the Bloc_scanner_ip alias by hand (the workflow keeps it up to date).
+index.html v2026.12.17-1: Containers card (Synology): names sorted alphabetically (Glances returns the containers in a
+       different order on each read, so the card changed height every 5 s and the page moved). index-aurora.html and
+       index-light.html rebuilt by scripts/make_style.py.
+kit_updater.py v2026.12.17-1: n8n nodes merged setting by setting: in an HTTP node where you filled in your address
+       and key, a kit change to another setting (template, AI prompt, timeout) is now added and your values kept.
+       Before: any node other than a Code node changed on both sides was a conflict, and the whole workflow was left
+       alone. Download the new updater folder before updating.
+2_PROMPT_FOR_CLAUDE.txt: new rule: Claude keeps the Project instructions up to date as your project moves forward (a
+       short "MY SETUP" section, the complete instructions given to you to paste, never a password or key).
+README.md, INSTALL_EN.txt v2026.12.17-1: the two new workflows.
+Update with kit_updater.py (see UPDATE.txt): the code of the nodes is merged, your keys, addresses and settings are
+       kept. By hand afterwards:
+       - the two new nodes check_proxmox1_stockage and check_proxmox2_stockage are added with the kit placeholders:
+         put the same address and the same Authorization header as in check_proxmox1_disques and
+         check_proxmox2_disques (until then, the Proxmox lines show a WARN "Stockages : lecture impossible"). If you
+         removed a Proxmox node from your workflow, delete its storage node;
+       - "Alertes connexions" and "Erreurs des workflows" are listed, not created: import them yourself
+         (INSTALL_EN.txt, step 7, "Optional - phone alerts").
+
+
 2026-12-13  v2026.12.13-1
 -------------------------
 Workflows brought up to date with the original setup (fixes from the review of December 12), and the pfSense page.

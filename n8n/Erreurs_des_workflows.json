@@ -1,0 +1,86 @@
+{
+  "name": "Erreurs des workflows",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "9e8ea96a-2ebc-48fc-acf0-f4f3410e99fa",
+      "name": "Erreur",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Préparer message : v2026.12.14-1 : message court pour le téléphone quand un workflow échoue (revue du 12 déc., choix 4)\n// Une seule notification par workflow et par heure : les échecs suivants sont comptés et annoncés avec la prochaine.\nconst PAUSE_MIN = 60;\n\nconst e = $input.first().json;\nconst wf = (e.workflow && e.workflow.name) || 'workflow inconnu';\nconst ex = e.execution || {};\nconst err = ex.error || (e.trigger && e.trigger.error) || {};\nconst noeud = ex.lastNodeExecuted || (e.trigger ? 'déclencheur du workflow' : 'nœud inconnu');\nconst texte = String(err.message || 'erreur sans message').replace(/\\s+/g, ' ').slice(0, 180);\nconst heure = new Date().toLocaleTimeString('fr-CA', { timeZone: 'America/Toronto', hour: '2-digit', minute: '2-digit' });\n\nconst sd = $getWorkflowStaticData('global');\nsd.dernier = sd.dernier || {};\nconst maintenant = Date.now();\nconst d = sd.dernier[wf];\nif (d && maintenant - d.t < PAUSE_MIN * 60000) {\n  d.taires = (d.taires || 0) + 1;   // déjà prévenu depuis moins d'une heure : on se tait\n  return [];\n}\nconst taires = d && d.taires ? ' (' + d.taires + ' autre(s) échec(s) depuis la dernière alerte)' : '';\nsd.dernier[wf] = { t: maintenant, taires: 0 };\n\nreturn [{ json: {\n  titre: '🔴 n8n : ' + wf + ' a échoué',\n  message: heure + ' · nœud « ' + noeud + ' » : ' + texte + taires,\n} }];"
+      },
+      "id": "e02dad6d-e69a-4203-8e23-2fe2b245727f",
+      "name": "Préparer message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://IP_PRIVEE_1:PORT_1/api/services/notify/mobile_app_mon_telephone",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ title: $json.titre, message: $json.message, data: { priority: 'high', ttl: 0 } }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "ac8c706b-126e-49f3-afc7-175251207d17",
+      "name": "Notifier le téléphone",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "A_REMPLIR",
+          "name": "Home Assistant token"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Erreur": {
+      "main": [
+        [
+          {
+            "node": "Préparer message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Préparer message": {
+      "main": [
+        [
+          {
+            "node": "Notifier le téléphone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}
