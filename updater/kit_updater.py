@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-# kit_updater.py : v2026.12.07-2 : you choose what to update (check boxes for each file and each n8n workflow,
+# kit_updater.py : v2026.12.17-1 : n8n nodes merged setting by setting: in an HTTP node where you filled in your
+#   address and key, a kit change to another setting (template, body, timeout) is now added and your values kept
+#   (before: any node other than a Code node changed on both sides was a conflict, and the whole workflow was left
+#   alone) ; v2026.12.07-2 : you choose what to update (check boxes for each file and each n8n workflow,
 #   see the changes before choosing); files in conflict are left alone instead of stopping everything ;
 #   v2026.12.07-1 : first version
 # Updates an installed MY HOMELAB starter kit (dashboard pages + n8n workflows) to the latest version on GitHub,
@@ -289,6 +292,43 @@ def node_key(n):
     return p.get("jsCode") if "jsCode" in p else json.dumps(p, sort_keys=True)
 
 
+MISSING = object()   # a setting that does not exist on one side
+
+
+def same(a, b):
+    if a is MISSING or b is MISSING:
+        return a is b
+    return json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
+
+
+def merge_value(mine, base, new):
+    """3-way merge of one node setting, key by key (v2026.12.17-1). Returns (value, had_conflict).
+    The side that did not change takes the other side's value; a text of several lines (code, AI prompt)
+    changed on both sides is merged line by line; anything else changed on both sides is a conflict."""
+    if same(mine, new) or same(new, base):
+        return mine, False
+    if same(mine, base):
+        return (new if new is MISSING else copy.deepcopy(new)), False
+    if isinstance(mine, dict) and isinstance(base, dict) and isinstance(new, dict):
+        out, conflict = {}, False
+        for k in list(mine) + [k for k in new if k not in mine]:   # your order first, then the kit's new settings
+            v, c = merge_value(mine.get(k, MISSING), base.get(k, MISSING), new.get(k, MISSING))
+            conflict = conflict or c
+            if v is not MISSING:
+                out[k] = v
+        return out, conflict
+    if isinstance(mine, list) and isinstance(base, list) and isinstance(new, list) and len(mine) == len(base) == len(new):
+        out, conflict = [], False
+        for m, b, n in zip(mine, base, new):
+            v, c = merge_value(m, b, n)
+            conflict = conflict or c
+            out.append(v)
+        return out, conflict
+    if isinstance(mine, str) and isinstance(base, str) and isinstance(new, str) and "\n" in base:
+        return merge3(mine, base, new)
+    return mine, True
+
+
 def merge_node(mine, base, new):
     """3-way merge of one n8n node. Returns (node, status)."""
     if base is None:
@@ -302,15 +342,12 @@ def merge_node(mine, base, new):
         return out, "updated"
     if json.dumps(np_, sort_keys=True) == json.dumps(bp, sort_keys=True):
         return mine, "kept (your version)"
-    if "jsCode" in mp and "jsCode" in np_ and "jsCode" in bp:
-        merged, conflict = merge3(mp["jsCode"], bp["jsCode"], np_["jsCode"])
-        if conflict:
-            return mine, "CONFLICT"
-        out = copy.deepcopy(mine)
-        out["parameters"] = copy.deepcopy(mp)
-        out["parameters"]["jsCode"] = merged
-        return out, "merged"
-    return mine, "CONFLICT"
+    merged, conflict = merge_value(mp, bp, np_)
+    if conflict:
+        return mine, "CONFLICT"
+    out = copy.deepcopy(mine)
+    out["parameters"] = copy.deepcopy(merged)
+    return out, "merged"
 
 
 def plan_n8n(cfg, kit, state, api):
