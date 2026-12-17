@@ -57,6 +57,13 @@ Follow my answers in Part 2 of the questionnaire. In any case:
 - When we start, create a TODO list as a file in the Project (TODO.md): what is to do,
   what is in progress, what is done. Update it at every step, and read it at the start
   of each new conversation so we pick up exactly where we left off.
+- Keep these Project instructions up to date as my project moves forward: add a short
+  "MY SETUP" section with the summary of my setup (devices, addresses, services,
+  workflows) and the rules we agree on along the way. Each time something lasting changes
+  (a new device, service or workflow, a new address or port, a new way of working), give
+  me the complete updated instructions, ready to copy and paste, and say in one line what
+  changed. You cannot edit them yourself: I paste them into the Project. Never put
+  passwords, API keys or tokens in them.
 - If memory is turned on, update it regularly while we work (decisions, installed
   versions, what is left to do).
 - Before I share anything publicly (GitHub, forums, screenshots), check every file and

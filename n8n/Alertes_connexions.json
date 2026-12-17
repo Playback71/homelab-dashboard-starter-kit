@@ -1,0 +1,102 @@
+{
+  "name": "Alertes connexions",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      },
+      "id": "2ec1ce07-a185-4d4d-b0f1-f2969d042a51",
+      "name": "Toutes les 5 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -128,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Surveiller connexions : v2026.12.17-1 : première version : être prévenu sur le téléphone quand quelqu'un rate son\n//   mot de passe sur pfSense, avec une seule notification par attaque, même pour 200 essais\n// Workflow « Alertes connexions », toutes les 5 minutes. Lit dans Loki les 15 dernières minutes des\n// journaux pfSense qui parlent d'échecs de connexion (les mêmes lignes que check_connexions du rapport du matin) :\n//  - interface web de pfSense : « webConfigurator authentication error for user 'x' from: IP » (app php-fpm ou php)\n//  - SSH de pfSense : « Failed password », « Invalid user » (app sshd)\n//  - sshguard, la protection de connexion de pfSense : « Attack from \"IP\" » et « Blocking \"IP\" » (règle GUI Lockout)\n// Règles fixes, jamais l'IA :\n//  - une attaque commence quand une adresse de la maison rate SEUIL_ECHECS fois ou plus en 15 minutes, quand sshguard\n//    bloque une adresse, ou dès le premier essai d'une adresse d'Internet ;\n//  - une seule notification par attaque, peu importe le nombre d'essais ou d'adresses (les adresses sont résumées) ;\n//  - exception : si l'attaque venait seulement de la maison et qu'une adresse d'Internet se met à essayer avant la fin,\n//    une 2e notification part (pour ne pas la manquer) ;\n//  - l'attaque est finie après CALME_MIN minutes sans aucun échec ; une nouvelle attaque après ça = une nouvelle notification.\n// Loki injoignable : rien n'est envoyé et l'état est gardé (Uptime Kuma surveille Loki).\n// La mémoire (static data) se remplit seulement dans les exécutions du workflow publié : avec « Execute workflow »,\n// chaque essai renvoie la notification (pratique pour tester).\n// Sortie : aucun item (rien à envoyer) ou 1 item { titre, message } pour le nœud « Notifier le téléphone ».\n\nconst LOKI = 'http://IP_PRIVEE_12:PORT_9';\nconst REQUETE = '{app=~\"php-fpm|php|sshd|sshguard\"} |~ \"(?i)authentication error|failed password|invalid user|attack from|blocking\"';\nconst FENETRE_MIN = 15;    // minutes lues à chaque passage (le workflow passe aux 5 minutes : chaque échec est relu 3 fois)\nconst SEUIL_ECHECS = 3;    // échecs d'une même adresse de la maison en FENETRE_MIN minutes qui ouvrent une attaque\nconst CALME_MIN = 60;      // minutes sans aucun échec qui terminent l'attaque\nconst LIMITE = 5000;       // lignes lues au plus par passage\nconst NOMS = {};   // noms affichés pour des adresses connues de la maison, ex. { '192.168.100.10': 'PC du bureau' }\n\nconst prive = ip => /^(10\\.|192\\.168\\.|172\\.(1[6-9]|2\\d|3[01])\\.|127\\.|::1$|fe80:|f[cd][0-9a-f]{2}:)/i.test(ip);\nconst hhmm = t => new Date(t).toLocaleTimeString('fr-CA', { timeZone: 'America/Toronto', hour: '2-digit', minute: '2-digit' });\nconst etat = $getWorkflowStaticData('global');\nconst maintenant = Date.now();\n\n// 1. Lecture de Loki : les 15 dernières minutes\nconst lignes = [];\ntry {\n  const finNs = BigInt(maintenant) * 1000000n;\n  const debutNs = finNs - BigInt(FENETRE_MIN * 60) * 1000000000n;\n  const r = await this.helpers.httpRequest({\n    method: 'GET',\n    url: LOKI + '/loki/api/v1/query_range',\n    qs: { query: REQUETE, start: debutNs.toString(), end: finNs.toString(), limit: LIMITE, direction: 'backward' },\n    json: true,\n    timeout: 20000,\n  });\n  for (const s of (r.data && r.data.result) || []) {\n    const app = String((s.stream && s.stream.app) || '');\n    for (const [ts, msg] of s.values || []) lignes.push({ t: Number(BigInt(ts) / 1000000n), app, msg: String(msg) });\n  }\n} catch (e) {\n  etat.derniere_erreur = new Date(maintenant).toISOString() + ' : lecture de Loki impossible : ' + String(e.message).slice(0, 150);\n  return [];\n}\n\n// 2. Échecs par adresse dans la fenêtre\nconst ips = {};\nlet derniere = 0;\nfor (const l of lignes) {\n  const ip = (l.msg.match(/(\\d{1,3}(?:\\.\\d{1,3}){3})/) || [])[1]\n    || (l.msg.match(/(?:from:?\\s+\"?|Blocking \")([0-9a-f]{0,4}(?::[0-9a-f]{0,4}){2,7})/i) || [])[1]   // adresse IPv6\n    || 'inconnue';\n  const x = ips[ip] || (ips[ip] = { ip, externe: ip !== 'inconnue' && !prive(ip), web: 0, ssh: 0, sshguard: 0, bloquee: false, premiere: l.t, comptes: {} });\n  if (/blocking/i.test(l.msg)) x.bloquee = true;                                  // sshguard bloque l'adresse (GUI Lockout)\n  else if (/attack from/i.test(l.msg)) x.sshguard++;                              // sshguard répète un échec déjà compté\n  else if (/^php/i.test(l.app) || /webconfigurator/i.test(l.msg)) x.web++;        // mot de passe raté sur l'interface web\n  else x.ssh++;                                                                   // échec SSH\n  const compte = (l.msg.match(/user '([^']+)'/i) || l.msg.match(/(?:invalid user|for(?: invalid user)?) (\\S+) from/i) || [])[1];\n  if (compte) x.comptes[compte] = true;\n  if (l.t < x.premiere) x.premiere = l.t;\n  if (l.t > derniere) derniere = l.t;\n}\nconst echecs = x => x.web + x.ssh;\nconst declencheurs = Object.values(ips).filter(x =>\n  x.externe ? (echecs(x) + x.sshguard > 0 || x.bloquee) : (echecs(x) >= SEUIL_ECHECS || x.bloquee));\n\n// 3. Attaque en cours : mise à jour, puis fin après CALME_MIN minutes sans aucun échec\nlet a = etat.attaque || null;\nif (a) {\n  if (derniere > a.derniere) a.derniere = derniere;\n  for (const x of declencheurs) if (a.adresses.length < 20 && !a.adresses.includes(x.ip)) a.adresses.push(x.ip);\n  if (maintenant - a.derniere >= CALME_MIN * 60000) {\n    etat.derniere_attaque = { debut: new Date(a.debut).toISOString(), fin: new Date(a.derniere).toISOString(), adresses: a.adresses, internet: a.internet };\n    a = etat.attaque = null;\n  }\n}\n\n// 4. Décision : une seule notification par attaque (et une 2e si Internet arrive pendant une attaque venue de la maison)\nconst tri = (p, q) => (q.externe - p.externe) || (echecs(q) + q.sshguard) - (echecs(p) + p.sshguard);\nconst decrire = x => {\n  const qui = x.ip === 'inconnue' ? 'adresse inconnue' : x.ip + (NOMS[x.ip] ? ' (' + NOMS[x.ip] + ')' : x.externe ? ' (Internet)' : '');\n  const quoi = [];\n  if (x.web) quoi.push(x.web + (x.web > 1 ? ' mots de passe ratés' : ' mot de passe raté') + ' (interface web)');\n  if (x.ssh) quoi.push(x.ssh + (x.ssh > 1 ? ' échecs SSH' : ' échec SSH'));\n  if (!x.web && !x.ssh && x.sshguard) quoi.push(x.sshguard + (x.sshguard > 1 ? ' essais vus par sshguard' : ' essai vu par sshguard'));\n  const comptes = Object.keys(x.comptes);\n  return qui + ' : ' + (quoi.join(', ') || 'essais de connexion') +\n    (comptes.length ? ', compte ' + comptes.slice(0, 2).join(', ') : '') + (x.bloquee ? ', bloquée par pfSense' : '');\n};\nconst resume = liste => liste.slice(0, 3).map(decrire).join(' ; ') +\n  (liste.length > 3 ? ' ; et ' + (liste.length - 3) + ' autre(s) adresse(s)' : '');\n\nif (!a && declencheurs.length) {\n  const liste = declencheurs.sort(tri);\n  const internet = liste.some(x => x.externe);\n  a = etat.attaque = {\n    debut: liste.reduce((m, x) => Math.min(m, x.premiere), maintenant),\n    derniere: derniere || maintenant,\n    internet,\n    adresses: liste.slice(0, 20).map(x => x.ip),\n  };\n  return [{ json: {\n    titre: internet ? '🚨 pfSense : essais de connexion depuis Internet' : '🔐 pfSense : mots de passe ratés',\n    message: resume(liste) + ' · depuis ' + hhmm(a.debut) + '. Une seule notification pour cette attaque ; détail au rapport du matin.',\n  } }];\n}\nif (a && !a.internet) {\n  const ext = declencheurs.filter(x => x.externe).sort(tri);\n  if (ext.length) {\n    a.internet = true;\n    return [{ json: {\n      titre: '🚨 pfSense : essais de connexion depuis Internet',\n      message: resume(ext) + \" · pendant l'attaque commencée à \" + hhmm(a.debut) + '. Dernière notification pour cette attaque.',\n    } }];\n  }\n}\nreturn [];\n"
+      },
+      "id": "135770cd-a9b0-46f5-a43b-27425e2d5b05",
+      "name": "Surveiller connexions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        144,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://IP_PRIVEE_1:PORT_1/api/services/notify/mobile_app_mon_telephone",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ title: $json.titre, message: $json.message, data: { priority: 'high', ttl: 0 } }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "a74cde70-5b2f-4ea0-8e4f-64670e95b2a1",
+      "name": "Notifier le téléphone",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        416,
+        16
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "A_REMPLIR",
+          "name": "Home Assistant token"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "Toutes les 5 minutes": {
+      "main": [
+        [
+          {
+            "node": "Surveiller connexions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Surveiller connexions": {
+      "main": [
+        [
+          {
+            "node": "Notifier le téléphone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "saveDataSuccessExecution": "none",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "tags": []
+}
