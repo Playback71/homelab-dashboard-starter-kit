@@ -72,6 +72,10 @@ way to adapt it is with Claude, step by step — see `2_PROMPT_FOR_CLAUDE.txt`.
   The lowest failing link is the cause; the ones above are consequences.
 - **A 30-day outage log** that records, to the second, the order devices dropped and
   came back — a 3 a.m. outage is still there in the morning.
+- **Phone alerts that don't spam**: someone fails to sign in to the firewall (pfSense web
+  interface or SSH), three typos from home or a single try from the Internet, and you get
+  one notification for the whole attack, even for 200 tries. A second workflow tells you
+  when any workflow fails (one notification per workflow and per hour).
 - **Per-device history**: tap any card on the network map for its timeline over 1, 3, 7
   or 30 days (one bar per hour).
 - **About the pfSense and threat map sections**: they are not a firewall and they don't
@@ -160,13 +164,15 @@ dashboard/                     the 8 dashboard web pages (HTML/CSS/JS), in Engli
    scripts/make_style.py           rebuilds the Aurora and Light pages after you change a classic page
    README_DASHBOARD.txt            what each page shows, the relays, the styles, what to change first
    nginx-example/default.conf      example Nginx config with all the relays (no keys)
-n8n/                           the 7 n8n workflows, cleaned
-   Verifier_system.json            the morning report (32 nodes)
+n8n/                           the 9 n8n workflows, cleaned
+   Verifier_system.json            the morning report (36 nodes)
    Journal_des_pannes.json         outage log, 30 days
    Kuma_Statut_resume.json         Uptime Kuma summary
    Statut_tunnels_et_VPN.json      tunnels and firewall gateways status
    Rapport-matin.json              serves the latest report to the dashboard
    Alertes_temps_reel.json         phone notifications
+   Alertes_connexions.json         one phone notification per attack on the firewall sign-in
+   Erreurs_des_workflows.json      phone notification when a workflow fails
    Carte_des_menaces.json          threat map data (Loki + MaxMind GeoLite)
 android/                       optional Android app (WebView) — see android/README.md
 UPDATE.txt                     how to update an installed kit without losing your work
