@@ -1,6 +1,6 @@
 MY HOMELAB - STARTER KIT : INSTALLATION GUIDE
 ==============================================
-Version: v2026.12.17-1
+Version: v2026.12.17-3
 
 This kit comes from a working homelab: a home-made dashboard plus a morning report written
 by a local AI that diagnoses problems and proposes fixes with copy-paste commands.
@@ -129,8 +129,15 @@ On a NAS (TrueNAS, Synology), install it as an app or a container in the same wa
 STEP 7 - n8n
 ------------
     docker volume create n8n_data
-    docker run -d --name n8n --restart unless-stopped -p 5678:5678 -e GENERIC_TIMEZONE="America/Toronto" -e TZ="America/Toronto" -e N8N_SECURE_COOKIE=false -v n8n_data:/home/node/.n8n docker.n8n.io/n8nio/n8n
+    docker run -d --name n8n --restart unless-stopped -p 5678:5678 -e GENERIC_TIMEZONE="America/Toronto" -e TZ="America/Toronto" -e N8N_SECURE_COOKIE=false -e N8N_RUNNERS_TASK_TIMEOUT=300 -v n8n_data:/home/node/.n8n docker.n8n.io/n8nio/n8n:3.6.5
 (Change the time zone to yours. N8N_SECURE_COOKIE=false is only for access on your local network over http.)
+- n8n:3.6.5 is a fixed version, the one the kit was tested with. Without a version, Docker takes the newest
+  n8n each time the image is pulled again, even a new major version that can break the workflows (n8n 2 to 3
+  happened that way in the original homelab). To update n8n, choose the version yourself: read its release
+  notes, then run the same two commands as above with the new number, after docker stop n8n and docker rm n8n
+  (your workflows and credentials stay in the n8n_data volume).
+- N8N_RUNNERS_TASK_TIMEOUT=300 lets a Code node run up to 5 minutes. Since n8n 3, the limit is 60 seconds, and
+  a long node (check_pfsense_logs reads 24 hours of firewall logs) can be stopped on a busy network.
 Open http://IP-OF-THE-MACHINE:5678 and create the owner account.
 
 Import a workflow:
