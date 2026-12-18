@@ -15,8 +15,12 @@ Every update is made in 5 steps:
 4. **Check**: the updated pages must answer, and the updated n8n workflows must still be active.
 5. **Automatic restore**: if anything fails, it puts everything back as it was and tells you why.
 
-If you and the kit changed the **same lines** of a file, that's a conflict: that file is
-left exactly as it is, and it is listed so you can look at it. The rest can still be updated.
+If you and the kit changed the **same lines** of a file, or the same part of an n8n node (the
+same lines of its code, or the same parameter), that's a conflict: that file, or that whole
+workflow, is left exactly as it is, and it is listed so you can look at it. The rest can still
+be updated. The settings of the nodes (On Error, Retry On Fail...) and of the workflows (Save
+successful executions...) are updated too, except a setting you changed yourself: yours is
+kept and listed.
 A file you unchecked stays unchecked the next time (until the kit changes it again).
 
 ## Before you update: the Android app

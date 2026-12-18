@@ -1,5 +1,22 @@
 VERSIONS.txt : log of every change to the dashboard (example)
 
+2026-12-17  v2026.12.17-6
+-------------------------
+kit-updater also updates the settings of the n8n nodes and workflows.
+kit_updater.py v2026.12.17-6:
+       - the settings of a node outside its code (On Error, Retry On Fail, Max Tries, Wait Between Tries, Always
+         Output Data, Execute Once, Disabled, Notes) are updated like the rest: the kit's change is applied, unless
+         you changed the same setting yourself (yours is kept and listed: "your settings kept"). Before, they were
+         never applied (on December 13, On Error had to be set by hand). The settings of the workflows (Save
+         successful executions, Error workflow, Timeout...) follow the same rule.
+       - the node version (typeVersion) is merged with the parameters, because a new node version can change them.
+       - two workflows with the same name in your n8n: listed and left alone (rename or archive one); archived
+         workflows are never touched.
+       - the page cursor of the n8n API is encoded in the URL (n8n instances with more than 100 workflows).
+UPDATE.txt v2026.12.17-6 and updater/README.md: what the new lines mean, and when a whole workflow is left alone.
+Update with kit_updater.py: download the new updater folder first; nothing changes in n8n or on the dashboard.
+
+
 2026-12-17  v2026.12.17-5
 -------------------------
 Site cleanup and a note on the language of the morning report.

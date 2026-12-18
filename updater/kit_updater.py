@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-# kit_updater.py : v2026.12.17-2 : Android note: the app is at 1.3, same signing key from 1.2
+# kit_updater.py : v2026.12.17-6 : the settings of the nodes (On Error, Retry On Fail...) and of the workflows
+#   (Save successful executions...) are updated too, unless you changed the same setting (yours is kept and listed);
+#   typeVersion goes with the parameters; two workflows with the same name are listed and left alone; the page
+#   cursor of the n8n API is encoded in the URL
+# v2026.12.17-2 : Android note: the app is at 1.3, same signing key from 1.2
 # v2026.12.17-1 : n8n nodes merged setting by setting: in an HTTP node where you filled in your
 #   address and key, a kit change to another setting (template, body, timeout) is now added and your values kept
 #   (before: any node other than a Code node changed on both sides was a conflict, and the whole workflow was left
@@ -37,6 +41,7 @@ import subprocess
 import sys
 import tempfile
 import urllib.error
+import urllib.parse
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -267,7 +272,7 @@ class N8n:
     def workflows(self):
         res, cursor = [], None
         while True:
-            d = self.call("GET", "/workflows?limit=100" + ("&cursor=" + cursor if cursor else ""))
+            d = self.call("GET", "/workflows?limit=100" + ("&cursor=" + urllib.parse.quote(cursor, safe="") if cursor else ""))
             res += d.get("data", [])
             cursor = d.get("nextCursor")
             if not cursor:
@@ -329,30 +334,77 @@ def merge_value(mine, base, new):
     return mine, True
 
 
+# Settings of a node outside its parameters (v2026.12.17-6). The kit's change is applied unless you changed the same
+# setting: then yours is kept and listed. typeVersion is merged with the parameters (a new node version can change
+# them); name, id, position, credentials and webhookId are always yours.
+NODE_SETTINGS = ("onError", "retryOnFail", "maxTries", "waitBetweenTries", "alwaysOutputData", "executeOnce",
+                 "continueOnFail", "disabled", "notes", "notesInFlow")
+
+
+def merge_settings(mine, base, new, keys):
+    """3-way merge of single settings. Returns (values to write, names applied, names kept because you changed them).
+    A value MISSING in the result means: remove that setting."""
+    write, applied, kept = {}, [], []
+    for k in keys:
+        m, b, n = (x.get(k, MISSING) for x in (mine, base, new))
+        if same(n, b) or same(m, n):
+            continue
+        if same(m, b):
+            write[k] = n if n is MISSING else copy.deepcopy(n)
+            applied.append(k)
+        else:
+            kept.append(k)
+    return write, applied, kept
+
+
 def merge_node(mine, base, new):
-    """3-way merge of one n8n node. Returns (node, status)."""
+    """3-way merge of one n8n node: parameters (with typeVersion), then its settings. Returns (node, status)."""
     if base is None:
         return mine, "kept (not in the old kit)"
-    if json.dumps(mine, sort_keys=True) == json.dumps(new, sort_keys=True):
+    if same(mine, new):
         return mine, "same"
-    mp, bp, np_ = (x.get("parameters") or {} for x in (mine, base, new))
-    if json.dumps(mp, sort_keys=True) == json.dumps(bp, sort_keys=True):
-        out = copy.deepcopy(mine)
-        out["parameters"] = copy.deepcopy(np_)
-        return out, "updated"
-    if json.dumps(np_, sort_keys=True) == json.dumps(bp, sort_keys=True):
-        return mine, "kept (your version)"
-    merged, conflict = merge_value(mp, bp, np_)
-    if conflict:
-        return mine, "CONFLICT"
+    pm, pb, pn = ({"parameters": x.get("parameters") or {}, "typeVersion": x.get("typeVersion")}
+                  for x in (mine, base, new))
     out = copy.deepcopy(mine)
-    out["parameters"] = copy.deepcopy(merged)
-    return out, "merged"
+    status = []
+    if not same(pn, pb) and not same(pm, pn):
+        if same(pm, pb):
+            merged, conflict, label = pn, False, "updated"
+        else:
+            merged, conflict = merge_value(pm, pb, pn)
+            label = "merged"
+        if conflict:
+            return mine, "CONFLICT"
+        out["parameters"] = copy.deepcopy(merged["parameters"])
+        if merged["typeVersion"] is None:
+            out.pop("typeVersion", None)
+        else:
+            out["typeVersion"] = merged["typeVersion"]
+        status.append(label)
+    write, applied, kept = merge_settings(mine, base, new, NODE_SETTINGS)
+    for k, v in write.items():
+        if v is MISSING:
+            out.pop(k, None)
+        else:
+            out[k] = v
+    if applied:
+        status.append("settings updated: " + ", ".join(applied))
+    if kept:
+        status.append("your settings kept: " + ", ".join(kept))
+    if not status:
+        status.append("kept (your version)")
+    return out, "; ".join(status)
 
 
 def plan_n8n(cfg, kit, state, api):
     plan = []
-    mine_by_name = {w["name"]: w for w in api.workflows()}
+    mine_by_name, twice = {}, set()
+    for w in api.workflows():
+        if w.get("isArchived"):
+            continue   # an archived workflow is not used: never touched
+        if w["name"] in mine_by_name:
+            twice.add(w["name"])
+        mine_by_name[w["name"]] = w
     for kp in kit.files("n8n/"):
         if not kp.endswith(".json"):
             continue
@@ -361,6 +413,10 @@ def plan_n8n(cfg, kit, state, api):
         item = {"file": kp, "name": name}
         if name not in mine_by_name:
             item.update(action="missing", why="not in your n8n: import n8n/%s yourself if you want it" % os.path.basename(kp))
+            plan.append(item)
+            continue
+        if name in twice:
+            item.update(action="conflict", why="2 workflows have this name in your n8n: rename or archive one, then run again")
             plan.append(item)
             continue
         mine = api.get(mine_by_name[name]["id"])
@@ -402,15 +458,30 @@ def plan_n8n(cfg, kit, state, api):
         for nm, n in new_nodes.items():
             if nm not in mine_names and nm not in base_nodes:
                 out_nodes.append(copy.deepcopy(n))
-                notes.append("%s: new node added (check its settings at the top of its code)" % nm)
+                notes.append("%s: new node added (fill in what it needs: A_REMPLIR, IP_PRIVEE_n, PORT_n)" % nm)
         conns = copy.deepcopy(mine.get("connections") or {})
         for src, c in (newwf.get("connections") or {}).items():
             if src not in conns or json.dumps(conns[src], sort_keys=True) == json.dumps((basewf.get("connections") or {}).get(src), sort_keys=True):
                 conns[src] = copy.deepcopy(c)
         out = copy.deepcopy(mine)
         out["nodes"], out["connections"] = out_nodes, conns
+        # Settings of the workflow (Save successful executions...): same rule as the node settings (v2026.12.17-6)
+        ms, bs, ns = (dict(x.get("settings") or {}) for x in (mine, basewf, newwf))
+        write, applied, kept = merge_settings(ms, bs, ns, N8N_SETTINGS)
+        if write:
+            out["settings"] = dict(ms)
+            for k, v in write.items():
+                if v is MISSING:
+                    out["settings"].pop(k, None)
+                else:
+                    out["settings"][k] = v
+        if applied:
+            notes.append("workflow settings updated: " + ", ".join(applied))
+        if kept:
+            notes.append("your workflow settings kept: " + ", ".join(kept))
         changed = json.dumps(out["nodes"], sort_keys=True) != json.dumps(mine["nodes"], sort_keys=True) or \
-            json.dumps(out["connections"], sort_keys=True) != json.dumps(mine.get("connections"), sort_keys=True)
+            json.dumps(out["connections"], sort_keys=True) != json.dumps(mine.get("connections"), sort_keys=True) or \
+            json.dumps(out.get("settings"), sort_keys=True) != json.dumps(mine.get("settings"), sort_keys=True)
         item.update(id=mine["id"], before=mine, after=out, base_commit=base_c, kit_hash=h(kit.show(kit.head, kp)), notes=notes, active=mine.get("active"),
                     action="conflict" if conflicts else ("update" if changed else "same"),
                     why=("conflict in node(s): " + ", ".join(conflicts)) if conflicts else ("" if changed else "already up to date"))
