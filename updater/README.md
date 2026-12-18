@@ -25,11 +25,13 @@ The Android app is not updated by this tool, and **you usually don't need to upd
 it only opens your dashboard, so the new pages show up in it as soon as the dashboard is
 updated (clear the app cache).
 
-The app itself changed only once: **version 1.1** (December 2026) asks for your dashboard
-address on first launch, so a ready-made APK is on the **Releases** page. If your version
-1.0 works, you can keep it. If you still want 1.1 and you built 1.0 yourself with Android
-Studio, uninstall 1.0 first (it was signed with a different key), then install the APK and
-type your dashboard address once.
+The app is now at **version 1.3** (ready-made APK on the **Releases** page): 1.1 asks for
+your dashboard address on first launch, 1.2 makes the file buttons work (for example
+**Import** on the Supervision page), and 1.3 lets the end of the address choose the start
+page and the style. From **version 1.2**, every APK is signed with the same key, so a new
+version installs over the old one and keeps your address. If you have 1.0 or 1.1, uninstall
+it once first (Android refuses an app signed with a different key), then install the APK and
+type your dashboard address once. If your app works, you can keep it.
 
 ## Setup (once)
 
