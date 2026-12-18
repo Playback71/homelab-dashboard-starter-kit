@@ -184,6 +184,10 @@ In the workflows: `A_REMPLIR` = a key/token/password was removed;
 `IP_PRIVEE_n`, `PORT_n`, `DOMAINE_n` = an address, port or domain was hidden. The
 comments inside the workflows are in French; Claude can translate or explain them.
 
+**The morning report is written in French**: the AI prompt (node "Prompt Ollama") and the rules of
+"Préparer systèmes" produce French text, and the report page shows it as is. If you want it in English,
+ask Claude to translate the prompt and the reasons of the rules with you; keep the JSON field names.
+
 ## Getting started
 
 1. Read **`INSTALL_EN.txt`** — it walks through Docker, Uptime Kuma, the dashboard web
@@ -239,7 +243,7 @@ adapt to your own gear.
 ## Credits
 
 Built by **Playback71** for the MY HOMELAB project, with the help of Claude (Anthropic).
-November 2026.
+November–December 2026.
 
 Shared so others can build their own. If it helps you, a star is welcome — and feel free
 to open an issue with questions.

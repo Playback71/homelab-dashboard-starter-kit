@@ -1,5 +1,17 @@
 VERSIONS.txt : log of every change to the dashboard (example)
 
+2026-12-17  v2026.12.17-5
+-------------------------
+Site cleanup and a note on the language of the morning report.
+js/app.js v2026.12.17-5: only the clock of the home page is kept (the rest wrote random numbers into elements that do
+       not exist on the page, showed the time in the French format and logged "Mode HTTPS actif" even over http).
+js/monitor.js and css/monitoring.css removed: no page loads them (an old simulation with fake data).
+README.md: the morning report is written in French, and how to have it in English; Credits date.
+README_DASHBOARD.txt v2026.12.17-5: css/monitoring.css no longer listed. .gitignore: Python cache files.
+Update with kit_updater.py: js/app.js is updated; js/monitor.js and css/monitoring.css stay in your folder (the tool
+       never deletes your files): you can delete them, no page uses them.
+
+
 2026-12-17  v2026.12.17-4
 -------------------------
 The 5 checks of the morning report that read something outside the kit are explained.
