@@ -1,5 +1,18 @@
 VERSIONS.txt : log of every change to the dashboard (example)
 
+2026-12-17  v2026.12.17-3
+-------------------------
+INSTALL_EN.txt v2026.12.17-3, step 7 (n8n): fixed n8n version and a longer limit for Code nodes.
+       docker run uses docker.n8n.io/n8nio/n8n:3.6.5 (the version the kit was tested with) instead of the newest
+       version: a new major version no longer arrives by surprise when the image is pulled again. New option
+       -e N8N_RUNNERS_TASK_TIMEOUT=300: since n8n 3, a Code node stops after 60 seconds, too short for a long node
+       on a busy network (check_pfsense_logs reads 24 hours of logs).
+If n8n is already installed: nothing is lost by recreating the container (workflows and credentials stay in the
+       n8n_data volume): docker stop n8n, docker rm n8n, then the new docker run of step 7, with your time zone and
+       YOUR current version number instead of 3.6.5 (docker exec n8n n8n --version, before docker rm): the goal is
+       only to stop surprise updates, not to change your version.
+
+
 2026-12-17  v2026.12.17-2
 -------------------------
 Android app notes brought up to date (they still said the app changed only once, in 1.1).
