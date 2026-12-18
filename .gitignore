@@ -41,3 +41,7 @@ Thumbs.db
 .idea/
 .vscode/
 node_modules/
+
+# Python cache files (never part of the kit)
+__pycache__/
+*.pyc

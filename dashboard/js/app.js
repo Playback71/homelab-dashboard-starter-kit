@@ -1,98 +1,12 @@
-// app.js : v2026.11.17-1 : English version (MY HOMELAB starter kit)
-// =====================================
-// MY HOMELAB - MAIN APPLICATION
-// =====================================
-
-
-// Real-time clock
-
-function updateClock(){
-
-    const clock = document.getElementById("clock");
-
-    if(clock){
-
-        const now = new Date();
-
-        clock.innerHTML = now.toLocaleTimeString("fr-FR");
-
+// app.js : v2026.12.17-5 : only the clock is kept (the rest wrote random numbers into elements that do not exist on
+//   the page, showed the time in the French format and logged "Mode HTTPS actif" even over http) ;
+//   v2026.11.17-1 : English version (MY HOMELAB starter kit)
+// Header clock of the home page (index.html), the same as js/clock.js on the other pages: 24-hour time, every second.
+(function () {
+    function tick() {
+        var el = document.getElementById('clock');
+        if (el) el.innerText = new Date().toTimeString().split(' ')[0];
     }
-
-}
-
-
-// Update every second
-
-setInterval(updateClock,1000);
-
-updateClock();
-
-
-
-
-// =====================================
-// Light animation of the statistics
-// =====================================
-
-
-function randomValue(min,max){
-
-    return Math.floor(
-        Math.random() * (max - min + 1) + min
-    );
-
-}
-
-
-
-
-function updateDashboard(){
-
-
-    const cpu = document.querySelector(".cpu-value");
-
-    const ram = document.querySelector(".ram-value");
-
-
-
-    if(cpu){
-
-        cpu.innerHTML =
-        randomValue(30,75) + "%";
-
-    }
-
-
-
-    if(ram){
-
-        ram.innerHTML =
-        randomValue(40,85) + "%";
-
-    }
-
-
-}
-
-
-
-// Refresh every 10 seconds
-
-setInterval(updateDashboard,10000);
-
-
-
-
-
-// =====================================
-// Message console
-// =====================================
-
-
-console.log(
-"MY HOMELAB Dashboard loaded successfully"
-);
-
-console.log(
-"Mode HTTPS actif"
-);
+    tick();
+    setInterval(tick, 1000);
+})();

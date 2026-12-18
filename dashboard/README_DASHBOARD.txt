@@ -1,6 +1,6 @@
 MY HOMELAB - DASHBOARD EXAMPLE (web pages)
 ==========================================
-Version: v2026.12.13-1
+Version: v2026.12.17-5
 
 These are the real dashboard pages of the MY HOMELAB project, translated to English.
 Use them as a BASE or as an EXAMPLE of the look (dark theme, neon cyan, cards).
@@ -51,7 +51,7 @@ WHAT IS IN THIS FOLDER
   *-aurora.html        the same 8 pages in the Aurora style   (built by scripts/make_style.py)
   *-light.html         the same 8 pages in the Light style    (built by scripts/make_style.py)
 
-  css/style.css, css/monitoring.css     the classic theme
+  css/style.css                         the classic theme
   css/aurora.css, css/light.css         the two extra styles
   js/                                   shared scripts (clock, auto zoom, cards of the home page)
   js/aurora.js, js/light.js             additions of each style (date, links, colour adapter of Light)
