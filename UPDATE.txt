@@ -1,4 +1,4 @@
-UPDATE.txt : v2026.12.17-2
+UPDATE.txt : v2026.12.17-6
 ==========================================================================
 HOW TO UPDATE YOUR STARTER KIT (without losing your work)
 ==========================================================================
@@ -79,8 +79,14 @@ What the lines mean:
    changes added"                    too, on other lines: both are kept.
   "kept (your version)"              (n8n) the kit did not change this node:
                                      yours stays as it is, with your keys.
-  "new node added"                   (n8n) a new node from the kit: check the
-                                     settings at the top of its code.
+  "updated" / "merged"               (n8n) the kit changed this node: its new
+                                     code is in, with your keys and addresses.
+  "settings updated: onError"        (n8n) the kit changed a setting of the node
+                                     (here On Error) and you had not: applied.
+  "your settings kept: onError"      (n8n) you and the kit both changed this
+                                     setting: yours is kept.
+  "new node added"                   (n8n) a new node from the kit: fill in what it
+                                     needs (A_REMPLIR, IP_PRIVEE_n, PORT_n).
 
 An unchecked line stays exactly as it is now. The tool remembers it, and the
 next time it is unchecked by default (until the kit changes that file again).
@@ -88,8 +94,12 @@ next time it is unchecked by default (until the kit changes that file again).
 
 4. THE CASES WHERE THE TOOL LEAVES A FILE ALONE
 --------------------------------------------------------------------------
-- Conflict: you and the kit changed the SAME lines of a file. The tool does not
-  guess: that file is left as it is and listed, the rest can still be updated.
+- Conflict: you and the kit changed the SAME lines of a file, or the same part
+  of an n8n node (the same lines of its code, or the same parameter). The tool
+  does not guess: that file, or that whole workflow, is left as it is and
+  listed; the rest can still be updated.
+- Two workflows with the same name in your n8n: that workflow is listed and left
+  alone. Rename or archive one, then run the tool again.
 - A file you removed stays removed.
 - A file too different from every version of the kit is treated as yours.
 - An n8n workflow you never imported is listed, not created: import it yourself
