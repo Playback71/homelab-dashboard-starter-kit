@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-# kit_updater.py : v2026.12.17-1 : n8n nodes merged setting by setting: in an HTTP node where you filled in your
+# kit_updater.py : v2026.12.17-2 : Android note: the app is at 1.3, same signing key from 1.2
+# v2026.12.17-1 : n8n nodes merged setting by setting: in an HTTP node where you filled in your
 #   address and key, a kit change to another setting (template, body, timeout) is now added and your values kept
 #   (before: any node other than a Code node changed on both sides was a conflict, and the whole workflow was left
 #   alone) ; v2026.12.07-2 : you choose what to update (check boxes for each file and each n8n workflow,
@@ -52,11 +53,10 @@ ANDROID_NOTE = """\
 About the Android app: it is not updated by this tool, and you usually don't need to update it.
   - The app only opens your dashboard: the new pages show up in it without updating the app
     (clear the app cache after the update).
-  - The app itself changed once: version 1.1 (December 2026) asks for your dashboard address on first
-    launch, so a ready-made APK can be downloaded from the Releases page. If your version 1.0 works,
-    you can keep it.
-  - If you still want 1.1 and you built 1.0 yourself with Android Studio, uninstall 1.0 first (different
-    signing key), then install the APK and type your dashboard address once.
+  - The app is now at version 1.3 (ready-made APK on the Releases page). From version 1.2, every APK is
+    signed with the same key, so a new version installs over the old one. If your app works, you can keep it.
+  - If you have 1.0 or 1.1, uninstall it once first (different signing key), then install the APK and
+    type your dashboard address once.
 """
 
 
