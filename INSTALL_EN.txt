@@ -1,6 +1,6 @@
 MY HOMELAB - STARTER KIT : INSTALLATION GUIDE
 ==============================================
-Version: v2026.12.17-3
+Version: v2026.12.17-4
 
 This kit comes from a working homelab: a home-made dashboard plus a morning report written
 by a local AI that diagnoses problems and proposes fixes with copy-paste commands.
@@ -159,6 +159,46 @@ use it as a model. The method that works:
     code writes the diagnosis itself from the real data, because a small local model does not always
     follow a long prompt (it once proposed restarting the VPN for an outage that was already over);
   - the last Code nodes build the HTML report and save it in an n8n Data Table ("rapport_matin").
+
+Five checks of the morning report read something the kit does not install. They are optional: without
+their source, their line shows a WARN "Source de données absente". If you do not want one, delete its
+node and its line in the "systemes" list of "Préparer systèmes" (check_truenas_sante and
+check_synology_sante also feed the Sauvegardes and Disques lines: your AI assistant can remove those
+parts with you).
+  - check_n8n_updates reads tools/n8n-version.py, a small service that compares the installed n8n with
+    the latest stable n8n on GitHub. Install it on the machine that runs the n8n container (it uses
+    docker ps and docker exec, so it runs as root):
+        sudo cp tools/n8n-version.py /usr/local/bin/ && sudo chmod +x /usr/local/bin/n8n-version.py
+        sudo python3 /usr/local/bin/n8n-version.py --once        (test: prints the answer, "ok": true)
+        sudo cp tools/n8n-version.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now n8n-version
+    It answers on port 9836: in check_n8n_updates, the URL is http://IP-OF-THAT-MACHINE:9836/
+  - the 4 other checks read JSON files that small scripts write on your NAS, with a scheduled task
+    (cron on TrueNAS, Task Scheduler on the Synology). The scripts are not in the kit, because every
+    NAS is different: your AI assistant can write them with you from the formats below. Each file must
+    be reachable over HTTP by n8n (on TrueNAS, the dashboard web server can serve it from its folder).
+    In every file: "ok": false with "error": "the reason" when the script could not read something,
+    and "checked" = local time of the reading (YYYY-MM-DDTHH:MM:SS); older than 24 hours = WARN.
+      apps-updates.json (TrueNAS apps, node check_truenas_apps, line "TrueNAS Apps"):
+        {"ok": true, "total": 9, "updates": [{"name": "nextcloud", "version": "31.0.1", "latest": "31.0.2"}],
+         "checked": "2026-12-17T21:00:02"}
+      synology-updates.json (DSM and packages, node check_synology_updates, line "Synology Mises à jour";
+      "immich" and "plex" are optional and add their own lines):
+        {"ok": true, "dsm": {"available": false}, "total": 20, "updates": [], "checked": "2026-12-17T21:00:02",
+         "immich": {"ok": true, "installed": "2.3.1", "latest": "2.4.0", "update": true, "major": false},
+         "plex": {"ok": true, "installed": "1.42.1", "latest": "1.42.1", "update": false}}
+      sante-truenas.json (pools, disks and data protection tasks, node check_truenas_sante, lines
+      Sauvegardes and Disques, health cards of the dashboard): every field is in the example file
+      dashboard/sante-truenas.json (fictitious data).
+      synology-sante.json (pools and volumes, disks, Hyper Backup tasks, node check_synology_sante, same
+      lines and cards):
+        {"ok": true, "checked": "2026-12-17T21:00:02",
+         "stockage": [{"nom": "volume_1", "etat": "normal", "normal": true}],
+         "disques": [{"disque": "sata1", "modele": "WD40EFPX", "etat": "normal", "smart": "normal",
+                      "normal": true, "temperature_c": 33}],
+         "taches": [{"nom": "Share Folder", "resultat": "success", "etat": "backupable",
+                     "derniere_execution": "2026-12-17T03:00:05"}],
+         "erreurs": []}
+      Disk and backup thresholds are at the top of "Préparer systèmes" (and in dashboard/js/sante.js).
 
 
 Optional - the threat map (menaces.html), workflow Carte_des_menaces.json:

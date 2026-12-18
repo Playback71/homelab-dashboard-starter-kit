@@ -1,0 +1,16 @@
+# n8n-version.service : v2026.12.17-1 : systemd service for tools/n8n-version.py (version check of n8n,
+#   read by the node check_n8n_updates of the morning report). Copy it to /etc/systemd/system/, then:
+#   sudo systemctl daemon-reload && sudo systemctl enable --now n8n-version
+# Runs as root because the script uses docker ps and docker exec. Log: journalctl -u n8n-version
+[Unit]
+Description=n8n version check for the morning report (n8n-version.py, port 9836)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 /usr/local/bin/n8n-version.py
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

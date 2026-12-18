@@ -174,6 +174,7 @@ n8n/                           the 9 n8n workflows, cleaned
    Alertes_connexions.json         one phone notification per attack on the firewall sign-in
    Erreurs_des_workflows.json      phone notification when a workflow fails
    Carte_des_menaces.json          threat map data (Loki + MaxMind GeoLite)
+tools/n8n-version.py           small service for the n8n version check of the morning report (+ .service file)
 android/                       optional Android app (WebView) — see android/README.md
 UPDATE.txt                     how to update an installed kit without losing your work
 updater/                       kit-updater: update an installed kit, keep your changes — see updater/README.md

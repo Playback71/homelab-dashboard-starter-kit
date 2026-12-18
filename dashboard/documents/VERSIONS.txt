@@ -1,5 +1,18 @@
 VERSIONS.txt : log of every change to the dashboard (example)
 
+2026-12-17  v2026.12.17-4
+-------------------------
+The 5 checks of the morning report that read something outside the kit are explained.
+tools/n8n-version.py v2026.12.17-1 (new): English version of the small service read by check_n8n_updates (installed
+       n8n compared with the latest stable n8n on GitHub, port 9836), with tools/n8n-version.service for systemd.
+INSTALL_EN.txt v2026.12.17-4, step 7: how to install it, the formats of the 4 JSON files written by scripts on the NAS
+       (apps-updates.json, synology-updates.json, sante-truenas.json, synology-sante.json), and how to remove a check
+       you do not want (its line would otherwise stay in WARN "Source de données absente").
+README.md: tools/ in the list of files.
+Update with kit_updater.py: nothing changes in n8n or on the dashboard; the tools/ folder is new: copy it if you want
+       the n8n version check.
+
+
 2026-12-17  v2026.12.17-3
 -------------------------
 INSTALL_EN.txt v2026.12.17-3, step 7 (n8n): fixed n8n version and a longer limit for Code nodes.
