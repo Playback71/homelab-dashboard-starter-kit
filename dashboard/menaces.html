@@ -1,259 +1,234 @@
 <!DOCTYPE html>
-<!-- menaces.html : v2026.12.12-1 : needs the n8n nodes "Etiqueter menaces" v2026.12.12-1, "Collecter menaces" v2026.12.12-1 and "Lire carte" v2026.12.12-1 ; new collapsible block "Admin ports (24 h)" (every IP blocked on SSH, Telnet, RDP... even once, not only the 40 most active: ports hit, type, real attempts, last try with "ago", 20 rows then a "See all" button, tap a row = IP card) ; "Sensitive port" (orange) and "Same provider · N IPs" (teal) labels in the table, the IP card, the live feed and display mode ; "Sensitive port" and "Same provider" filters above the table ; "Real 24 h" column (one different source port = one attempt, resends count once) ; "Details", "Most active IPs" and "Admin ports" collapsible (click the title, choice kept in the browser, open by default) ; display mode: each attempt shown only once (the replayed live feed no longer repeats the same attempts) with "N min ago" under the latest attempt and the IP provider under the IP address ; top banner says its number is without late replies and research scanners ; info window: real attempts, Sensitive port, Same provider ; v2026.12.07-1 : the house is labelled "Home" on the globe and drawn in yellow (easier to tell apart) ; small layout updates ; v2026.12.06-1 : 3D globe (orthographic, slow rotation, drag to turn; translucent water shows the far side), bright blue-white links, countries hit in cyan, row of numbers on the map ; labels from the n8n node "Etiqueter menaces": late replies (hidden by default), research scanners (purple), and a type per IP from the ports it hits (scan, targeted (one port), mixed, noise (low volume)) with an info window that explains the rules ; "Attack" only for priority 1 Snort alerts ; note card on the left of the globe ; "Hide the map" button ; "Hidden on the map" line (counts only, never addresses) ; map kept dark in the Aurora and Light styles (Shadow DOM) ; v2026.12.04-1 : wording ; v2026.12.03-6 : first version (English) -->
+<!-- menaces.html : v2026.12.20-1 (starter kit) : new "Live threats" page: 5 number cards with a smooth curve and a trend (Loki), 3D see-through globe in the middle (canvas, city lights, red and orange arcs, replayed shots), Threat details, Attack types, Top countries with a 2D map, Network activity (Trafic WAN workflow), status bar (pfSense, Snort, pfBlockerNG) and critical alert banner ; click a card = history 1, 3, 7 or 30 days (Loki, Trafic WAN, and hourly records of the n8n workflow "Carte des menaces" for Countries, Types and Top countries) ; kept from the previous page: threat level (button in the header), display mode, late replies switch, detailed lists (feed, most active IPs with filters, admin ports, IP card), info windows ; needs "Etiqueter menaces" v2026.12.20-1 and "Lire carte" v2026.12.20-1 for the n8n history ; v2026.12.12-1 : last version of the previous page -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Threat map HomeLab</title>
+<title>Live threats HomeLab</title>
 <link rel="stylesheet" href="./css/style.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&amp;display=swap">
 <style>
 .online.degraded{color:#ffc107;border-color:#ffc107;background:rgba(255,193,7,.12);}
 .online.down{color:#ff4d4d;border-color:#ff4d4d;background:rgba(255,77,77,.12);}
+#bloc-hote{display:block;margin-top:6px;}
+.updated{text-align:center;font-size:1rem;margin:18px 0;}
+</style>
+<style id="style-bloc" media="not all">
+:host{display:block;font-family:'Barlow Semi Condensed',system-ui,sans-serif;color:#eaf2ff;}
+*{box-sizing:border-box;}
+[hidden]{display:none !important;}
+button{font:inherit;color:inherit;}
+.bloc{position:relative;display:flex;flex-direction:column;gap:16px;padding:16px;border-radius:22px;border:1px solid rgba(70,150,255,.35);
+  background:radial-gradient(1100px 650px at 50% 58%,rgba(30,95,220,.30),rgba(30,95,220,0) 62%),radial-gradient(700px 500px at 0% 0%,rgba(50,90,230,.22),rgba(50,90,230,0) 60%),radial-gradient(800px 500px at 100% 100%,rgba(20,160,255,.14),rgba(20,160,255,0) 60%),#030a1c;
+  box-shadow:0 0 30px rgba(30,110,255,.18);}
+.pan{border-radius:16px;border:1px solid rgba(70,150,255,.42);background:linear-gradient(160deg,rgba(12,28,68,.86),rgba(5,13,34,.9));box-shadow:0 0 18px rgba(30,120,255,.2),inset 0 0 26px rgba(40,120,255,.07);}
+button.pan{display:flex;flex-direction:column;text-align:left;cursor:pointer;width:100%;color:#fff;}
+.carte{transition:border-color .2s,box-shadow .2s;}
+.carte:hover{border-color:#86ccff !important;box-shadow:0 0 26px rgba(60,160,255,.5),inset 0 0 26px rgba(60,140,255,.12) !important;}
+:focus-visible{outline:2px solid #a8dcff;outline-offset:2px;}
 
-/* ---- Map ---- */
-.mtete{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px;}
-.mtete h2{margin-bottom:0;}
-.monglets{display:flex;gap:8px;flex-wrap:wrap;}
-.monglets button,.mplein{font:inherit;font-size:1rem;color:#e8f6ff;background:rgba(0,0,0,.35);border:1px solid rgba(0,238,255,.35);border-radius:10px;padding:7px 16px;cursor:pointer;}
-.monglets button.actif{background:rgba(0,238,255,.2);color:#00eaff;border-color:#00eaff;font-weight:700;}
-.monglets button .pt{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff4d4d;margin-right:7px;vertical-align:1px;box-shadow:0 0 8px #ff4d4d;animation:clign 1.2s infinite;}
-@keyframes clign{50%{opacity:.25}}
-.mplein{border-color:rgba(255,255,255,.3);}
+.btete{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 18px;padding:12px 16px;}
+.niv{display:flex;align-items:center;gap:12px;min-height:50px;padding:6px 18px;border-radius:14px;cursor:pointer;background:rgba(0,0,0,.3);border:2px solid var(--nc);--nc:#9fdcff;}
+.niv i{font-size:1.5rem;color:var(--nc);}
+.niv .nt{font-size:15px;letter-spacing:1.5px;color:#d6e4ff;}
+.niv .nv{font-size:26px;font-weight:700;color:var(--nc);text-shadow:0 0 14px var(--nc);}
+.niv.faible{--nc:#2ee6a0;}.niv.moyen{--nc:#ffc107;}.niv.eleve{--nc:#ff4d5e;box-shadow:0 0 22px rgba(255,77,94,.45);animation:pouls 1.8s ease-in-out infinite;}
+@keyframes pouls{50%{box-shadow:0 0 6px rgba(255,77,94,.2);}}
+.bcmd{display:flex;flex-wrap:wrap;align-items:center;gap:10px;}
+.pil{min-height:44px;padding:8px 18px;border-radius:12px;font-size:18px;font-weight:500;color:#fff;cursor:pointer;background:rgba(12,28,66,.7);border:1px solid rgba(80,140,255,.35);white-space:nowrap;}
+.pil.actif{background:linear-gradient(180deg,rgba(50,140,255,.6),rgba(30,90,220,.35));border-color:#5cb8ff;box-shadow:0 0 16px rgba(60,160,255,.55);}
+.pil i{margin-right:6px;}
+.bascule{display:flex;align-items:center;gap:12px;padding:6px 10px 6px 16px;}
+.rail{position:relative;display:block;width:52px;height:28px;border-radius:999px;background:rgba(70,100,150,.7);flex:none;transition:background .2s;}
+.rail .bt{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 0 8px rgba(160,220,255,.9);transition:transform .2s;}
+.bascule[aria-pressed="true"] .rail{background:#1f8bff;box-shadow:0 0 12px rgba(40,150,255,.8);}
+.bascule[aria-pressed="true"] .rail .bt{transform:translateX(24px);}
+.sep{width:1px;height:34px;background:rgba(120,170,255,.35);margin:0 4px;}
+.binfo{background:none;border:none;color:#9fdcff;cursor:pointer;font-size:1.25rem;padding:4px 6px;min-width:40px;min-height:40px;}
+.binfo:hover{color:#fff;}
+.alerte{padding:12px 16px;border-radius:12px;border:1px solid #ffc107;background:rgba(80,60,0,.4);color:#ffe08a;font-size:17px;}
+.alerte.mal{border-color:#ff4d5e;background:rgba(90,10,20,.5);color:#ffc2c8;}
 
-/* ---- Lists ---- */
-.tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-top:22px;}
-.tbox{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:16px;min-width:0;}
-.tbox h3{font-family:'Orbitron',sans-serif;font-size:1rem;color:#fff;margin-bottom:12px;}
-.tbox h3 i{color:#ff6b6b;margin-right:8px;}
-.trow{display:grid;grid-template-columns:minmax(0,1fr) 70px 56px;gap:10px;align-items:center;padding:5px 0;font-size:1rem;color:#fff;}
-.trow .bar{margin-top:0;height:10px;}
-.trow .bar span{background:linear-gradient(90deg,#ff4d4d,#ff8c42);}
-.tlabel{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.tcount{text-align:right;font-weight:bold;}
-.tempty{font-size:1rem;color:#fff;padding:6px 0;}
-.fil{max-height:330px;overflow-y:auto;}
-.fev{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;padding:6px 0;border-top:1px solid rgba(255,255,255,.1);font-size:.98rem;color:#fff;}
-.fev:first-child{border-top:none;}
-.fev .h{color:#9fdcf0;font-variant-numeric:tabular-nums;}
-.fev .q{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.fev.nouveau{animation:entre 1.2s ease-out;}
-@keyframes entre{from{background:rgba(255,77,77,.35)}to{background:transparent}}
-.tag{display:inline-block;font-size:.85rem;font-weight:700;padding:1px 7px;border-radius:6px;margin-right:6px;}
-.tag.b{background:rgba(255,77,77,.2);color:#ff6b6b;border:1px solid #ff4d4d;}
-.tag.s{background:rgba(255,140,66,.2);color:#ffad75;border:1px solid #ff8c42;}
-.tag.a{background:rgba(255,77,77,.22);color:#ffb0b0;border:1px solid #ff4d4d;}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;}
+.kpi{position:relative;gap:4px;padding:14px 16px 0;min-height:132px;overflow:hidden;border-color:var(--kb);box-shadow:0 0 18px var(--kg),inset 0 0 22px var(--kgi);}
+.kpi .l1{display:flex;align-items:center;gap:10px;width:100%;}
+.kpi .ic{font-size:30px;color:var(--kc);filter:drop-shadow(0 0 6px var(--kc));width:40px;text-align:center;flex:none;}
+.kpi .vals{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;flex:1;min-width:0;}
+.kpi .v{font-size:33px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.kpi .tr{margin-left:auto;font-size:16px;font-weight:600;white-space:nowrap;}
+.kpi .t{display:block;font-size:16px;color:#d6e4ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;}
+.kpi .sp{display:block;height:50px;margin:2px -16px 0;width:calc(100% + 32px);}
+.kpi svg{display:block;width:100%;height:50px;}
+
+.milieu{display:flex;flex-wrap:wrap;gap:16px;align-items:stretch;}
+.col{flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:16px;position:relative;z-index:1;}
+.col > :last-child{flex:1 1 auto;}
+.types .corps{flex:1;}
+.centre{flex:2.2 1 420px;min-width:0;min-height:600px;position:relative;}
+.globe-hote{position:absolute;top:-14px;bottom:-8px;left:-34px;right:-34px;}
+.globe-hote canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;}
+.vue2d .globe-hote canvas{cursor:pointer;}
+.gvide{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px;color:#e8f6ff;z-index:2;text-align:center;padding:20px;}
+.gaide{position:absolute;left:50%;bottom:2px;transform:translateX(-50%);z-index:2;color:#cfe0ff;font-size:15px;white-space:nowrap;}
+.ptete{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;}
+.ptete .ti{margin:0;font-size:21px;font-weight:600;color:#fff;}
+.sous{font-size:15px;color:#bcd3fb;white-space:nowrap;}
+.detail{display:flex;flex-direction:column;gap:4px;padding:14px 16px 10px;}
+.ev{display:grid;grid-template-columns:10px 26px minmax(0,1fr) auto auto;align-items:center;gap:9px;padding:8px 2px;border:0;border-bottom:1px solid rgba(90,150,255,.13);background:none;text-align:left;font-size:16px;cursor:pointer;width:100%;color:#fff;}
+.ev:hover{background:rgba(60,130,255,.12);}
+.pt{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);flex:none;}
+.dr{font-size:20px;line-height:1;}
+.ev .py{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ev .ty{color:#dbe7ff;white-space:nowrap;}
+.ev .h{color:#c4d6f5;font-variant-numeric:tabular-nums;}
+.liens{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 10px;margin-top:4px;}
+.lien{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 10px;border:0;border-radius:10px;background:transparent;font-size:17px;font-weight:500;color:#5cc2ff;cursor:pointer;}
+.lien:hover{background:rgba(60,130,255,.14);}
+.vide{font-size:16px;color:#e8f6ff;padding:8px 2px;}
+.types{gap:10px;padding:14px 16px 16px;}
+.types .corps{display:flex;align-items:center;gap:16px;width:100%;}
+.lg{display:flex;flex-direction:column;gap:9px;flex:1;min-width:0;}
+.lg .li{display:flex;align-items:center;gap:10px;font-size:17px;}
+.lg .li .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.lg .li .pc{color:#e6efff;font-variant-numeric:tabular-nums;}
+.paysp{gap:10px;padding:14px 16px;}
+.paysp svg{display:block;width:100%;height:auto;}
+.top{display:flex;flex-direction:column;gap:7px;width:100%;}
+.top .r{display:grid;grid-template-columns:14px 26px minmax(60px,96px) minmax(24px,1fr) auto 58px;align-items:center;gap:8px;font-size:16px;}
+.top .rg{color:#cfe0ff;text-align:right;}
+.bar{display:block;height:8px;border-radius:6px;background:rgba(120,160,255,.15);overflow:hidden;}
+.bar span{display:block;height:100%;border-radius:6px;}
+.reseau{gap:6px;padding:14px 16px 10px;}
+.reseau svg{display:block;width:100%;height:auto;}
+.lgr{display:flex;align-items:center;gap:14px;font-size:16px;color:#e6efff;}
+.lgr span{display:flex;align-items:center;gap:6px;}
+
+.bas{display:flex;flex-wrap:wrap;gap:16px;}
+.svcs{flex:1.15 1 480px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;padding:14px 22px;}
+.svc{display:flex;align-items:center;gap:12px;flex:1 1 150px;}
+.svc .rond{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;font-size:20px;color:var(--sc);border:1px solid var(--sc);background:radial-gradient(circle,var(--sb),rgba(0,0,0,0));box-shadow:0 0 14px var(--sb);}
+.svc .n{display:block;font-size:19px;font-weight:600;color:#fff;}
+.svc .e{display:block;font-size:17px;color:var(--sc);}
+.svc.ok{--sc:#3ef0a8;--sb:rgba(46,230,160,.25);}.svc.mal{--sc:#ff6b7a;--sb:rgba(255,77,94,.3);}.svc.inc{--sc:#ffc107;--sb:rgba(255,193,7,.25);}
+.ban{flex:1 1 420px;position:relative;overflow:hidden;display:flex;align-items:center;gap:16px;padding:14px 22px;border-color:var(--bc);background:linear-gradient(160deg,var(--bg1),rgba(4,16,30,.9));box-shadow:0 0 18px var(--bg2);}
+.ban > i{font-size:40px;color:var(--bc);filter:drop-shadow(0 0 8px var(--bc));position:relative;}
+.ban .t1{font-size:20px;font-weight:600;color:var(--bc);}
+.ban .t2{font-size:17px;color:#e2ecff;}
+.ban .tx{position:relative;min-width:0;}
+.ban svg{position:absolute;right:-34px;top:50%;transform:translateY(-50%);width:150px;height:54px;opacity:.6;-webkit-mask-image:linear-gradient(90deg,transparent,#000 75%);mask-image:linear-gradient(90deg,transparent,#000 75%);}
+.ban.ok{--bc:#3ef0a8;--bg1:rgba(8,40,52,.86);--bg2:rgba(46,230,160,.18);}
+.ban.mal{--bc:#ff6b7a;--bg1:rgba(60,10,20,.86);--bg2:rgba(255,77,94,.28);}
+.maj{margin:0;text-align:center;font-size:16px;color:#d6e4ff;line-height:1.5;}
+
+.fen-fond{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto;background:rgba(2,6,18,.78);}
+.fen{position:relative;width:100%;max-width:980px;padding:20px 22px 18px;border-radius:18px;color:#fff;background:linear-gradient(160deg,rgba(14,32,76,.98),rgba(5,12,32,.98));border:1px solid var(--fc,#5aa9ff);box-shadow:0 0 44px var(--fg,rgba(90,169,255,.35));font-size:17px;line-height:1.45;}
+.fen.large{max-width:1260px;}
+.fen-tete{display:flex;align-items:flex-start;gap:14px;}
+.fen-tete .pt{margin-top:11px;width:14px;height:14px;--c:var(--fc,#5aa9ff);}
+.fen h3{margin:0;font-size:27px;font-weight:600;line-height:1.2;}
+.fsous{font-size:17px;color:#cfe0ff;margin-top:2px;}
+.fermer{width:44px;height:44px;flex:none;border-radius:12px;border:1px solid rgba(120,170,255,.4);background:rgba(20,40,90,.6);color:#fff;font-size:20px;cursor:pointer;margin-left:auto;}
+.pers{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 14px;}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px;}
+.stat{padding:10px 14px;border-radius:12px;border:1px solid rgba(90,150,255,.3);background:rgba(8,20,52,.7);min-width:0;}
+.stat .l{font-size:16px;color:#cfe0ff;}
+.stat .v{font-size:29px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.stat .i{font-size:16px;color:#d9e6fd;}
+.fcorps svg{display:block;width:100%;height:auto;}
+.fbas{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin-top:12px;}
+.leg{display:flex;align-items:center;gap:8px;font-size:17px;color:#e6efff;}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);box-shadow:0 0 8px var(--c);}
+.note{font-size:16px;color:#e8f6ff;margin:10px 0 0;}
+.chargement{padding:30px 0;text-align:center;font-size:18px;color:#cfe0ff;}
+.tab{overflow-x:auto;}
+.tl{display:grid;gap:12px;align-items:center;padding:8px 4px;border:0;border-bottom:1px solid rgba(90,150,255,.13);font-size:17px;color:#fff;background:none;text-align:left;width:100%;}
+button.tl{cursor:pointer;}
+button.tl:hover,.tl.choisi{background:rgba(60,130,255,.14);}
+.tl.th{font-weight:600;color:#cfe0ff;font-size:16px;border-bottom-color:rgba(90,150,255,.35);}
+.el{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.n{text-align:right;font-variant-numeric:tabular-nums;}
+.sousl{display:block;font-size:15px;color:#cfe3f5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ip{font-weight:700;}
+.wlink{color:#fff;text-decoration:underline;font-weight:600;white-space:nowrap;}
+.wlink:hover{color:#ffc107;}
+.filtres{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px;align-items:center;}
+.filtres button{font-size:16px;color:#e8f6ff;background:rgba(0,0,0,.35);border:1px solid rgba(0,238,255,.3);border-radius:9px;padding:6px 12px;cursor:pointer;min-height:40px;}
+.filtres button.actif{background:rgba(0,238,255,.2);color:#00eaff;border-color:#00eaff;font-weight:700;}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;}
+.chips span{font-size:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:3px 10px;}
+.plus{font-size:16px;color:#e8f6ff;background:rgba(0,0,0,.35);border:1px solid rgba(255,176,84,.5);border-radius:9px;padding:8px 14px;cursor:pointer;margin-top:10px;}
+.tag{display:inline-block;font-size:15px;font-weight:700;padding:1px 7px;border-radius:6px;margin-right:6px;}
+.tag.b{background:rgba(255,77,77,.2);color:#ff9a9a;border:1px solid #ff4d4d;}
+.tag.s{background:rgba(255,140,66,.2);color:#ffbd8f;border:1px solid #ff8c42;}
+.tag.a{background:rgba(255,77,77,.22);color:#ffc0c0;border:1px solid #ff4d4d;}
 .tag.p{background:rgba(255,255,255,.08);color:#e8f6ff;border:1px solid rgba(255,255,255,.35);}
-.binfo{background:none;border:none;color:#9fdcff;cursor:pointer;font-size:1.05rem;padding:0 5px;vertical-align:middle;}
-.binfo:hover{color:#ffffff;}
 .tag.sc{background:rgba(199,146,255,.2);color:#e6d2ff;border:1px solid #c792ff;}
-.tag.r{background:rgba(125,142,168,.18);color:#cfd8e4;border:1px solid #7d8ea8;}
-.mrep{font:inherit;font-size:1rem;color:#e8f6ff;background:rgba(0,0,0,.35);border:1px solid rgba(167,182,204,.5);border-radius:10px;padding:7px 16px;cursor:pointer;}
-.mrep.actif{background:rgba(167,182,204,.25);border-color:#cfd8e4;font-weight:700;}
-
-/* ---- Table of attackers ---- */
-.atable{display:grid;max-height:420px;overflow-y:auto;}
-.arow{display:grid;grid-template-columns:150px minmax(0,1.1fr) minmax(0,1.2fr) 255px 90px 90px 70px 110px;gap:12px;padding:7px 0;border-top:1px solid rgba(255,255,255,.12);font-size:1rem;color:#fff;align-items:center;cursor:pointer;}
-.arow:hover,.arow.choisi{background:rgba(255,77,77,.12);}
-.arow.ahead{font-weight:bold;color:#ff8c42;border-top:none;position:sticky;top:0;background:#12181d;cursor:default;}
-.arow.ahead:hover{background:#12181d;}
-.arow .ip{font-weight:bold;}
-.ffiltre{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:center;}
-.ffiltre button{font:inherit;font-size:.95rem;color:#e8f6ff;background:rgba(0,0,0,.35);border:1px solid rgba(0,238,255,.3);border-radius:9px;padding:5px 12px;cursor:pointer;}
-.ffiltre button.actif{background:rgba(0,238,255,.2);color:#00eaff;border-color:#00eaff;font-weight:700;}
-.ffiltre .binfo{background:none;border:none;padding:0 4px;margin-left:-4px;font-size:1.15rem;color:#9fdcff;}
-.fi-fond{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px;}
-.fi-fond[hidden]{display:none;}
-.fi-boite{background:#0d1f3d;border:1px solid #5aa9ff;border-radius:14px;max-width:720px;width:100%;max-height:88vh;overflow-y:auto;padding:22px 24px;color:#e8f6ff;font-size:1.05rem;line-height:1.5;box-shadow:0 0 30px rgba(90,169,255,.35);}
-.fi-boite h3{font-size:1.25rem;color:#ffffff;margin:0 0 10px;}
-.fi-boite h4{font-size:1.08rem;margin:0 0 4px;color:#ffffff;}
-.fi-boite p{margin:0 0 10px;}
+.tag.r{background:rgba(125,142,168,.18);color:#dde4ee;border:1px solid #8193ad;}
+.tag.sens{background:rgba(255,176,84,.18);color:#ffd9a8;border:1px solid #ffb054;}
+.tag.grp{background:rgba(64,214,214,.15);color:#b6f4f4;border:1px solid #40d6d6;}
+.fiche > div{margin:4px 0;}
+.fiche .gros{font-size:24px;font-weight:700;color:#ff8a9b;}
+.fiche .expl{color:#dbe4ef;}
+.fiche a{color:#fff;font-weight:600;}
 .fi-bloc{border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:10px 14px;margin:10px 0;}
 .fi-bloc.vise{border-color:#7fe3b3;background:rgba(127,227,179,.1);}
-.fi-bas{display:flex;justify-content:flex-end;margin-top:12px;}
-.fi-bas button{font:inherit;color:#e8f6ff;background:rgba(0,238,255,.15);border:1px solid #00eaff;border-radius:10px;padding:7px 18px;cursor:pointer;}
-.arow .el{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.arow .n{text-align:right;font-variant-numeric:tabular-nums;}
-.wlink{color:#fff;text-decoration:underline;font-weight:bold;white-space:nowrap;}
-.wlink:hover{color:#ffc107;}
-.updated{text-align:center;font-size:1rem;margin:20px 0;}
-.mnote{display:none;font-size:1rem;color:#e8f6ff;margin-top:14px;gap:10px;align-items:flex-start;}
-.mnote i{color:#00ff88;margin-top:4px;}
-@media (min-width:901px) and (max-width:1350px){.mnote{display:flex;}}
-#panneau-carte.carte-fermee .mnote{display:flex;}
-#panneau-carte.carte-fermee #mzone-hote{display:none;}
-#panneau-carte.carte-fermee #plein{display:none;}
-.mmasque{font-size:1rem;color:#e8f6ff;margin-top:8px;display:flex;gap:10px;align-items:flex-start;}
-.mmasque i{color:#9fdcff;margin-top:4px;}
-.mmasque[hidden]{display:none;}
+.fi-bloc h4{font-size:18px;margin:0 0 4px;color:#fff;}
+.fi-bloc p,.fen p{margin:0 0 10px;}
+.boutons{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;}
 
-/* Full screen */
-#panneau-carte:fullscreen{background:#020617;padding:16px;overflow:auto;}
-#panneau-carte:fullscreen{--svg-max:calc(100vh - 90px);}   /* read by the map (inside its shadow) */
-
-@media (max-width:900px){
-  .arow{grid-template-columns:1fr 1fr;}
-  .arow.ahead{display:none;}
-  .arow .sn{display:none;}
-  .prow{grid-template-columns:1fr 1fr;}
-  .prow.ahead{display:none;}
-  .monglets button,.mplein,.mrep{padding:6px 11px;font-size:.95rem;}
-}
-/* display mode */
 #veille{position:fixed;inset:0;z-index:9999;background:#000;display:none;color:#e8f6ff;cursor:none;}
-body.en-veille{overflow:hidden;}
-body.en-veille #veille{display:block;}
+#veille.actif{display:block;}
 #veille .vint{position:absolute;inset:0;transition:opacity 4s ease,transform 2s ease;}
 #veille .vh{position:absolute;top:0;left:0;right:0;z-index:2;display:flex;justify-content:space-between;align-items:flex-start;padding:30px 44px 0;pointer-events:none;}
-#veille .vniv{border:2px solid #00ff88;border-radius:14px;padding:12px 26px;background:rgba(0,0,0,.4);}
-#veille .vniv .t{font-family:'Orbitron',sans-serif;font-size:1rem;letter-spacing:2px;}
-#veille .vniv .v{font-family:'Orbitron',sans-serif;font-size:2.6rem;font-weight:700;color:#00ff88;text-shadow:0 0 18px #00ff88;}
-#veille .vniv.moyen{border-color:#ffc107;}#veille .vniv.moyen .v{color:#ffc107;text-shadow:0 0 18px #ffc107;}
-#veille .vniv.eleve{border-color:#ff4d4d;box-shadow:0 0 30px rgba(255,77,77,.5);}#veille .vniv.eleve .v{color:#ff4d4d;text-shadow:0 0 20px #ff4d4d;}
+#veille .vniv{border:2px solid #2ee6a0;border-radius:14px;padding:12px 26px;background:rgba(0,0,0,.4);--vc:#2ee6a0;}
+#veille .vniv .t{font-size:17px;letter-spacing:2px;}
+#veille .vniv .v{font-size:44px;font-weight:700;color:var(--vc);text-shadow:0 0 18px var(--vc);line-height:1.1;}
+#veille .vniv.moyen{border-color:#ffc107;--vc:#ffc107;}
+#veille .vniv.eleve{border-color:#ff4d5e;--vc:#ff4d5e;box-shadow:0 0 30px rgba(255,77,94,.5);}
 #veille .vniv.moyen,#veille .vniv.eleve{animation:vpouls 2.4s ease-in-out infinite;}
 @keyframes vpouls{50%{transform:scale(1.04);}}
 #veille .vheure{text-align:right;}
-#veille .vheure .h{font-family:'Orbitron',sans-serif;font-size:3.4rem;font-weight:700;line-height:1;}
-#veille .vheure .d{font-size:1.2rem;margin-top:8px;}
+#veille .vheure .h{font-size:58px;font-weight:700;line-height:1;}
+#veille .vheure .d{font-size:21px;margin-top:8px;}
 #veille .vglobe{position:absolute;inset:0;}
-#veille .vglobe #mzone-hote{position:absolute;inset:0;}
+#veille .vglobe .globe-hote{inset:0;}
 #veille .vbas{position:absolute;bottom:0;left:0;right:0;z-index:2;display:flex;justify-content:space-between;align-items:flex-end;gap:30px;padding:0 44px 34px;pointer-events:none;}
 #veille .vnb{display:flex;gap:46px;}
-#veille .vnb .t{font-size:1.05rem;}
-#veille .vnb .n{font-size:2.6rem;font-weight:300;line-height:1.1;}
-#veille .vfil{font-size:1.35rem;text-align:right;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#veille .vnb .t{font-size:18px;}
+#veille .vnb .n{font-size:44px;font-weight:400;line-height:1.1;font-variant-numeric:tabular-nums;}
+#veille .vfil{font-size:22px;text-align:right;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 #veille .vfil .h{color:#9fdcff;margin-right:10px;}
-#veille .vcartes{position:absolute;right:44px;bottom:40px;z-index:2;display:flex;flex-direction:column;align-items:stretch;gap:14px;width:330px;pointer-events:none;--vc:#00ff88;}
+#veille .vcartes{position:absolute;right:44px;bottom:40px;z-index:2;display:flex;flex-direction:column;align-items:stretch;gap:14px;width:330px;pointer-events:none;--vc:#2ee6a0;}
 #veille .vcartes:empty{display:none;}
-#veille .vcartes.moyen{--vc:#ffc107;}#veille .vcartes.eleve{--vc:#ff4d4d;}
-#veille .vcarte{border:2px solid var(--vc);border-radius:14px;padding:10px 18px;background:rgba(0,0,0,.45);}
-#veille .vcarte .t{font-family:'Orbitron',sans-serif;font-size:.78rem;letter-spacing:1.5px;color:#e8f6ff;white-space:nowrap;}
-#veille .vcarte .v{font-family:'Orbitron',sans-serif;font-size:1.7rem;font-weight:700;color:var(--vc);text-shadow:0 0 16px var(--vc);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-#veille .vcarte .v.dr{font-family:inherit;font-size:3rem;text-shadow:none;line-height:1.1;}
-#veille .vcarte .v.py{font-family:inherit;font-size:1.6rem;}
-#veille .vcarte .sv{font-size:1rem;color:#e8f6ff;margin-top:2px;}
+#veille .vcartes.moyen{--vc:#ffc107;}#veille .vcartes.eleve{--vc:#ff4d5e;}
+#veille .vcarte{border:2px solid var(--vc);border-radius:14px;padding:10px 18px;background:rgba(0,0,0,.45);animation:vapparait .6s ease;}
+#veille .vcarte .t{font-size:14px;letter-spacing:1.5px;color:#e8f6ff;white-space:nowrap;}
+#veille .vcarte .v{font-size:30px;font-weight:700;color:var(--vc);text-shadow:0 0 16px var(--vc);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#veille .vcarte .v.dr{font-size:48px;text-shadow:none;line-height:1.1;}
+#veille .vcarte .sv{font-size:17px;color:#e8f6ff;margin-top:2px;}
 #veille .vcarte .sv .org{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-#veille .vcarte .tags .tag{font-size:1.05rem;padding:3px 10px;margin:4px 6px 0 0;}
-#veille .vcarte{animation:vapparait .6s ease;}
+#veille .vcarte .tags .tag{font-size:17px;padding:3px 10px;margin:4px 6px 0 0;}
 @keyframes vapparait{from{opacity:0;transform:translateX(18px);}to{opacity:1;transform:none;}}
-.tag.bru{background:rgba(127,227,179,.16);color:#b6f2d4;border:1px solid #7fe3b3;}
-/* v2026.12.12-1 : Sensitive port, Same provider, Admin ports, collapsible blocks */
-.tag.sens{background:rgba(255,176,84,.18);color:#ffd29a;border:1px solid #ffb054;}
-.tag.grp{background:rgba(64,214,214,.15);color:#a8f0f0;border:1px solid #40d6d6;}
-.ptete{display:flex;align-items:center;gap:10px;flex-wrap:wrap;cursor:pointer;user-select:none;}
-.ptete h3,.ptete h2{margin:0;}
-.ptete .resume{font-size:1rem;color:#ffd29a;}
-.ptete .chev{margin-left:auto;color:#9fdcff;transition:transform .2s;}
-.fermable.ferme .chev{transform:rotate(-90deg);}
-.fermable.ferme .pcorps{display:none;}
-.pchips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;}
-.pchips span{font-size:.95rem;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:3px 10px;color:#fff;}
-.ptable{display:grid;}
-.prow{display:grid;grid-template-columns:150px minmax(0,1.1fr) minmax(0,1.4fr) minmax(0,1fr) 90px 120px 110px;gap:12px;padding:7px 0;border-top:1px solid rgba(255,255,255,.12);font-size:1rem;color:#fff;align-items:center;cursor:pointer;}
-.prow:hover,.prow.choisi{background:rgba(255,176,84,.12);}
-.prow.ahead{font-weight:bold;color:#ffb054;border-top:none;cursor:default;}
-.prow.ahead:hover{background:none;}
-.prow .ip{font-weight:bold;}
-.prow .el{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.prow .n{text-align:right;font-variant-numeric:tabular-nums;}
-.prow .ports{color:#ffd29a;}
-.prow .sous{display:block;font-size:.85rem;color:#cfe3f5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.pplus{font:inherit;font-size:.95rem;color:#e8f6ff;background:rgba(0,0,0,.35);border:1px solid rgba(255,176,84,.5);border-radius:9px;padding:6px 14px;cursor:pointer;margin-top:10px;}
-.pnote{font-size:.95rem;color:#e8f6ff;margin-top:10px;}
-@media (min-width:901px){#veille .vfil{display:none;}}
-@media (max-width:900px){#veille .vcartes{display:none;}}
 #veille.nuit .vint{opacity:.32;}
-#veille .vsortie{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);font-size:.95rem;color:#cfe3f5;opacity:0;transition:opacity .6s;}
+#veille .vsortie{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);font-size:16px;color:#cfe3f5;opacity:0;transition:opacity .6s;}
 #veille.indice .vsortie{opacity:.8;}
+@media (min-width:901px){#veille .vfil{display:none;}}
 @media (max-width:900px){
-  #veille .vh{padding:18px 16px 0;}#veille .vniv{padding:8px 14px;}#veille .vniv .t{font-size:.75rem;letter-spacing:1px;}#veille .vniv .v{font-size:1.7rem;}
-  #veille .vheure .h{font-size:2.2rem;white-space:nowrap;}#veille .vheure .d{font-size:.95rem;}
-  #veille .vbas{flex-direction:column;align-items:stretch;gap:12px;padding:0 16px 22px;}#veille .vnb{gap:28px;}#veille .vnb .t{font-size:.9rem;}#veille .vnb .n{font-size:2rem;}
-  #veille .vfil{max-width:none;text-align:left;font-size:1.05rem;}
+  .centre{min-height:430px;order:-1;flex-basis:100%;}
+  .globe-hote{left:0;right:0;}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .kpi .v{font-size:28px;}
+  .btete{padding:10px;}
+  .pil{padding:8px 12px;font-size:17px;}
+  .gaide{font-size:14px;}
+  #veille .vcartes{display:none;}
+  #veille .vh{padding:18px 16px 0;}#veille .vniv{padding:8px 14px;}#veille .vniv .t{font-size:13px;letter-spacing:1px;}#veille .vniv .v{font-size:28px;}
+  #veille .vheure .h{font-size:38px;white-space:nowrap;}#veille .vheure .d{font-size:16px;}
+  #veille .vbas{flex-direction:column;align-items:stretch;gap:12px;padding:0 16px 22px;}#veille .vnb{gap:28px;}#veille .vnb .t{font-size:15px;}#veille .vnb .n{font-size:32px;}
+  #veille .vfil{max-width:none;text-align:left;font-size:18px;}
 }
-</style>
-<!-- Styles of the map area: copied into a shadow (Shadow DOM) by the script. This way the Aurora and Light styles
-     (js/light.js recolors the whole page for a white background) do not touch the map, which stays a dark screen. -->
-<style id="style-carte" media="not all">
-:host{display:block;}
-[hidden]{display:none !important;}
-.tag{display:inline-block;font-size:.85rem;font-weight:700;padding:1px 7px;border-radius:6px;margin-right:6px;}
-.tag.s{background:rgba(255,140,66,.2);color:#ffad75;border:1px solid #ff8c42;}
-.tag.a{background:rgba(255,77,77,.22);color:#ffb0b0;border:1px solid #ff4d4d;}
-.tag.p{background:rgba(255,255,255,.08);color:#e8f6ff;border:1px solid rgba(255,255,255,.35);}
-.binfo{background:none;border:none;color:#9fdcff;cursor:pointer;font-size:1.05rem;padding:0 5px;vertical-align:middle;}
-.binfo:hover{color:#ffffff;}
-.tag.sc{background:rgba(199,146,255,.2);color:#e6d2ff;border:1px solid #c792ff;}
-.tag.r{background:rgba(125,142,168,.18);color:#cfd8e4;border:1px solid #7d8ea8;}
-.tag.sens{background:rgba(255,176,84,.18);color:#ffd29a;border:1px solid #ffb054;}
-.tag.grp{background:rgba(64,214,214,.15);color:#a8f0f0;border:1px solid #40d6d6;}
-.minfo .expl{color:#dbe4ef;}
-@keyframes clign{50%{opacity:.25}}
-.mzone{position:relative;border-radius:18px;overflow:hidden;border:1px solid rgba(120,200,255,.45);
-  background:radial-gradient(ellipse at 50% 50%,#173e7a 0%,#0c2856 45%,#06173a 100%);box-shadow:inset 0 0 60px rgba(0,120,255,.25);}
-.mzone svg{display:block;width:100%;height:auto;max-height:var(--svg-max,none);}
-.mzone .grille{position:absolute;inset:0;pointer-events:none;
-  background-image:linear-gradient(rgba(140,210,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(140,210,255,.07) 1px,transparent 1px);background-size:40px 40px;}
-.mzone .balayage{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,transparent 0%,rgba(0,238,255,.07) 50%,transparent 100%);
-  height:30%;animation:balaie 7s linear infinite;}
-@keyframes balaie{from{transform:translateY(-100%)}to{transform:translateY(340%)}}
-/* 3D globe (orthographic projection) */
-#carte{cursor:grab;touch-action:pan-y;}
-#carte:active{cursor:grabbing;}
-.pays{fill:#5aa9ff;fill-opacity:.42;stroke:#bfe4ff;stroke-width:.8;stroke-opacity:.95;}
-.pays.touche{fill:#22e6ff;fill-opacity:.5;stroke:#b8f7ff;stroke-width:1.1;stroke-opacity:1;}
-.dos .pays.touche{fill-opacity:.2;stroke-opacity:.45;}
-.graticule{fill:none;stroke:rgba(170,220,255,.28);stroke-width:.7;}
-.bord{fill:none;stroke:#bfe4ff;stroke-width:2.5;stroke-opacity:.95;filter:url(#lueur);}
-.arc{fill:none;stroke-linecap:round;}
-.arc.fond{stroke-opacity:.6;}
-.dos .pays{fill:#7fc0ff;fill-opacity:.22;stroke:#bfe4ff;stroke-width:.6;stroke-opacity:.5;}
-.dos .graticule{stroke:rgba(170,220,255,.16);}
-.dos .arc{stroke-opacity:.6;}
-.sphere{fill-opacity:.32;}
-.arc.choisi{stroke-opacity:1 !important;stroke-width:3 !important;stroke:#ffffff !important;}
-.point{filter:url(#lueur);}
-.point{cursor:pointer;}
-.maison-halo{fill:none;stroke:#ffd84d;stroke-width:2;animation:onde 2.4s ease-out infinite;transform-box:fill-box;transform-origin:center;}
-@keyframes onde{from{transform:scale(.4);opacity:1}to{transform:scale(2.8);opacity:0}}
-.impact{fill:none;stroke:#bfe6ff;stroke-width:2;animation:impact 1s ease-out forwards;transform-box:fill-box;transform-origin:center;}
-@keyframes impact{from{transform:scale(.3);opacity:1}to{transform:scale(3.2);opacity:0}}
-.mencart{position:absolute;background:rgba(2,10,28,.78);border:1px solid rgba(0,238,255,.35);border-radius:12px;padding:12px 14px;backdrop-filter:blur(6px);}
-.mniveau{top:14px;right:14px;min-width:190px;text-align:center;}
-.mniveau .t{font-family:'Orbitron',sans-serif;font-size:.85rem;color:#e8f6ff;letter-spacing:1px;}
-.mniveau .v{font-family:'Orbitron',sans-serif;font-size:2rem;font-weight:700;margin-top:4px;}
-.mniveau i{font-size:1.6rem;margin-right:8px;}
-.mniveau.faible{border-color:#00ff88;}.mniveau.faible .v{color:#00ff88;text-shadow:0 0 14px #00ff88;}
-.mniveau.moyen{border-color:#ffc107;}.mniveau.moyen .v{color:#ffc107;text-shadow:0 0 14px #ffc107;}
-.mniveau.eleve{border-color:#ff4d4d;box-shadow:0 0 25px rgba(255,77,77,.45);}.mniveau.eleve .v{color:#ff4d4d;text-shadow:0 0 16px #ff4d4d;animation:clign 1.6s infinite;}
-.mchiffres{position:absolute;top:0;left:0;right:0;z-index:2;pointer-events:none;display:flex;flex-wrap:wrap;gap:14px 40px;padding:22px 26px 0;padding-right:240px;}
-.mchiffres .ch .l{font-size:1.05rem;color:#cfe8ff;letter-spacing:.5px;text-shadow:0 0 4px #06173a;}
-.mchiffres .ch .v{font-family:'Roboto',sans-serif;font-weight:300;font-size:clamp(1.9rem,2.3vw,2.6rem);line-height:1.15;color:#ffffff;font-variant-numeric:tabular-nums;text-shadow:0 0 12px rgba(120,200,255,.35),0 0 4px #06173a;}
-.mchiffres .ch.orange .v{color:#ffb066;text-shadow:0 0 12px rgba(255,160,80,.35);}
-.mlegende{bottom:14px;left:14px;font-size:.95rem;color:#e8f6ff;display:flex;gap:14px;flex-wrap:wrap;align-items:center;}
-.mlegende span{display:inline-flex;align-items:center;gap:6px;}
-.mlegende .c{width:12px;height:12px;border-radius:50%;}
-.mnotecarte{top:112px;left:14px;width:300px;font-size:.92rem;line-height:1.45;color:#e8f6ff;}
-.mnotecarte i{color:#00ff88;margin-right:7px;}
-@media (min-width:901px) and (max-width:1350px){.mnotecarte{display:none;}}
-.minfo{bottom:14px;right:14px;max-width:340px;font-size:1rem;color:#fff;line-height:1.5;}
-.minfo .ip{font-family:'Orbitron',sans-serif;color:#ff6b6b;font-size:1.05rem;}
-.minfo a{color:#fff;font-weight:bold;}
-.mvide{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:1.2rem;color:#e8f6ff;}
-@media (max-width:900px){
-  .mencart{position:static;margin:8px;border-radius:10px;}
-  .mzone{display:flex;flex-direction:column;}
-  .mzone svg{order:-1;}
-  .mniveau,.mlegende,.minfo,.mnotecarte{max-width:none;width:auto;}
-  .mchiffres{position:static;order:-2;display:grid;grid-template-columns:repeat(2,1fr);padding:14px 16px 0;gap:10px 18px;}
-  .mchiffres .ch .v{font-size:1.9rem;}
-  .mchiffres .ch .l{font-size:.85rem;letter-spacing:0;}
-  .mniveau .v{font-size:1.5rem;}
-}
-/* display mode */
-.mzone.veille{height:100%;background:transparent;border:0;box-shadow:none;border-radius:0;}
-.mzone.veille svg{width:100%;height:100%;max-height:none;}
-.mzone.veille .mchiffres,.mzone.veille .mencart,.mzone.veille .grille,.mzone.veille .balayage,.mzone.veille .mvide{display:none !important;}
+@media (prefers-reduced-motion:reduce){.carte,.rail,.rail .bt{transition:none;}.niv.eleve,#veille .vniv.moyen,#veille .vniv.eleve,#veille .vcarte{animation:none;}}
 </style>
 <style id="zoom-mobile">@media (max-width:900px){html{zoom:0.9}}</style>
 <link rel="icon" type="image/png" href="favicon.png">
@@ -261,15 +236,6 @@ body.en-veille #veille{display:block;}
 </head>
 
 <body class="compact-cards">
-<div id="veille" aria-hidden="true"><div class="vint">
-<div class="vh"><div class="vniv" id="vniv"><div class="t">THREAT LEVEL</div><div class="v">--</div></div>
-<div class="vheure"><div class="h" id="vh">--:--</div><div class="d" id="vd"></div></div></div>
-<div class="vglobe" id="vglobe"></div>
-<div class="vbas"><div class="vnb"><div><div class="t">Blocked connections · 1 h</div><div class="n" id="vn1">--</div></div>
-<div><div class="t">Blocked connections · 24 h</div><div class="n" id="vn24">--</div></div></div>
-<div class="vfil" id="vfil"></div></div>
-<div class="vcartes" id="vcartes"></div>
-</div><div class="vsortie">Touch the screen or press Esc to go back</div></div>
 <div class="background"></div>
 <div class="overlay"></div>
 
@@ -294,568 +260,1294 @@ body.en-veille #veille{display:block;}
 
 <main>
 <section class="hero">
-<h1>THREAT MAP</h1>
-<p>Connections blocked by pfSense and Snort alerts coming from the internet</p>
+<h1>LIVE THREATS</h1>
+<p>Global view of the attempts blocked by pfSense and the Snort alerts coming from the internet</p>
 <div class="online" id="status"><i class="fa-solid fa-circle"></i> <span>Reading the data...</span></div>
 </section>
 
-<section class="panel" id="panneau-carte">
-<div class="mtete">
-<h2><i class="fa-solid fa-earth-americas"></i> Attempts on the house</h2>
-<div class="monglets" id="onglets">
-<button type="button" data-p="direct" class="actif"><span class="pt"></span>Live</button>
-<button type="button" data-p="1h">1 hour</button>
-<button type="button" data-p="24h">24 hours</button>
-<button type="button" class="mrep" id="brep" title="Replies to devices of the house that arrived after the connection was over: not attacks">Late replies: hidden</button>
-<button type="button" class="mplein" id="bcarte" aria-pressed="false"><i class="fa-solid fa-eye-slash"></i> Hide the map</button>
-<button type="button" class="mplein" id="plein" hidden><i class="fa-solid fa-expand"></i> Full screen</button>
-<button type="button" class="mplein" id="bveille"><i class="fa-solid fa-tv"></i> Display mode</button><button type="button" class="binfo" data-info="affichage" title="Use this mode as a screensaver" aria-label="Use this mode as a screensaver"><i class="fa-solid fa-circle-info"></i></button>
-</div>
-</div>
-<div class="mzone" id="mzone">
-<div class="grille"></div>
-<div class="balayage"></div>
-<div class="mchiffres" id="mchiffres"></div>
-<svg id="carte" viewBox="0 0 1000 520" role="img" aria-label="World map of the blocked attempts"></svg>
-<div class="mencart mniveau" id="mniveau"><div class="t">THREAT LEVEL</div><div class="v">--</div></div>
-<div class="mencart mlegende">
-<span><span class="c" style="background:#ffd84d;box-shadow:0 0 8px #ffd84d"></span>Home</span>
-<span><span class="c" style="background:#9fdcff;box-shadow:0 0 8px #9fdcff"></span>Blocked by the firewall</span>
-<span><span class="c" style="background:#ffb066;box-shadow:0 0 8px #ffb066"></span>Snort alert</span>
-<span><span class="c" style="background:#c792ff;box-shadow:0 0 8px #c792ff"></span>Research scanner</span>
-<span><span class="c" style="background:#7fe3b3;box-shadow:0 0 8px #7fe3b3"></span>Noise (low volume)<button type="button" class="binfo" data-info="bruit" title="How we decide it is noise" aria-label="How we decide it is noise"><i class="fa-solid fa-circle-info"></i></button></span>
-<span id="leg-rep" hidden><span class="c" style="background:#7d8ea8"></span>Late reply</span>
-</div>
-<div class="mencart mnotecarte"><i class="fa-solid fa-shield-halved"></i>Every one of these connections was already blocked by pfSense: the map shows where the attempts come from, not intrusions. Each blocked connection counts once (a scanner that retries 3 times counts 3); the IP count is distinct addresses. The type of each IP, however, is decided on its real attempts: automatic resends of the same try count only once. Late replies (replies to your own devices) are hidden by default, and neither they nor research scanners count in the threat level. The word "attack" is kept for priority 1 Snort alerts.</div>
-<div class="mencart minfo" id="minfo">Tap a point or a row of the table to see the details of an IP.</div>
-<div class="mvide" id="mvide">Loading the map…</div>
-</div>
-<p class="mnote"><i class="fa-solid fa-shield-halved"></i> Every one of these connections was already blocked by pfSense: the map shows where the attempts come from, not intrusions. Each blocked connection counts once (a scanner that retries 3 times counts 3); the IP count is distinct addresses. The type of each IP, however, is decided on its real attempts: automatic resends of the same try count only once. Late replies (replies to your own devices) are hidden by default, and neither they nor research scanners count in the threat level. The word "attack" is kept for priority 1 Snort alerts.</p>
-<p class="mmasque" id="mmasque" hidden></p>
-</section>
-
-<section class="cards" id="cartes"></section>
-
-<section class="panel fermable" id="bdetail">
-<div class="ptete" id="pdetail-tete" role="button" tabindex="0" aria-expanded="true"><h2><i class="fa-solid fa-list"></i> Details</h2><span class="resume" id="dresume"></span><i class="fa-solid fa-chevron-down chev"></i></div>
-<div class="pcorps">
-<div class="tgrid">
-<div class="tbox"><h3><i class="fa-solid fa-flag"></i><span id="titre-pays">Countries</span></h3><div id="lpays"></div></div>
-<div class="tbox"><h3><i class="fa-solid fa-door-open"></i><span id="titre-ports">Ports hit</span></h3><div id="lports"></div></div>
-<div class="tbox"><h3><i class="fa-solid fa-bolt"></i>Live (replayed)</h3><div class="fil" id="lfil"></div></div>
-</div>
-</div>
-<div class="tbox fermable" id="batt" style="margin-top:18px">
-<div class="ptete" id="patt-tete" role="button" tabindex="0" aria-expanded="true"><h3><i class="fa-solid fa-user-secret"></i><span id="titre-att">Most active IPs</span></h3><span class="resume" id="aresume"></span><i class="fa-solid fa-chevron-down chev"></i></div>
-<div class="pcorps">
-<div class="ffiltre" id="fprofil"></div>
-<div class="atable" id="latt"></div>
-</div>
-</div>
-<div class="tbox fermable" id="bportes" style="margin-top:18px">
-<div class="ptete" id="pportes-tete" role="button" tabindex="0" aria-expanded="true"><h3><i class="fa-solid fa-door-closed" style="color:#ffb054"></i>Admin ports (24 h)</h3><span class="resume" id="presume"></span><button type="button" class="binfo" data-info="sensible" title="What this list shows" aria-label="What this list shows"><i class="fa-solid fa-circle-info"></i></button><i class="fa-solid fa-chevron-down chev"></i></div>
-<div class="pcorps">
-<div class="pchips" id="pchips"></div>
-<div class="ptable" id="lportes"></div>
-<div id="pbas"></div>
-<p class="pnote">Every IP that tried an admin port (SSH, Telnet, RDP...), even once, not only the 40 most active of the map. All blocked by pfSense. Tap a row to see the IP card.</p>
-</div>
-</div>
-</section>
-
+<div id="bloc-hote"></div>
 <p class="updated" id="updated"></p>
-<div class="fi-fond" id="fi-fond" hidden><div class="fi-boite" role="dialog" aria-modal="true" aria-labelledby="fi-titre"><div id="fi-contenu"></div><div class="fi-bas"><button type="button" id="fi-fermer">Close</button></div></div></div>
 </main>
 
 <footer>MY HOMELAB © 2026</footer>
 
+<template id="tpl-bloc">
+<div class="bloc" id="bloc">
+  <div class="pan btete">
+    <button type="button" class="niv" id="niv" aria-label="Threat level: see why"><i class="fa-solid fa-shield-halved" id="niv-i"></i><span class="nt">THREAT LEVEL</span><span class="nv" id="niv-v">--</span></button>
+    <div class="bcmd">
+      <button type="button" class="pil actif" data-p="1h" aria-pressed="true">1 hour</button>
+      <button type="button" class="pil" data-p="24h" aria-pressed="false">24 hours</button>
+      <span class="sep" aria-hidden="true"></span>
+      <button type="button" class="pil bascule" id="b3d" aria-pressed="true"><span>3D view</span><span class="rail"><span class="bt"></span></span></button>
+      <button type="button" class="pil bascule" id="brep" aria-pressed="false" title="Replies to devices of the house that arrived after the connection ended: not attacks"><span>Late replies</span><span class="rail"><span class="bt"></span></span></button>
+      <button type="button" class="pil" id="bveille"><i class="fa-solid fa-tv"></i>Display mode</button>
+      <button type="button" class="binfo" data-info="affichage" aria-label="Use display mode as a screensaver"><i class="fa-solid fa-circle-info"></i></button>
+    </div>
+  </div>
+  <div class="alerte" id="alerte" hidden></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="milieu">
+    <div class="col">
+      <section class="pan detail" aria-labelledby="t-detail">
+        <div class="ptete"><h2 class="ti" id="t-detail">Threat details</h2><span class="sous">Most recent</span></div>
+        <div id="fil"><p class="vide">Loading…</p></div>
+        <div class="liens">
+          <button type="button" class="lien" data-ouvre="journal">Feed <i class="fa-solid fa-arrow-right"></i></button>
+          <button type="button" class="lien" data-ouvre="ips">Most active IPs <i class="fa-solid fa-arrow-right"></i></button>
+          <button type="button" class="lien" data-ouvre="portes">Admin ports <i class="fa-solid fa-arrow-right"></i></button>
+        </div>
+      </section>
+      <button type="button" class="pan carte types" id="pan-types" aria-label="Attack types: open the history"></button>
+    </div>
+    <div class="centre" id="centre">
+      <div class="globe-hote" id="globe-hote"><canvas id="globe" role="img" aria-label="Globe: lines from the countries the attempts come from, to the house"></canvas></div>
+      <div class="gvide" id="gvide">Loading the map…</div>
+      <div class="gaide" id="gaide">Drag to turn the globe · tap a point for the IP card</div>
+    </div>
+    <div class="col">
+      <button type="button" class="pan carte paysp" id="pan-pays" aria-label="Top countries: open the history"></button>
+      <button type="button" class="pan carte reseau" id="pan-reseau" aria-label="Network activity of the last 24 hours: open the history"></button>
+    </div>
+  </div>
+  <div class="bas">
+    <div class="pan svcs" id="svcs"></div>
+    <div class="pan ban ok" id="ban"></div>
+  </div>
+  <p class="maj" id="maj"></p>
+</div>
+</template>
+<template id="tpl-couche">
+<div class="fen-fond" id="fen-fond" hidden><div class="fen" id="fen" role="dialog" aria-modal="true" aria-labelledby="fen-titre"></div></div>
+<div id="veille" aria-hidden="true"><div class="vint">
+  <div class="vh"><div class="vniv" id="vniv"><div class="t">THREAT LEVEL</div><div class="v">--</div></div>
+  <div class="vheure"><div class="h" id="vh">--:--</div><div class="d" id="vd"></div></div></div>
+  <div class="vglobe" id="vglobe"></div>
+  <div class="vbas"><div class="vnb"><div><div class="t">Blocked connections · 1 h</div><div class="n" id="vn1">--</div></div>
+  <div><div class="t">Blocked connections · 24 h</div><div class="n" id="vn24">--</div></div></div>
+  <div class="vfil" id="vfil"></div></div>
+  <div class="vcartes" id="vcartes"></div>
+</div><div class="vsortie">Touch the screen or press Esc to go back</div></div>
+</template>
+
 <script src="./js/lib/d3.v7.min.js?v=v2026.12.04-1"></script>
 <script src="./js/lib/topojson-client.min.js?v=v2026.12.04-1"></script>
 <script>
-// ===== Threat map =====
-// Data: n8n workflow "Carte des menaces" (Nginx relay /carte-menaces/), refreshed every 5 minutes.
-// The threat level is computed by n8n with fixed rules; the page only displays it.
+// Live threats (menaces.html v2026.12.20-1, starter kit)
+// Data: n8n workflow "Carte des menaces" (relay /carte-menaces/, rebuilt every 5 minutes), Loki (relay /loki-api/) for the
+// number cards and their history, n8n workflow "Trafic WAN" (relay /trafic-wan/) and the pfSense API (relay /pfs-api/).
+// The threat level and the types are decided by n8n with fixed rules; the page only displays them, never the AI.
 const URL_DONNEES = '/carte-menaces/';
+const URL_HISTO = '/carte-menaces/?histo=1';
 const URL_MONDE = './data/world-110m.json?v=v2026.12.04-1';
-const REFRESH_MS = 60000;           // reads the data every minute (n8n rebuilds it every 5 minutes)
-const REJOUER_MS = 300000;          // the feed of the last 15 minutes is replayed over 5 minutes
-const COUL = { blocage: '#9fdcff', point: '#d8f1ff', snort: '#ffb066', maison: '#ffd84d', scanner: '#c792ff', pscanner: '#e0c4ff', bruit: '#7fe3b3', pbruit: '#b6f2d4', reponse: '#5f7390', preponse: '#7d8ea8' };
-// Labels given by the n8n node "Etiqueter menaces" (cat: tentative = attempt, scanner, or reponse = late reply)
-let montrerRep = false;
-const visible = a => montrerRep || a.cat !== 'reponse';
-const coulArc = a => a.snort ? COUL.snort : a.cat === 'scanner' ? COUL.scanner : a.cat === 'reponse' ? COUL.reponse : a.profil === 'bruit' ? COUL.bruit : COUL.blocage;
-const coulPoint = a => a.snort ? COUL.snort : a.cat === 'scanner' ? COUL.pscanner : a.cat === 'reponse' ? COUL.preponse : a.profil === 'bruit' ? COUL.pbruit : COUL.point;
-// "Attack" only for a priority 1 Snort alert; other Snort alerts stay "Snort"
-const tagSnort = a => Number(a.prio) === 1 ? '<span class="tag a">Attack</span>' : '<span class="tag s">Snort</span>';
-// Type from the ports hit (field profil of the n8n node "Etiqueter menaces"); fixed rules, never the AI
-const TEXTE_NIVEAU = { FAIBLE: 'LOW', MOYEN: 'MEDIUM', 'ÉLEVÉ': 'HIGH' };
+const URL_LOKI = '/loki-api/loki/api/v1/';
+const URL_TRAFIC = '/trafic-wan/?jours=';
+const URL_PFS = '/pfs-api/';
+const REFRESH_MS = 60000;
+const LOKI_MS = 300000;
+const LENT_MS = 300000;
+const PFS_MS = 60000;
+const REJOUER_MS = 300000;
+const HEURE = 3600000, JOUR = 24 * HEURE;
+
+const LFL = '{job="syslog", app="filterlog"}';
+const LSN = '{job="syslog", app="snort"}';
+// ---- Settings ----
+const WAN_INTERFACE = 'igc3';   // pfSense WAN interface as written in filterlog (same as INTERFACE_WAN in the n8n node "Collecter menaces")
+const HOME = { lat: 45.4215, lon: -75.6972 };   // used only until n8n answers (n8n sends the position set in MAISON)
+const LOCALE = 'en-US';
+
+const LWAN = ' |= ",' + WAN_INTERFACE + ',match,block,in,"';
+const RE_PORTS = ' | regexp `^(?:[^,]*,){8}4,(?:[^,]*,){7}(?P<proto>[^,]*),[^,]*,(?P<src>[^,]*),[^,]*,(?P<sport>[^,]*),(?P<dport>[^,]*),`';
+const SANS_REP = ' | sport!~"443|80|53|123" or dport!~"102[4-9]|10[3-9][0-9]|1[1-9][0-9]{2}|[2-9][0-9]{3}|[1-9][0-9]{4}"';
+const RE_SNORT = ' | regexp `\\[[0-9]+:[0-9]+:[0-9]+\\] (?P<msg>.*?) (?:\\[Classification: [^\\]]*\\] )?\\[Priority: (?P<prio>[0-9])\\] \\{(?P<proto>[A-Za-z0-9]+)\\} (?P<src>[0-9.]+)(?::[0-9]+)? -> (?P<dst>[0-9.]+)` | src!=""';
+const PUBLIQUE = ' | src !~ `(10|127)[.].*|192[.]168[.].*|172[.](1[6-9]|2[0-9]|3[01])[.].*|169[.]254[.].*`';
+const SEL = {
+  tentatives: LFL + LWAN + RE_PORTS + SANS_REP + ' | keep app',
+  connexions: LFL + LWAN,
+  ips: LFL + LWAN + RE_PORTS + SANS_REP + ' | src!="" | keep src',
+  critiques: LSN + RE_SNORT + PUBLIQUE + ' | prio="1" | keep app',
+};
+const exprLoki = (k, fen, decal) => k === 'ips'
+  ? 'count(sum by (src) (count_over_time(' + SEL.ips + ' [' + fen + ']' + (decal ? ' offset ' + decal : '') + ')))'
+  : 'sum(count_over_time(' + SEL[k] + ' [' + fen + ']' + (decal ? ' offset ' + decal : '') + '))';
+
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nb = v => Math.round(Number(v || 0)).toLocaleString(LOCALE);
+const dec1 = x => (x >= 100 ? nb(x) : (Math.round(x * 10) / 10).toLocaleString(LOCALE, { maximumFractionDigits: 1 }));
+const pc1 = x => x.toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
+const deux = n => String(n).padStart(2, '0');
+const heure = t => { const d = new Date(t); return deux(d.getHours()) + ':' + deux(d.getMinutes()) + ':' + deux(d.getSeconds()); };
+const drapeau = c => /^[A-Z]{2}$/.test(c || '') ? String.fromCodePoint(...[...c].map(x => 0x1F1A5 + x.charCodeAt(0))) : '';
+const ilya = t => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? 'less than a minute ago' : m < 60 ? m + ' min ago' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + deux(m % 60) : '') + ' ago'; };
+const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; };
+const PORTS = { 21: 'FTP', 22: 'SSH', 23: 'Telnet', 25: 'SMTP', 53: 'DNS', 80: 'HTTP', 110: 'POP3', 123: 'NTP', 135: 'RPC', 139: 'NetBIOS',
+  143: 'IMAP', 161: 'SNMP', 389: 'LDAP', 443: 'HTTPS', 445: 'SMB', 465: 'SMTPS', 587: 'SMTP', 993: 'IMAPS', 1433: 'MSSQL', 1723: 'PPTP',
+  1900: 'SSDP', 2222: 'SSH', 2323: 'Telnet', 2375: 'Docker', 3306: 'MySQL', 3389: 'RDP', 5060: 'SIP', 5432: 'PostgreSQL', 5900: 'VNC', 6379: 'Redis', 8080: 'HTTP-alt',
+  8443: 'HTTPS-alt', 9200: 'Elasticsearch', 11211: 'Memcached', 27017: 'MongoDB', 51820: 'WireGuard' };
+const nomPort = p => PORTS[p] ? p + ' (' + PORTS[p] + ')' : String(p);
 const PROFILS = { balayage: 'Scan', ciblee: 'Targeted attempt (one port)', mixte: 'Mixed', bruit: 'Noise (low volume)' };
+const PROFILS_COURTS = { balayage: 'Scan', ciblee: 'Targeted (one port)', mixte: 'Mixed', bruit: 'Noise (low volume)' };
 const EXPL_PROFIL = {
   balayage: 'many different ports: a scanner going around',
   ciblee: 'almost everything on the same port: often a bot trying this service (passwords, known flaw) all over the internet',
   mixte: 'a few different ports',
   bruit: 'a few isolated connections in 24 hours'
 };
-const PROFILS_COURTS = { balayage: 'Scan', ciblee: 'Targeted (one port)', mixte: 'Mixed', bruit: 'Noise (low volume)' };
-const texteProfil = a => !a.profil ? '' : PROFILS_COURTS[a.profil] + ((a.profil === 'balayage' || a.profil === 'mixte') && a.nb_ports ? ' · ' + a.nb_ports + ' ports' : a.profil === 'ciblee' && a.port_principal ? ' · ' + nomPort(a.port_principal) : '');
-let filtreProfil = '';
-const tagCat = a => a.cat === 'scanner' ? '<span class="tag sc">Research scanner</span>' : a.cat === 'reponse' ? '<span class="tag r">Late reply</span>' : '';
-// v2026.12.12-1 : Sensitive port (an admin port was hit) and Same provider (at least 3 IPs from the same provider in the period)
-const aSens = a => !!(a && a.cat !== 'reponse' && a.sensible && a.sensible.length);
-const tagSens = a => aSens(a) ? '<span class="tag sens" title="' + esc(a.sensible.join(', ')) + '">Sensitive port</span>' : '';
-const tagGrp = a => a && a.groupe && a.groupe_ips ? '<span class="tag grp" title="' + esc(a.groupe + ': ' + a.groupe_ips + ' IPs') + '">Same provider · ' + a.groupe_ips + ' IPs</span>' : '';
-const ilya = t => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? 'less than a minute ago' : m < 60 ? m + ' min ago' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + deux(m % 60) : '') + ' ago'; };
-const PORTS = { 21: 'FTP', 22: 'SSH', 23: 'Telnet', 25: 'SMTP', 53: 'DNS', 80: 'HTTP', 110: 'POP3', 123: 'NTP', 135: 'RPC', 139: 'NetBIOS',
-  143: 'IMAP', 161: 'SNMP', 389: 'LDAP', 443: 'HTTPS', 445: 'SMB', 465: 'SMTPS', 587: 'SMTP', 993: 'IMAPS', 1433: 'MSSQL', 1723: 'PPTP',
-  1900: 'SSDP', 2375: 'Docker', 3306: 'MySQL', 3389: 'RDP', 5060: 'SIP', 5432: 'PostgreSQL', 5900: 'VNC', 6379: 'Redis', 8080: 'HTTP-alt',
-  8443: 'HTTPS-alt', 9200: 'Elasticsearch', 11211: 'Memcached', 27017: 'MongoDB', 51820: 'WireGuard' };
+const TYPES = [['balayage', 'Scan', '#2fd6ff'], ['bruit', 'Noise', '#7d8fd6'], ['ciblee', 'Targeted', '#ff9f1c'], ['mixte', 'Mixed', '#a66bff']];
+const COUL = { rouge: '#ff3b4e', orange: '#ff9a1f', violet: '#c792ff', gris: '#8193ad' };
+const BARC = ['#ff3b5c', '#ff7a1c', '#ffb020', '#2fd6ff', '#2fd6ff'];
 
-// Map area inside a shadow (Shadow DOM): the Aurora and Light styles do not recolor it
-const OMBRE = (function () {
-  const mz = document.getElementById('mzone');
-  const hote = document.createElement('div');
-  hote.id = 'mzone-hote';
-  mz.replaceWith(hote);
+function ombre(hote, gabarit) {
   const o = hote.attachShadow({ mode: 'open' });
   const fa = document.querySelector('link[href*="font-awesome"]');
   if (fa) o.appendChild(fa.cloneNode());
   const st = document.createElement('style');
-  st.textContent = document.getElementById('style-carte').textContent;
+  st.textContent = document.getElementById('style-bloc').textContent;
   o.appendChild(st);
-  o.appendChild(mz);
+  o.appendChild(document.getElementById(gabarit).content.cloneNode(true));
   return o;
-})();
-const $ = id => document.getElementById(id) || OMBRE.getElementById(id);
-
-// Map hidden or shown ("Hide the map" button): choice kept in the browser if it allows it
-let carteFermee = false;
-try { carteFermee = localStorage.getItem('menaces-carte') === 'fermee'; } catch (e) { /* storage unavailable: map shown */ }
-function appliquerCarte() {
-  document.getElementById('panneau-carte').classList.toggle('carte-fermee', carteFermee);
-  const b = document.getElementById('bcarte');
-  b.setAttribute('aria-pressed', carteFermee ? 'true' : 'false');
-  b.innerHTML = carteFermee ? '<i class="fa-solid fa-earth-americas"></i> Show the map' : '<i class="fa-solid fa-eye-slash"></i> Hide the map';
 }
-document.getElementById('bcarte').addEventListener('click', () => {
-  carteFermee = !carteFermee;
-  try { localStorage.setItem('menaces-carte', carteFermee ? 'fermee' : 'ouverte'); } catch (e) { /* nothing */ }
-  appliquerCarte();
-});
-appliquerCarte();
-const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const nb = v => Number(v || 0).toLocaleString('fr-CA');
-const nomPort = p => PORTS[p] ? p + ' (' + PORTS[p] + ')' : String(p);
-const deux = n => String(n).padStart(2, '0');
-const heure = t => { const d = new Date(t); return deux(d.getHours()) + ':' + deux(d.getMinutes()) + ':' + deux(d.getSeconds()); };
-const drapeau = c => /^[A-Z]{2}$/.test(c || '') ? String.fromCodePoint(...[...c].map(x => 0x1F1A5 + x.charCodeAt(0))) : '';
+const OMBRE = ombre(document.getElementById('bloc-hote'), 'tpl-bloc');
+const COUCHE = (function () { const h = document.createElement('div'); h.id = 'couche-hote'; document.body.appendChild(h); return ombre(h, 'tpl-couche'); })();
+const $ = id => OMBRE.getElementById(id) || COUCHE.getElementById(id) || document.getElementById(id);
 
-// ---- 3D globe: orthographic projection, slow rotation, turn it with a finger or the mouse ----
-// Arcs rise above the globe (higher for long distances); a part hidden behind the globe is drawn paler, seen through the water.
-// Computer: radius 140 in a 1000 x 425 frame.
-// Phone (900 px or less): narrower frame (560 x 580), the globe takes about 80 % of the width.
-const PETIT = matchMedia('(max-width:900px)').matches;
-const W = PETIT ? 560 : 1000, H = PETIT ? 580 : 425, CX = W / 2, CY = PETIT ? 300 : 245, R = PETIT ? 230 : 140;
-const svg = d3.select(OMBRE.getElementById('carte'));
-svg.attr('viewBox', '0 0 ' + W + ' ' + H);
-const projection = d3.geoOrthographic().scale(R).translate([CX, CY]).clipAngle(90).precision(0.5);
-const chemin = d3.geoPath(projection);
-// Far side seen through the translucent water: same globe seen from behind, flipped (mirror)
-const projDos = d3.geoOrthographic().scale(R).translate([CX, CY]).clipAngle(90).precision(0.5).reflectX(true);
-const cheminDos = d3.geoPath(projDos);
-let enVeille = false, facteurVitesse = 1;
-const VITESSE = 3;            // degrees per second of the automatic rotation
-const PAUSE_MS = 8000;        // rotation resumes 8 s after a gesture or a choice
-let gDos, gPaysDos, gGrilleDos, gArcsDos, gPointsDos, gPays, gGrille, gArcs, gTirs, gPoints, gMaison, paysGeo = [];
-let D = null, periode = 'direct', choisi = null, liste = [], maxN = 1;
-let minuteries = [], filAffiche = [], tirs = [], pauseJusqua = 0, versRot = null, dernier = null;
-
-const RAD = Math.PI / 180;
-// Screen position of a point (lon, lat) at an altitude (0 = surface, 0.3 = 30 % of the radius above)
-function vue(lon, lat, alt) {
-  const r = d3.geoRotation(projection.rotate())([lon, lat]);
-  const l = r[0] * RAD, p = r[1] * RAD, k = R * (1 + (alt || 0));
-  const x = CX + k * Math.cos(p) * Math.sin(l), y = CY - k * Math.sin(p), z = Math.cos(p) * Math.cos(l);
-  // visible in front of the globe, or above the edge (outside the disk)
-  return { x, y, vis: z > 0 || Math.hypot(x - CX, y - CY) > R + 1 };
-}
+let D = null;
+let HISTO = null;
+let per = '1h', montrerRep = false, choisi = null;
+let vue3d = true;
+try { vue3d = localStorage.getItem('menaces-vue') !== '2d'; } catch (e) { /* storage unavailable: globe */ }
+const KPI = {};
+let TRAFIC = null, SVC = null, SYS = null, SYS_ERR = false;
+const visible = a => montrerRep || a.cat !== 'reponse';
 const aPos = o => o && typeof o.lat === 'number' && typeof o.lon === 'number';
+const aSens = a => !!(a && a.cat !== 'reponse' && a.sensible && a.sensible.length);
+const evSens = e => !!(e.port && aSens(e) && e.sensible.some(x => x.endsWith(' ' + e.port)));
+const coulIp = a => a.cat === 'reponse' ? COUL.gris : a.snort ? COUL.rouge : a.cat === 'scanner' ? COUL.violet : (a.profil === 'ciblee' || aSens(a)) ? COUL.rouge : COUL.orange;
+const coulEv = e => e.type === 'snort' ? COUL.rouge : e.cat === 'reponse' ? COUL.gris : e.cat === 'scanner' ? COUL.violet : (e.profil === 'ciblee' || evSens(e)) ? COUL.rouge : COUL.orange;
+const service = p => PORTS[p] || (p ? 'port ' + p : '');
+const typeEv = e => e.type === 'snort' ? (Number(e.prio) === 1 ? 'Attack (Snort)' : 'Snort alert')
+  : e.cat === 'reponse' ? 'Late reply' : e.cat === 'scanner' ? 'Known scanner'
+  : e.profil === 'ciblee' ? 'Targeted · ' + service(e.port_principal || e.port)
+  : e.profil ? { balayage: 'Scan', mixte: 'Mixed', bruit: 'Noise' }[e.profil] : 'Blocked';
+const tagSnort = a => Number(a.prio) === 1 ? '<span class="tag a">Attack</span>' : '<span class="tag s">Snort</span>';
+const tagCat = a => a.cat === 'scanner' ? '<span class="tag sc">Research scanner</span>' : a.cat === 'reponse' ? '<span class="tag r">Late reply</span>' : '';
+const tagSens = a => aSens(a) ? '<span class="tag sens" title="' + esc(a.sensible.join(', ')) + '">Sensitive port</span>' : '';
+const tagGrp = a => a && a.groupe && a.groupe_ips ? '<span class="tag grp" title="' + esc(a.groupe + ': ' + a.groupe_ips + ' IPs') + '">Same provider · ' + a.groupe_ips + ' IPs</span>' : '';
+const texteProfil = a => !a.profil ? '' : PROFILS_COURTS[a.profil] + ((a.profil === 'balayage' || a.profil === 'mixte') && a.nb_ports ? ' · ' + a.nb_ports + ' ports' : a.profil === 'ciblee' && a.port_principal ? ' · ' + nomPort(a.port_principal) : '');
+const maison = () => (D && aPos(D.maison)) ? D.maison : HOME;
+const listePeriode = () => (D ? (((D.periodes || {})[per] || {}).attaquants || []) : []);
+const liste = () => listePeriode().filter(visible);
+const nomPer = () => per === '1h' ? 'last hour' : 'last 24 hours';
+const reduit = matchMedia('(prefers-reduced-motion: reduce)');
 
-// Points of an arc from the attacker (a) to the house (b), along the great circle, lifted in the middle
-function pointsArc(a, b, n) {
-  const ip = d3.geoInterpolate([a.lon, a.lat], [b.lon, b.lat]);
-  const dist = d3.geoDistance([a.lon, a.lat], [b.lon, b.lat]);
-  const haut = Math.min(0.24, 0.05 + dist * 0.09);
-  const pts = [];
-  for (let i = 0; i <= n; i++) {
-    const t = i / n, c = ip(t);
-    pts.push(vue(c[0], c[1], Math.sin(Math.PI * t) * haut));
-  }
-  return pts;
+const G = { cv: $('globe'), terre: null, bords: null, grille: null, lumieres: [], pays2d: [], proj2d: null, vb: '0 0 360 180',
+  rot: { lon: -86, lat: 24 }, base: -86, phase: 0, drag: null, pauseJusqua: 0, versRot: null, dernier: null,
+  arcs: [], maxN: 1, tirs: [], cibles: [], facteur: 1 };
+const AMPLI = 24, OMEGA = 2 * Math.PI / 60000;
+const PAUSE_MS = 8000;
+const OCEAN_OPACITE = 0.5;   // globe water: 1 = opaque, lower = the back side of the globe shows through more
+
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
-// SVG path of the visible parts only (cache = true: only the parts behind the globe)
-function cheminPoints(pts, cache) {
-  let s = '', dedans = false;
-  pts.forEach(p => {
-    if (cache ? p.vis : !p.vis) { dedans = false; return; }
-    s += (dedans ? 'L' : 'M') + p.x.toFixed(1) + ',' + p.y.toFixed(1);
-    dedans = true;
+function lumieres() {
+  const r = rng(7), pts = [];
+  const villes = [[-74, 40.7, 9], [-87.6, 41.9, 6], [-118.2, 34, 7], [-122.4, 37.7, 5], [-95.4, 29.8, 5], [-96.8, 32.8, 4], [-80.2, 25.8, 4], [-84.4, 33.7, 4], [-77, 38.9, 5], [-71.1, 42.4, 4], [-79.4, 43.7, 5], [-73.6, 45.5, 4], [-123.1, 49.3, 3], [-99.1, 19.4, 7], [-103.3, 20.7, 3], [-46.6, -23.5, 7], [-43.2, -22.9, 5], [-58.4, -34.6, 5], [-70.7, -33.4, 3], [-74.1, 4.7, 4], [-77, -12, 4], [-0.1, 51.5, 7], [2.35, 48.86, 6], [13.4, 52.5, 5], [4.9, 52.4, 4], [12.5, 41.9, 4], [-3.7, 40.4, 4], [21, 52.2, 3], [37.6, 55.8, 6], [30.3, 59.9, 3], [28.97, 41, 5], [31.2, 30, 6], [3.4, 6.5, 5], [36.8, -1.3, 3], [28, -26.2, 4], [18.4, -33.9, 2], [51.4, 35.7, 4], [46.7, 24.7, 3], [55.3, 25.2, 3], [72.9, 19.1, 7], [77.2, 28.6, 8], [88.4, 22.6, 6], [80.3, 13.1, 5], [77.6, 13, 5], [67, 24.9, 5], [90.4, 23.8, 5], [100.5, 13.8, 5], [106.8, -6.2, 6], [103.8, 1.35, 3], [121, 14.6, 5], [116.4, 39.9, 7], [121.5, 31.2, 8], [113.3, 23.1, 7], [114.2, 22.3, 4], [104.1, 30.7, 5], [108.9, 34.3, 4], [126.9, 37.6, 6], [139.7, 35.7, 8], [135.5, 34.7, 5], [151.2, -33.9, 4], [144.9, -37.8, 4], [153, -27.5, 2], [174.8, -36.8, 2], [-90.1, 30, 2], [-112, 33.4, 3], [-104.9, 39.7, 3], [-122.3, 47.6, 3], [-93.3, 45, 2], [-83, 42.3, 3], [-75.2, 40, 4], [-81.7, 41.5, 2], [-90.2, 38.6, 2], [-86.8, 36.2, 2], [-80.8, 35.2, 2], [-97.7, 30.3, 3], [-71.2, 46.8, 2], [-75.7, 45.4, 2]];
+  villes.forEach(([lo, la, w]) => {
+    for (let i = 0; i < w * 8; i++) {
+      const d = Math.sqrt(-2 * Math.log(1 - r() * 0.999)) * (0.5 + w * 0.13), a = r() * Math.PI * 2;
+      const p = [lo + d * Math.cos(a) / Math.max(0.3, Math.cos(la * Math.PI / 180)), la + d * Math.sin(a) * 0.8];
+      if (d3.geoContains(G.terre, p)) pts.push([p[0], p[1], 0.35 + r() * 0.65, r() < 0.12 ? 1 : 0]);
+    }
   });
-  return s;
+  for (let i = 0; i < 700; i++) { const p = [r() * 360 - 180, r() * 110 - 42]; if (d3.geoContains(G.terre, p)) pts.push([p[0], p[1], 0.15 + r() * 0.25, 0]); }
+  return pts;
 }
 
 async function chargerMonde() {
   const r = await fetch(URL_MONDE);
   if (!r.ok) throw new Error('world map HTTP ' + r.status);
   const monde = await r.json();
-  paysGeo = topojson.feature(monde, monde.objects.countries).features;
-  const defs = svg.append('defs');
-  defs.append('filter').attr('id', 'lueur').html('<feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>');
-  defs.append('radialGradient').attr('id', 'ocean').attr('cx', '42%').attr('cy', '38%').attr('r', '65%')
-    .html('<stop offset="0%" stop-color="#2f74c8"/><stop offset="55%" stop-color="#1a4f9c"/><stop offset="100%" stop-color="#0d3070"/>');
-  defs.append('radialGradient').attr('id', 'atmo').attr('cx', '50%').attr('cy', '50%').attr('r', '50%')
-    .html('<stop offset="84%" stop-color="#6fc0ff" stop-opacity="0"/><stop offset="90%" stop-color="#9fd6ff" stop-opacity=".85"/><stop offset="100%" stop-color="#6fc0ff" stop-opacity="0"/>');
-  svg.append('circle').attr('cx', CX).attr('cy', CY).attr('r', R * 1.14).attr('fill', 'url(#atmo)');
-  // Behind the water: far side of the globe (countries, grid, arcs and points), seen through
-  gDos = svg.append('g').attr('class', 'dos');
-  gGrilleDos = gDos.append('path').attr('class', 'graticule');
-  gPaysDos = gDos.append('g');
-  gPaysDos.selectAll('path').data(paysGeo).join('path').attr('class', 'pays');
-  gArcsDos = gDos.append('g');
-  gPointsDos = gDos.append('g');
-  svg.append('circle').attr('class', 'sphere').attr('cx', CX).attr('cy', CY).attr('r', R).attr('fill', 'url(#ocean)');
-  gGrille = svg.append('path').attr('class', 'graticule');
-  gPays = svg.append('g');
-  gPays.selectAll('path').data(paysGeo).join('path').attr('class', 'pays');
-  svg.append('circle').attr('class', 'bord').attr('cx', CX).attr('cy', CY).attr('r', R);
-  gArcs = svg.append('g').attr('filter', 'url(#lueur)');
-  gTirs = svg.append('g').attr('filter', 'url(#lueur)');
-  gPoints = svg.append('g');
-  gMaison = svg.append('g');
-  projection.rotate([72, -38]);   // start: North America facing, the house a little above the center
-
-  // Turn with a finger or the mouse
-  svg.call(d3.drag()
-    .on('start', () => { pauseJusqua = Infinity; versRot = null; })
-    .on('drag', ev => {
-      const r = projection.rotate();
-      projection.rotate([r[0] + ev.dx * 0.35, Math.max(-75, Math.min(75, r[1] - ev.dy * 0.35))]);
-      redessiner();
-    })
-    .on('end', () => { pauseJusqua = performance.now() + PAUSE_MS; }));
-  d3.timer(tic);
+  const pays = topojson.feature(monde, monde.objects.countries).features.filter(f => f.id !== '010');
+  G.terre = topojson.feature(monde, monde.objects.land);
+  G.bords = topojson.mesh(monde, monde.objects.countries, (a, b) => a !== b);
+  G.grille = d3.geoGraticule10();
+  const fc = { type: 'FeatureCollection', features: pays };
+  G.proj2d = d3.geoNaturalEarth1().fitExtent([[2, 2], [358, 178]], fc);
+  const chemin = d3.geoPath(G.proj2d);
+  if (chemin.digits) chemin.digits(1);
+  const b = chemin.bounds(fc);
+  G.vb = Math.floor(b[0][0] - 2) + ' ' + Math.floor(b[0][1] - 2) + ' ' + Math.ceil(b[1][0] - b[0][0] + 4) + ' ' + Math.ceil(b[1][1] - b[0][1] + 4);
+  G.pays2d = pays.map(f => chemin(f) || '').filter(Boolean);
+  G.lumieres = lumieres();
+  $('gvide').hidden = true;
+  if (window.ResizeObserver) new ResizeObserver(() => dessinerGlobe(performance.now())).observe(G.cv);
+  boucle();
 }
 
-// One frame: automatic rotation, hits in progress, then the whole drawing
-function tic() {
-  const maintenant = performance.now();   // d3.timer gives the time since it started: we use the real clock
-  const dt = dernier === null ? 0 : Math.min(100, maintenant - dernier);
-  dernier = maintenant;
-  if (document.hidden || (carteFermee && !enVeille)) return;   // map hidden: nothing to draw
-  const r = projection.rotate();
-  if (versRot) {
+function preparerArcs() {
+  const m = maison();
+  const lst = liste().filter(aPos);
+  G.maxN = Math.max(1, ...lst.map(a => (a.n || 0) + (a.snort || 0)));
+  G.arcs = lst.map(a => ({ a: a, col: coulIp(a), pts: pointsArc(a, m) }));
+}
+function pointsArc(a, m) {
+  const ip = d3.geoInterpolate([a.lon, a.lat], [m.lon, m.lat]);
+  const haut = 0.04 + 0.2 * d3.geoDistance([a.lon, a.lat], [m.lon, m.lat]) / Math.PI;
+  const pts = [];
+  for (let j = 0; j <= 48; j++) { const u = j / 48, g = ip(u); pts.push([g[0], g[1], haut * Math.sin(Math.PI * u)]); }
+  return pts;
+}
+
+let rafId = 0;
+function boucle() {
+  cancelAnimationFrame(rafId);
+  const pas = t => {
+    if (!document.hidden) dessinerGlobe(t);
+    if (!reduit.matches || G.drag || G.tirs.length) rafId = requestAnimationFrame(pas);
+  };
+  rafId = requestAnimationFrame(pas);
+}
+reduit.addEventListener && reduit.addEventListener('change', boucle);
+
+function tourner(t) {
+  const dt = G.dernier === null ? 0 : Math.min(100, t - G.dernier);
+  G.dernier = t;
+  if (G.drag || !vue3d) return;
+  if (G.versRot) {
     const k = Math.min(1, dt / 350);
-    const dl = ((versRot[0] - r[0] + 540) % 360) - 180;
-    projection.rotate([r[0] + dl * k, r[1] + (versRot[1] - r[1]) * k]);
-    if (Math.abs(dl) < 0.3 && Math.abs(versRot[1] - r[1]) < 0.3) versRot = null;
-  } else if (maintenant > pauseJusqua && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    projection.rotate([r[0] + VITESSE * facteurVitesse * dt / 1000, r[1]]);
+    const dl = ((G.versRot[0] - G.rot.lon + 540) % 360) - 180;
+    G.rot.lon += dl * k; G.rot.lat += (G.versRot[1] - G.rot.lat) * k;
+    if (Math.abs(dl) < 0.3 && Math.abs(G.versRot[1] - G.rot.lat) < 0.3) { G.versRot = null; reprendre(); }
+    return;
   }
-  redessiner(maintenant);
+  if (t < G.pauseJusqua || reduit.matches) return;
+  G.phase += dt * OMEGA * G.facteur;
+  G.rot.lon = G.base + AMPLI * Math.sin(G.phase);
+}
+const reprendre = () => { G.base = G.rot.lon - AMPLI * Math.sin(G.phase); };
+
+function dessinerGlobe(t) {
+  const cv = G.cv;
+  if (!G.terre || !cv.isConnected) return;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  if (W < 20 || H < 20) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const pw = Math.round(W * dpr), ph = Math.round(H * dpr);
+  if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  tourner(t);
+  G.cibles = [];
+  if (vue3d) globe3d(ctx, W, H, t); else carte2d(ctx, W, H, t);
 }
 
-function redessiner(maintenant) {
-  if (!gPays) return;
-  const rot = projection.rotate();
-  projDos.rotate([rot[0] + 180, -rot[1], -(rot[2] || 0)]);
-  gGrilleDos.attr('d', cheminDos(d3.geoGraticule10()));
-  gPaysDos.selectAll('path').attr('d', cheminDos);
-  gGrille.attr('d', chemin(d3.geoGraticule10()));
-  gPays.selectAll('path').attr('d', chemin);
-  if (!D) return;
-  const m = D.maison;
-  const avecPos = liste.filter(aPos);
-  gArcs.selectAll('path').data(aPos(m) ? avecPos : [], a => a.ip).join('path')
-    .attr('class', a => 'arc fond' + (choisi === a.ip ? ' choisi' : ''))
-    .attr('stroke', coulArc)
-    .attr('stroke-dasharray', a => a.cat === 'scanner' ? '5 4' : null)
-    .attr('stroke-width', a => 0.8 + 2.2 * Math.sqrt((a.n + a.snort) / maxN))
-    .attr('d', a => cheminPoints(pointsArc(a, m, 40)));
-  // Parts of arcs and points hidden behind the globe: paler, seen through the water
-  gArcsDos.selectAll('path').data(aPos(m) ? avecPos : [], a => a.ip).join('path')
-    .attr('class', 'arc')
-    .attr('stroke', coulArc)
-    .attr('stroke-width', a => 0.6 + 1.6 * Math.sqrt((a.n + a.snort) / maxN))
-    .attr('d', a => cheminPoints(pointsArc(a, m, 40), true));
-  gPointsDos.selectAll('circle').data(avecPos, a => a.ip).join('circle')
-    .each(function (a) {
-      const v = vue(a.lon, a.lat, 0);
-      d3.select(this).attr('cx', v.x).attr('cy', v.y).attr('display', v.vis ? 'none' : null)
-        .attr('r', 1.8 + 3 * Math.sqrt((a.n + a.snort) / maxN)).attr('fill', coulPoint(a)).attr('opacity', .6);
-    });
-  gPoints.selectAll('circle').data(avecPos, a => a.ip).join(
-    enter => enter.append('circle').attr('class', 'point')
-      .on('mouseenter', (ev, a) => choisir(a.ip)).on('click', (ev, a) => { choisir(a.ip); tourneVers(a); }))
-    .each(function (a) {
-      const v = vue(a.lon, a.lat, 0);
-      d3.select(this).attr('cx', v.x).attr('cy', v.y).attr('display', v.vis ? null : 'none')
-        .attr('r', 2.5 + 4 * Math.sqrt((a.n + a.snort) / maxN))
-        .attr('fill', coulPoint(a))
-        .attr('stroke', choisi === a.ip ? '#fff' : 'none').attr('stroke-width', 2);
-    });
-  // Home
-  gMaison.selectAll('*').remove();
-  if (aPos(m)) {
-    const v = vue(m.lon, m.lat, 0);
-    if (v.vis) {
-      gMaison.append('circle').attr('class', 'maison-halo').attr('cx', v.x).attr('cy', v.y).attr('r', 10);
-      gMaison.append('circle').attr('cx', v.x).attr('cy', v.y).attr('r', 5).attr('fill', COUL.maison).attr('filter', 'url(#lueur)');
-      gMaison.append('text').attr('x', v.x + 10).attr('y', v.y + 20).attr('fill', '#e8f6ff')
-        .attr('font-size', 15).attr('font-family', 'Orbitron, sans-serif').text('Home');   // always "Home" (a city name can be too long)
-    }
+function fond(ctx, chemin, proj, globe) {
+  ctx.beginPath(); chemin(G.grille); ctx.strokeStyle = 'rgba(150,210,255,0.13)'; ctx.lineWidth = 0.7; ctx.stroke();
+  ctx.beginPath(); chemin(G.terre); ctx.fillStyle = 'rgba(6,22,60,0.9)'; ctx.fill();
+  ctx.save(); ctx.shadowColor = 'rgba(110,190,255,0.85)'; ctx.shadowBlur = 6; ctx.strokeStyle = 'rgba(130,200,255,0.75)'; ctx.lineWidth = 0.9; ctx.stroke(); ctx.restore();
+  ctx.beginPath(); chemin(G.bords); ctx.strokeStyle = 'rgba(120,180,255,0.28)'; ctx.lineWidth = 0.5; ctx.stroke();
+  const centre = [G.rot.lon, G.rot.lat];
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (const p of G.lumieres) {
+    if (globe && d3.geoDistance([p[0], p[1]], centre) > 1.53) continue;
+    const q = proj([p[0], p[1]]); if (!q) continue;
+    if (p[3]) { ctx.fillStyle = 'rgba(255,236,190,' + p[2] + ')'; ctx.fillRect(q[0] - 1, q[1] - 1, 2.2, 2.2); }
+    else { ctx.fillStyle = 'rgba(255,190,105,' + (p[2] * 0.85).toFixed(2) + ')'; ctx.fillRect(q[0] - 0.7, q[1] - 0.7, 1.5, 1.5); }
   }
-  // Hits in progress: a glowing ball and its trail following the arc to the house
-  const t = maintenant || performance.now();
-  tirs = tirs.filter(s => t - s.debut < 2600);
-  const formes = [];
-  tirs.forEach(s => {
-    const p = Math.min(1, (t - s.debut) / 1500);
-    const pts = pointsArc(s.e, m, 40);
-    const i = Math.max(0, Math.min(40, Math.round(p * 40))), j = Math.max(0, i - 8);
-    if (p < 1) {
-      formes.push({ type: 'trait', d: cheminPoints(pts.slice(j, i + 1)), c: s.c });
-      if (pts[i].vis) formes.push({ type: 'boule', x: pts[i].x, y: pts[i].y, r: 3.2, c: s.c, o: 1 });
-    } else {
-      const f = (t - s.debut - 1500) / 1100, h = pts[40];
-      if (h.vis) formes.push({ type: 'onde', x: h.x, y: h.y, r: 4 + 18 * f, c: s.c, o: 1 - f });
-    }
-  });
-  gTirs.selectAll('*').remove();
-  formes.forEach(f => {
-    if (f.type === 'trait') gTirs.append('path').attr('class', 'arc').attr('d', f.d).attr('stroke', f.c).attr('stroke-width', 2.4);
-    else if (f.type === 'boule') gTirs.append('circle').attr('cx', f.x).attr('cy', f.y).attr('r', f.r).attr('fill', '#fff');
-    else gTirs.append('circle').attr('cx', f.x).attr('cy', f.y).attr('r', f.r).attr('fill', 'none').attr('stroke', f.c).attr('stroke-width', 2).attr('opacity', Math.max(0, f.o));
-  });
+  ctx.restore();
 }
 
-// Turn the globe to show a point (on tapping a point or a row of the table)
+function globe3d(ctx, W, H, t) {
+  const veille = enVeille;
+  const R = Math.max(60, veille ? Math.min(W * 0.36, H * 0.4) : Math.min(W * (W < 560 ? 0.42 : 0.36), H * 0.39));
+  const cx = W / 2, cy = veille ? H * 0.5 : H * 0.47;
+  const proj = d3.geoOrthographic().scale(R).translate([cx, cy]).rotate([-G.rot.lon, -G.rot.lat]).clipAngle(90).precision(0.6);
+  const chemin = d3.geoPath(proj, ctx);
+  const py = cy + R * 0.97;
+  ctx.save();
+  const gp = ctx.createRadialGradient(cx, py, 0, cx, py, R * 1.4);
+  gp.addColorStop(0, 'rgba(60,170,255,0.38)'); gp.addColorStop(1, 'rgba(60,170,255,0)');
+  ctx.fillStyle = gp; ctx.beginPath(); ctx.ellipse(cx, py, R * 1.4, R * 0.27, 0, 0, Math.PI * 2); ctx.fill();
+  [[1.34, 0.25, 0.28, 1.2], [1.14, 0.205, 0.5, 2], [0.94, 0.17, 0.62, 1.3], [0.72, 0.13, 0.45, 1]].forEach((r, i) => {
+    ctx.beginPath(); ctx.ellipse(cx, py + i * R * 0.012, R * r[0], R * r[1], 0, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(90,200,255,' + r[2] + ')'; ctx.lineWidth = r[3]; ctx.shadowColor = 'rgba(80,190,255,0.9)'; ctx.shadowBlur = 10; ctx.stroke();
+  });
+  ctx.restore();
+  const halo = ctx.createRadialGradient(cx, cy, R * 0.92, cx, cy, R * 1.33);
+  halo.addColorStop(0, 'rgba(70,160,255,0.55)'); halo.addColorStop(0.35, 'rgba(50,130,255,0.2)'); halo.addColorStop(1, 'rgba(40,110,255,0)');
+  ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(cx, cy, R * 1.33, 0, Math.PI * 2); ctx.fill();
+  const oc = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.05, cx, cy, R);
+  oc.addColorStop(0, '#2f7fe6'); oc.addColorStop(0.45, '#0f3d92'); oc.addColorStop(0.85, '#061a4a'); oc.addColorStop(1, '#0b2c72');
+  ctx.save(); ctx.globalAlpha = OCEAN_OPACITE; ctx.fillStyle = oc; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  const rot = d3.geoRotation([-G.rot.lon, -G.rot.lat]);
+  const P = (lon, lat, h) => {
+    const r = rot([lon, lat]); const l = r[0] * Math.PI / 180, f = r[1] * Math.PI / 180, k = 1 + (h || 0);
+    const x = Math.cos(f) * Math.sin(l), y = Math.sin(f), z = Math.cos(f) * Math.cos(l);
+    return { X: cx + R * k * x, Y: cy - R * k * y, vis: z >= 0 || k * k * (x * x + y * y) >= 1 };
+  };
+  dos(ctx, cx, cy, R, P);
+  fond(ctx, chemin, proj, true);
+  const sh = ctx.createRadialGradient(cx - R * 0.25, cy - R * 0.3, R * 0.2, cx, cy, R * 1.02);
+  sh.addColorStop(0, 'rgba(2,8,30,0)'); sh.addColorStop(0.7, 'rgba(2,8,30,0.12)'); sh.addColorStop(1, 'rgba(2,8,30,0.55)');
+  ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+  const sp = ctx.createRadialGradient(cx - R * 0.42, cy - R * 0.48, 0, cx - R * 0.42, cy - R * 0.48, R * 0.7);
+  sp.addColorStop(0, 'rgba(200,235,255,0.16)'); sp.addColorStop(1, 'rgba(200,235,255,0)');
+  ctx.fillStyle = sp; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(140,215,255,0.95)'; ctx.lineWidth = 2.2; ctx.shadowColor = '#3fb4ff'; ctx.shadowBlur = 22; ctx.stroke(); ctx.restore();
+  const anim = !reduit.matches;
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  G.arcs.forEach(o => {
+    const q = o.pts.map(p => P(p[0], p[1], p[2]));
+    const sel = choisi === o.a.ip, w = 1 + 2.2 * Math.sqrt(((o.a.n || 0) + (o.a.snort || 0)) / G.maxN);
+    [[w + 3.5, 0.16, 14], [w, 0.95, 6]].forEach(s => {
+      ctx.beginPath(); let on = false;
+      for (const z of q) { if (z.vis) { if (on) ctx.lineTo(z.X, z.Y); else { ctx.moveTo(z.X, z.Y); on = true; } } else on = false; }
+      ctx.globalAlpha = s[1]; ctx.strokeStyle = sel ? '#ffffff' : o.col; ctx.lineWidth = sel ? s[0] + 1 : s[0];
+      ctx.setLineDash(o.a.cat === 'scanner' ? [6, 5] : []); ctx.shadowColor = o.col; ctx.shadowBlur = s[2]; ctx.stroke();
+    });
+    ctx.setLineDash([]);
+    const s0 = q[0];
+    if (s0.vis) { point(ctx, s0.X, s0.Y, o.col, o.a, t, anim); G.cibles.push({ x: s0.X, y: s0.Y, ip: o.a.ip }); }
+  });
+  G.tirs = G.tirs.filter(s => t - s.debut < 2600);
+  G.tirs.forEach(s => tirer(ctx, s, t, u => { const z = P(...s.pts[Math.max(0, Math.min(s.pts.length - 1, Math.round(u * (s.pts.length - 1))))]); return z.vis ? [z.X, z.Y] : null; }));
+  ctx.restore();
+  const m = maison(), hp = P(m.lon, m.lat, 0);
+  if (hp.vis) maisonDessin(ctx, hp.X, hp.Y, t, anim);
+}
+
+function dos(ctx, cx, cy, R, P) {
+  const projDos = d3.geoOrthographic().scale(R).translate([cx, cy]).rotate([180 - G.rot.lon, G.rot.lat]).clipAngle(90).precision(0.8).reflectX(true);
+  const ch = d3.geoPath(projDos, ctx);
+  ctx.save();
+  ctx.beginPath(); ch(G.grille); ctx.strokeStyle = 'rgba(150,210,255,0.08)'; ctx.lineWidth = 0.6; ctx.stroke();
+  ctx.beginPath(); ch(G.terre); ctx.fillStyle = 'rgba(110,180,255,0.2)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(160,215,255,0.5)'; ctx.lineWidth = 0.7; ctx.stroke();
+  ctx.beginPath(); ch(G.bords); ctx.strokeStyle = 'rgba(150,210,255,0.13)'; ctx.lineWidth = 0.4; ctx.stroke();
+  const anti = [G.rot.lon + 180, -G.rot.lat];
+  ctx.globalCompositeOperation = 'lighter';
+  for (const p of G.lumieres) {
+    if (d3.geoDistance([p[0], p[1]], anti) > 1.53) continue;
+    const q = projDos([p[0], p[1]]); if (!q) continue;
+    ctx.fillStyle = 'rgba(255,200,130,' + (p[2] * 0.3).toFixed(2) + ')'; ctx.fillRect(q[0] - 0.6, q[1] - 0.6, 1.2, 1.2);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  G.arcs.forEach(o => {
+    const q = o.pts.map(p => P(p[0], p[1], p[2]));
+    const k = Math.sqrt(((o.a.n || 0) + (o.a.snort || 0)) / G.maxN);
+    ctx.beginPath(); let on = false;
+    for (const z of q) { if (!z.vis) { if (on) ctx.lineTo(z.X, z.Y); else { ctx.moveTo(z.X, z.Y); on = true; } } else on = false; }
+    ctx.globalAlpha = 0.45; ctx.strokeStyle = choisi === o.a.ip ? '#ffffff' : o.col; ctx.lineWidth = 0.7 + 1.5 * k;
+    ctx.setLineDash(o.a.cat === 'scanner' ? [5, 5] : []); ctx.shadowColor = o.col; ctx.shadowBlur = 4; ctx.stroke();
+    ctx.setLineDash([]);
+    const s0 = q[0];
+    if (!s0.vis) { ctx.globalAlpha = 0.55; ctx.fillStyle = o.col; ctx.beginPath(); ctx.arc(s0.X, s0.Y, 1.6 + 2.2 * k, 0, Math.PI * 2); ctx.fill(); }
+  });
+  ctx.restore();
+}
+
+function carte2d(ctx, W, H, t) {
+  const proj = d3.geoNaturalEarth1().fitExtent([[20, 34], [W - 20, H - 24]], { type: 'Sphere' });
+  const chemin = d3.geoPath(proj, ctx);
+  ctx.save(); ctx.beginPath(); chemin({ type: 'Sphere' });
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(18,60,140,0.6)'); g.addColorStop(1, 'rgba(6,22,64,0.6)');
+  ctx.fillStyle = g; ctx.fill(); ctx.shadowColor = '#3fb4ff'; ctx.shadowBlur = 18; ctx.strokeStyle = 'rgba(120,200,255,0.75)'; ctx.lineWidth = 1.4; ctx.stroke(); ctx.restore();
+  fond(ctx, chemin, proj, false);
+  const m = maison(), hp = proj([m.lon, m.lat]);
+  const anim = !reduit.matches;
+  const courbe = (s) => {
+    const L = Math.hypot(hp[0] - s[0], hp[1] - s[1]);
+    const kx = (s[0] + hp[0]) / 2, ky = (s[1] + hp[1]) / 2 - Math.min(L * 0.35, H * 0.3);
+    return { kx, ky, f: u => [(1 - u) * (1 - u) * s[0] + 2 * (1 - u) * u * kx + u * u * hp[0], (1 - u) * (1 - u) * s[1] + 2 * (1 - u) * u * ky + u * u * hp[1]] };
+  };
+  ctx.save(); ctx.lineCap = 'round';
+  G.arcs.forEach(o => {
+    const s = proj([o.a.lon, o.a.lat]); if (!s) return;
+    const c = courbe(s), sel = choisi === o.a.ip, w = 1 + 2.2 * Math.sqrt(((o.a.n || 0) + (o.a.snort || 0)) / G.maxN);
+    [[w + 3.5, 0.16, 14], [w, 0.95, 6]].forEach(st => {
+      ctx.beginPath(); ctx.moveTo(s[0], s[1]); ctx.quadraticCurveTo(c.kx, c.ky, hp[0], hp[1]);
+      ctx.globalAlpha = st[1]; ctx.strokeStyle = sel ? '#ffffff' : o.col; ctx.lineWidth = sel ? st[0] + 1 : st[0];
+      ctx.setLineDash(o.a.cat === 'scanner' ? [6, 5] : []); ctx.shadowColor = o.col; ctx.shadowBlur = st[2]; ctx.stroke();
+    });
+    ctx.setLineDash([]);
+    point(ctx, s[0], s[1], o.col, o.a, t, anim);
+    G.cibles.push({ x: s[0], y: s[1], ip: o.a.ip });
+  });
+  G.tirs = G.tirs.filter(s => t - s.debut < 2600);
+  G.tirs.forEach(s => { const p = proj([s.e.lon, s.e.lat]); if (p) tirer(ctx, s, t, courbe(p).f); });
+  ctx.restore();
+  maisonDessin(ctx, hp[0], hp[1], t, anim);
+}
+
+function point(ctx, x, y, col, a, t, anim) {
+  const r = 2.4 + 2.6 * Math.sqrt(((a.n || 0) + (a.snort || 0)) / G.maxN);
+  ctx.globalAlpha = 1; ctx.fillStyle = choisi === a.ip ? '#ffffff' : col; ctx.shadowColor = col; ctx.shadowBlur = 12;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  const seed = (a.ip.split('.').reduce((s, v) => s + Number(v || 0), 0) % 97) / 97;
+  const ph = anim ? ((t / 1700) + seed) % 1 : 0.4;
+  ctx.globalAlpha = (1 - ph) * 0.8; ctx.strokeStyle = col; ctx.lineWidth = 1.3; ctx.shadowBlur = 6;
+  ctx.beginPath(); ctx.arc(x, y, r + 1 + ph * 12, 0, Math.PI * 2); ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+
+function tirer(ctx, s, t, F) {
+  const p = (t - s.debut) / 1500;
+  if (p < 1) {
+    let prev = null;
+    for (let k = 0; k <= 8; k++) {
+      const u = p - 0.12 + k * 0.015; if (u < 0) continue;
+      const q = F(u); if (!q) { prev = null; continue; }
+      if (prev) { ctx.globalAlpha = k / 8; ctx.strokeStyle = '#ffe9b8'; ctx.lineWidth = 1 + k * 0.3; ctx.shadowColor = s.col; ctx.shadowBlur = 10; ctx.beginPath(); ctx.moveTo(prev[0], prev[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); }
+      prev = q;
+    }
+    const h = F(p);
+    if (h) { ctx.globalAlpha = 1; ctx.fillStyle = '#fff6e0'; ctx.shadowColor = s.col; ctx.shadowBlur = 16; ctx.beginPath(); ctx.arc(h[0], h[1], 3, 0, Math.PI * 2); ctx.fill(); }
+  } else {
+    const f = (t - s.debut - 1500) / 1100, h = F(1);
+    if (h) { ctx.globalAlpha = Math.max(0, 1 - f); ctx.strokeStyle = s.col; ctx.lineWidth = 2; ctx.shadowBlur = 8; ctx.beginPath(); ctx.arc(h[0], h[1], 4 + 20 * f, 0, Math.PI * 2); ctx.stroke(); }
+  }
+  ctx.globalAlpha = 1;
+}
+
+function maisonDessin(ctx, x, y, t, anim) {
+  ctx.save();
+  const pulse = anim ? (t / 1800) % 1 : 0.45;
+  ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(x, y, 0, x, y, 30);
+  g.addColorStop(0, 'rgba(120,220,255,0.9)'); g.addColorStop(1, 'rgba(120,220,255,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 30, 0, Math.PI * 2); ctx.fill();
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.strokeStyle = 'rgba(150,230,255,' + (1 - pulse).toFixed(2) + ')'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(x, y, 6 + pulse * 24, 0, Math.PI * 2); ctx.stroke();
+  ctx.font = '600 18px "Barlow Semi Condensed", system-ui, sans-serif';
+  const pw = ctx.measureText('Home').width + 50, ph = 36, px = x - 18, py = y - ph / 2;
+  ctx.beginPath(); ctx.moveTo(px + 18, py); ctx.arcTo(px + pw, py, px + pw, py + ph, 18); ctx.arcTo(px + pw, py + ph, px, py + ph, 18); ctx.arcTo(px, py + ph, px, py, 18); ctx.arcTo(px, py, px + pw, py, 18); ctx.closePath();
+  ctx.fillStyle = 'rgba(8,30,74,0.92)'; ctx.shadowColor = '#3fb4ff'; ctx.shadowBlur = 18; ctx.fill();
+  ctx.shadowBlur = 8; ctx.strokeStyle = '#5cc2ff'; ctx.lineWidth = 1.6; ctx.stroke();
+  const hx = px + 10, hy = py + 9;
+  ctx.shadowBlur = 0; ctx.strokeStyle = '#8fdcff'; ctx.lineWidth = 1.9; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(hx, hy + 7.5); ctx.lineTo(hx + 8.5, hy); ctx.lineTo(hx + 17, hy + 7.5);
+  ctx.moveTo(hx + 3, hy + 6); ctx.lineTo(hx + 3, hy + 17); ctx.lineTo(hx + 14, hy + 17); ctx.lineTo(hx + 14, hy + 6); ctx.stroke();
+  ctx.fillStyle = '#ffffff'; ctx.textBaseline = 'middle'; ctx.fillText('Home', px + 36, py + ph / 2 + 1);
+  ctx.restore();
+}
+
+G.cv.addEventListener('pointerdown', ev => {
+  G.drag = { x: ev.clientX, y: ev.clientY, lon: G.rot.lon, lat: G.rot.lat, bouge: false };
+  try { G.cv.setPointerCapture(ev.pointerId); } catch (e) { /* rien */ }
+  G.versRot = null;
+  boucle();
+});
+G.cv.addEventListener('pointermove', ev => {
+  if (!G.drag) return;
+  const dx = ev.clientX - G.drag.x, dy = ev.clientY - G.drag.y;
+  if (Math.abs(dx) + Math.abs(dy) > 5) G.drag.bouge = true;
+  if (!vue3d || !G.drag.bouge) return;
+  G.rot.lon = G.drag.lon - dx * 0.3;
+  G.rot.lat = Math.max(-70, Math.min(75, G.drag.lat + dy * 0.3));
+});
+const finGlisser = ev => {
+  if (!G.drag) return;
+  const clic = !G.drag.bouge;
+  G.drag = null;
+  G.pauseJusqua = performance.now() + PAUSE_MS;
+  reprendre();
+  if (clic && ev.type === 'pointerup') {
+    const r = G.cv.getBoundingClientRect();
+    const k = G.cv.clientWidth / (r.width || 1);
+    const x = (ev.clientX - r.left) * k, y = (ev.clientY - r.top) * k;
+    let mieux = null, dmin = 16;
+    G.cibles.forEach(c => { const d = Math.hypot(c.x - x, c.y - y); if (d < dmin) { dmin = d; mieux = c; } });
+    if (mieux) ouvrir({ type: 'fiche', ip: mieux.ip });
+  }
+};
+G.cv.addEventListener('pointerup', finGlisser);
+G.cv.addEventListener('pointercancel', finGlisser);
+
 function tourneVers(a) {
-  if (!aPos(a)) return;
-  versRot = [-a.lon, Math.max(-60, Math.min(60, -a.lat))];
-  pauseJusqua = performance.now() + PAUSE_MS;
+  if (!aPos(a) || !vue3d) return;
+  G.versRot = [a.lon, Math.max(-60, Math.min(60, a.lat))];
+  G.pauseJusqua = performance.now() + PAUSE_MS;
+  boucle();
 }
 
-// List to draw for the tab: Live = IPs of the feed (15 min), otherwise the most active IPs of the period
-function listePeriode() {
-  if (!D) return [];
-  if (periode !== 'direct') return ((D.periodes || {})[periode] || {}).attaquants || [];
-  const m = new Map();
-  (D.evenements || []).forEach(e => {
-    const o = m.get(e.ip) || Object.assign({}, e, { n: 0, snort: 0, ports: new Set(), sensible: [] });
-    if (e.type === 'snort') { o.snort++; o.sig = e.sig; o.prio = e.prio; } else o.n++;
-    if (e.port) o.ports.add(e.port);
-    (e.sensible || []).forEach(x => { if (!o.sensible.includes(x)) o.sensible.push(x); });
-    m.set(e.ip, o);
-  });
-  return [...m.values()].map(o => Object.assign(o, { ports: [...o.ports] })).sort((a, b) => (b.n + b.snort * 10) - (a.n + a.snort * 10));
+
+async function lire(url, ms) {
+  const ctl = new AbortController(), minut = setTimeout(() => ctl.abort(), ms || 30000);
+  try {
+    const r = await fetch(url, { cache: 'no-store', signal: ctl.signal });
+    if (!r.ok) { let d = ''; try { d = (await r.text()).slice(0, 160); } catch (e) { /* nothing */ } throw new Error('HTTP ' + r.status + (d ? ' : ' + d : '')); }
+    return await r.json();
+  } catch (e) {
+    throw new Error(e.name === 'AbortError' ? 'no answer' : (e.message || String(e)));
+  } finally { clearTimeout(minut); }
+}
+async function lokiNum(expr, t) {
+  const j = await lire(URL_LOKI + 'query?query=' + encodeURIComponent(expr) + (t ? '&time=' + Math.round(t) : ''), 45000);
+  if (j.status !== 'success') throw new Error('invalid Loki answer');
+  return (j.data.result || []).reduce((s, r) => s + Number((r.value || [])[1] || 0), 0);
+}
+async function lokiSerie(expr, debut, pas, n) {
+  const fin = debut + (n - 1) * pas;
+  const j = await lire(URL_LOKI + 'query_range?query=' + encodeURIComponent(expr) + '&start=' + debut + '&end=' + fin + '&step=' + pas, 60000);
+  if (j.status !== 'success') throw new Error('invalid Loki answer');
+  const out = new Array(n).fill(0);
+  (j.data.result || []).forEach(s => (s.values || []).forEach(v => {
+    const i = Math.round((Number(v[0]) - debut) / pas);
+    if (i >= 0 && i < n) out[i] += Number(v[1]);
+  }));
+  return out;
+}
+async function parLots(taches, k) {
+  const res = new Array(taches.length);
+  let i = 0;
+  await Promise.all(new Array(Math.min(k, taches.length)).fill(0).map(async () => { while (i < taches.length) { const j = i++; res[j] = await taches[j](); } }));
+  return res;
+}
+
+let derniereMaj = null;
+async function charger() {
+  try {
+    const j = await lire(URL_DONNEES, 30000);
+    if (!j.ok) throw new Error(j.message || 'data unavailable');
+    const nouveau = j.maj !== derniereMaj;
+    D = j; derniereMaj = j.maj;
+    dessiner();
+    if (nouveau) rejouer();
+    const age = Math.round((Date.now() - Date.parse(j.maj)) / 60000);
+    if (age > 15) alerte('Data is ' + age + ' min old: check the n8n workflow "Carte des menaces".', false);
+    else alerte('');
+  } catch (e) {
+    alerte('Map unavailable (' + e.message + '): check the /carte-menaces/ relay and the n8n workflow "Carte des menaces".', true);
+    const st = $('status'); st.className = 'online down'; st.querySelector('span').textContent = 'Map unavailable: ' + e.message;
+  }
+}
+function alerte(txt, grave) {
+  const a = $('alerte');
+  a.hidden = !txt; a.textContent = txt || ''; a.className = 'alerte' + (grave ? ' mal' : '');
+}
+
+async function chargerKpi(force) {
+  const p = per, c = KPI[p];
+  if (c && !force && Date.now() - c.quand < LOKI_MS) { rendreKpis(); return; }
+  if (c && c.enCours) return;
+  KPI[p] = Object.assign(c || { v: {} }, { enCours: true });
+  const pas = p === '1h' ? 300 : 3600, n = p === '1h' ? 12 : 24;
+  const fin = Math.ceil(Date.now() / 1000 / pas) * pas, debut = fin - (n - 1) * pas;
+  const v = {}, err = [];
+  await Promise.all(['tentatives', 'connexions', 'ips', 'critiques'].map(async k => {
+    try {
+      const [val, avant, courbe] = await Promise.all([
+        lokiNum(exprLoki(k, p) + ' or vector(0)'),
+        lokiNum(exprLoki(k, p, p) + ' or vector(0)'),
+        lokiSerie(exprLoki(k, pas === 300 ? '5m' : '1h'), debut, pas, n),
+      ]);
+      v[k] = { v: val, avant: avant, courbe: courbe };
+    } catch (e) { err.push(k + ' : ' + e.message); }
+  }));
+  KPI[p] = { quand: Date.now(), v: Object.assign({}, (c && c.v) || {}, v), erreur: err.join(' · ') };
+  if (p === per) rendreKpis();
+}
+
+async function chargerHisto() {
+  try {
+    const j = await lire(URL_HISTO, 30000);
+    HISTO = (j && j.ok && Array.isArray(j.histo)) ? j.histo.slice().sort((a, b) => a.t - b.t) : [];
+  } catch (e) { if (!HISTO) HISTO = []; }
+  rendreKpis();
+}
+
+const TRAF = {};
+async function trafic(jours, force) {
+  const c = TRAF[jours];
+  if (c && !force && Date.now() - c.quand < LENT_MS) return c.d;
+  const d = await lire(URL_TRAFIC + jours, 30000);
+  TRAF[jours] = { quand: Date.now(), d: d };
+  return d;
+}
+async function chargerTrafic() {
+  try { TRAFIC = await trafic(1, true); } catch (e) { TRAFIC = { erreur: e.message }; }
+  rendreReseau();
+}
+
+async function chargerPfs() {
+  const api = async p => { const j = await lire(URL_PFS + p, 20000); return j.data; };
+  try { SYS = await api('system'); SYS_ERR = false; } catch (e) { SYS = null; SYS_ERR = true; }
+  try { SVC = await api('services'); } catch (e) { SVC = null; }
+  rendreSvc();
 }
 
 function dessiner() {
-  if (!gPays || !D) return;
-  liste = listePeriode().filter(visible);
-  maxN = d3.max(liste, a => a.n + a.snort) || 1;
-  // Countries hit: those containing at least one attack point
-  gPays.selectAll('path').classed('touche', f => liste.some(a => aPos(a) && d3.geoContains(f, [a.lon, a.lat])));
-  gPaysDos.selectAll('path').classed('touche', f => liste.some(a => aPos(a) && d3.geoContains(f, [a.lon, a.lat])));
-  const avecPos = liste.filter(aPos);
-  const sansPos = liste.length - avecPos.length;
-  $('mvide').style.display = liste.length ? 'none' : 'flex';
-  $('mvide').textContent = periode === 'direct' ? 'No attempt in the last 15 minutes.' : 'No data for this period.';
-  // Row of numbers at the top of the map
-  const t = D.totaux || {};
-  const nPays = new Set(liste.map(a => a.code || a.pays).filter(Boolean)).size;
-  const ch = (l, v, cls) => '<div class="ch' + (cls ? ' ' + cls : '') + '"><div class="l">' + l + '</div><div class="v">' + v + '</div></div>';
-  $('mchiffres').innerHTML =
-    ch('Blocked connections · 24 h', nb(t.wan_24h)) +
-    ch('Blocked connections · 1 h', nb(t.wan_1h)) +
-    ch('IPs on the map', nb(liste.length) + (sansPos ? ' <span style="font-size:1rem">(' + sansPos + ' without position)</span>' : '')) +
-    ch('Countries', nb(nPays)) +
-    ch('Snort alerts · 24 h', nb(t.snort_24h), t.snort_24h ? 'orange' : '');
-  // What is removed from the map (transparency): counts only, never the addresses
-  const mq = D.masquees;
-  if (mq) {
-    const pl = (n, un, plusieurs) => n + ' ' + (n > 1 ? plusieurs : un);
-    const nRep = listePeriode().filter(a => a.cat === 'reponse').length;
-    const morceaux = [];
-    if (mq.appareils) morceaux.push(pl(mq.appareils, 'device of yours (WireGuard from outside)', 'devices of yours (WireGuard from outside)'));
-    if (mq.reseaux) morceaux.push(pl(mq.reseaux, 'VPN network', 'VPN networks'));
-    let txt = 'Hidden on the map so you do not count yourself: ' + (morceaux.length ? morceaux.join(' and ') : 'nothing right now') +
-      (mq.adresses ? ', that is ' + pl(mq.adresses, 'address removed', 'addresses removed') + ' from the data' : '') + '.';
-    if (nRep && !montrerRep) txt += ' ' + pl(nRep, 'late reply hidden', 'late replies hidden') + ' ("Late replies" button at the top).';
-    $('mmasque').innerHTML = '<i class="fa-solid fa-eye-slash"></i><span>' + esc(txt) + '</span>';
-    $('mmasque').hidden = false;
-  } else $('mmasque').hidden = true;
-  listes(liste);
-  redessiner();
+  if (!D) return;
+  if (window.d3) preparerArcs();
+  rendreNiveau(); rendreKpis(); rendreFil(); rendreTypes(); rendrePays(); rendreReseau(); rendreSvc(); rendreBan(); rendreBas();
+  if (!G.terre) return;
+  dessinerGlobe(performance.now());
 }
 
-// ---- Details of an IP ----
-function choisir(ip) {
-  choisi = ip;
-  const a = listePeriode().find(x => x.ip === ip) || (D.evenements || []).find(x => x.ip === ip) || ((D.sensibles || {}).ips || []).find(x => x.ip === ip);
-  if (!a) return;
-  document.querySelectorAll('.prow[data-ip]').forEach(r => r.classList.toggle('choisi', r.dataset.ip === ip));
-  gArcs.selectAll('path').classed('choisi', x => x.ip === ip);
-  gPoints.selectAll('circle').attr('stroke', x => x.ip === ip ? '#fff' : 'none');
-  document.querySelectorAll('.arow[data-ip]').forEach(r => r.classList.toggle('choisi', r.dataset.ip === ip));
-  const lieu = [a.ville, a.pays].filter(Boolean).join(', ') || 'Unknown position';
+function rendreNiveau() {
+  const n = D.niveau || {}, b = $('niv');
+  b.className = 'niv ' + (n.code || '');
+  $('niv-v').textContent = n.texte || '--';
+  $('niv-i').className = 'fa-solid ' + (n.code === 'eleve' ? 'fa-triangle-exclamation' : n.code === 'moyen' ? 'fa-circle-exclamation' : 'fa-shield-halved');
+  b.title = (n.raisons || []).join('\n');
+  const st = $('status'), t = D.totaux || {};
+  st.className = 'online' + (n.code === 'eleve' ? ' down' : n.code === 'moyen' ? ' degraded' : '');
+  st.querySelector('span').textContent = (n.raisons || ['Level ' + (n.texte || '?')])[0] +
+    (t.reponses_1h != null ? ' (without the ' + nb(t.reponses_1h) + ' late replies and the research scanners)' : '');
+}
+
+const KPIS = [
+  { k: 'tentatives', t: 'Blocked attempts', c: '#ff3b5c', i: 'fa-crosshairs' },
+  { k: 'connexions', t: 'Blocked connections', c: '#3d9bff', i: 'fa-globe' },
+  { k: 'ips', t: 'Different IPs', c: '#a66bff', i: 'fa-user-secret' },
+  { k: 'pays', t: 'Countries detected', c: '#19e6c1', i: 'fa-earth-americas' },
+  { k: 'critiques', t: 'Critical alerts', c: '#ff9f1c', i: 'fa-triangle-exclamation' },
+];
+function releve(t) { return (HISTO || []).find(r => r.t === t) || null; }
+function valeurKpi(k) {
+  const t = (D && D.totaux) || {};
+  if (k === 'pays') {
+    const v = new Set(liste().map(a => a.code).filter(Boolean)).size;
+    const h0 = Math.floor(Date.now() / HEURE) * HEURE, r = per === '1h' ? releve(h0 - HEURE) : null;
+    return { v: v, avant: r ? r.np : null };
+  }
+  const c = KPI[per];
+  if (c && c.v && c.v[k]) return c.v[k];
+  const repli = per === '1h' ? { connexions: t.wan_1h, tentatives: t.tentatives_1h, ips: t.ips_net_1h, critiques: t.snort_p1_1h }[k] : k === 'connexions' ? t.wan_24h : null;
+  return { v: repli, avant: null, courbe: null };
+}
+function tendance(k, v, avant) {
+  if (avant == null || v == null) return { txt: '', c: '#a9c6ff' };
+  if (k === 'critiques') {
+    const d = v - avant;
+    return d > 0 ? { txt: '▲ +' + d, c: '#ffb547' } : d < 0 ? { txt: '▼ −' + (-d), c: '#36e39d' } : { txt: '= 0', c: '#a9c6ff' };
+  }
+  if (avant === 0) return v > 0 ? { txt: '▲', c: '#ffb547' } : { txt: '= 0%', c: '#a9c6ff' };
+  const p = Math.round((v - avant) / avant * 100);
+  return p > 0 ? { txt: '▲ +' + p + '%', c: '#ffb547' } : p < 0 ? { txt: '▼ −' + (-p) + '%', c: '#36e39d' } : { txt: '= 0%', c: '#a9c6ff' };
+}
+function courbeLisse(p) {
+  const n = p.length, dx = [], m = [], t = [];
+  for (let i = 0; i < n - 1; i++) { dx[i] = p[i + 1][0] - p[i][0]; m[i] = (p[i + 1][1] - p[i][1]) / dx[i]; }
+  t[0] = m[0]; t[n - 1] = m[n - 2];
+  for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : 3 * (dx[i - 1] + dx[i]) / ((2 * dx[i] + dx[i - 1]) / m[i - 1] + (dx[i] + 2 * dx[i - 1]) / m[i]);
+  let d = 'M' + p[0][0].toFixed(1) + ' ' + p[0][1].toFixed(1);
+  for (let i = 0; i < n - 1; i++) {
+    const h = dx[i] / 3;
+    d += 'C' + (p[i][0] + h).toFixed(1) + ' ' + (p[i][1] + t[i] * h).toFixed(1) + ' ' + (p[i + 1][0] - h).toFixed(1) + ' ' + (p[i + 1][1] - t[i + 1] * h).toFixed(1) + ' ' + p[i + 1][0].toFixed(1) + ' ' + p[i + 1][1].toFixed(1);
+  }
+  return d;
+}
+function courbeSvg(k, c, vals) {
+  if (!vals || vals.length < 2) return '<svg viewBox="0 0 240 48" preserveAspectRatio="none" aria-hidden="true"><path d="M0 44L240 44" stroke="' + c + '" stroke-width="2" fill="none" vector-effect="non-scaling-stroke" opacity=".5"/></svg>';
+  const max = Math.max(...vals), min = Math.min(...vals), n = vals.length;
+  const xy = vals.map((v, i) => [i / (n - 1) * 240, max === min ? 30 : 42 - (v - min) / (max - min) * 34]);
+  const pts = courbeLisse(xy);
+  return '<svg viewBox="0 0 240 48" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="sp-' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c + '" stop-opacity=".55"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></linearGradient></defs>' +
+    '<path d="' + pts + 'L240 48L0 48Z" fill="url(#sp-' + k + ')"/><path d="' + pts + '" fill="none" stroke="' + c + '" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke" style="filter:drop-shadow(0 0 4px ' + c + ')"/></svg>';
+}
+let MINI = '';
+function miniCarte() {
+  if (!MINI && G.pays2d.length) MINI = '<svg viewBox="' + G.vb + '" preserveAspectRatio="xMidYMin slice" aria-hidden="true" style="filter:drop-shadow(0 0 5px rgba(25,230,193,.55))">' +
+    G.pays2d.map(d => '<path d="' + d + '" fill="rgba(25,230,193,0.30)" stroke="rgba(130,255,228,0.8)" stroke-width="0.6"/>').join('') + '</svg>';
+  return MINI;
+}
+function rendreKpis() {
+  if (!D) return;
+  const comp = per === '1h' ? 'the previous hour' : 'the previous 24 hours';
+  $('kpis').innerHTML = KPIS.map(o => {
+    const x = valeurKpi(o.k), tr = tendance(o.k, x.v, x.avant);
+    const val = x.v == null ? '…' : nb(x.v);
+    return '<button type="button" class="pan carte kpi" data-kpi="' + o.k + '" aria-label="' + esc(o.t + ': ' + val + '. Open the history') + '" style="--kc:' + o.c + ';--kb:' + hexA(o.c, 0.55) + ';--kg:' + hexA(o.c, 0.22) + ';--kgi:' + hexA(o.c, 0.08) + '">' +
+      '<span class="l1"><i class="fa-solid ' + o.i + ' ic" aria-hidden="true"></i><span class="vals"><span class="v">' + val + '</span>' +
+      (tr.txt ? '<span class="tr" style="color:' + tr.c + '" title="Compared with ' + comp + ': ' + esc(x.avant == null ? '' : nb(x.avant)) + '">' + tr.txt + '</span>' : '') + '</span></span>' +
+      '<span class="t">' + esc(o.t) + '</span><span class="sp">' + (o.k === 'pays' ? miniCarte() : courbeSvg(o.k, o.c, x.courbe)) + '</span></button>';
+  }).join('');
+  const c = KPI[per];
+  if (c && c.erreur) $('kpis').title = 'Loki : ' + c.erreur; else $('kpis').removeAttribute('title');
+}
+
+function rendreFil() {
+  const ev = ((D && D.evenements) || []).filter(visible).sort((a, b) => b.t - a.t).slice(0, 7);
+  $('fil').innerHTML = ev.length ? ev.map(e =>
+    '<button type="button" class="ev" data-ip="' + esc(e.ip) + '" title="' + esc(e.ip + ' · ' + ([e.ville, e.pays].filter(Boolean).join(', ') || 'Unknown')) + '">' +
+    '<span class="pt" style="--c:' + coulEv(e) + '"></span><span class="dr">' + (drapeau(e.code) || '<i class="fa-solid fa-globe"></i>') + '</span>' +
+    '<span class="py">' + esc(e.pays || 'Unknown') + '</span><span class="ty">' + esc(typeEv(e)) + '</span><span class="h">' + heure(e.t) + '</span></button>').join('')
+    : '<p class="vide">No attempt in the last 15 minutes.</p>';
+}
+
+function pcts(arr) {
+  const tot = arr.reduce((a, b) => a + b, 0) || 1;
+  const raw = arr.map(v => v / tot * 100), fl = raw.map(Math.floor);
+  let reste = 100 - fl.reduce((a, b) => a + b, 0);
+  if (!arr.some(v => v > 0)) return arr.map(() => 0);
+  raw.map((v, i) => [v - fl[i], i]).sort((a, b) => b[0] - a[0]).forEach(x => { if (reste > 0) { fl[x[1]] += 1; reste -= 1; } });
+  return fl;
+}
+function rendreTypes() {
+  const l = liste(), cpt = TYPES.map(t => l.filter(a => (a.profil || '') === t[0]).length), tot = cpt.reduce((a, b) => a + b, 0), pc = pcts(cpt);
+  const C = 2 * Math.PI * 46;
+  let acc = 0, segs = '';
+  cpt.forEach((v, i) => {
+    if (!v) return;
+    const len = v / tot * C, lg = Math.max(0.1, len - 2.5);
+    segs += '<circle cx="60" cy="60" r="46" fill="none" stroke="' + TYPES[i][2] + '" stroke-width="14" stroke-dasharray="' + lg.toFixed(2) + ' ' + (C - lg).toFixed(2) + '" stroke-dashoffset="' + (-acc).toFixed(2) + '" style="filter:drop-shadow(0 0 4px ' + TYPES[i][2] + ')"/>';
+    acc += len;
+  });
+  let im = 0; cpt.forEach((v, i) => { if (v > cpt[im]) im = i; });
+  $('pan-types').innerHTML = '<span class="ptete"><span class="ti">Attack types</span><span class="sous">' + nb(tot) + ' IPs classified</span></span>' +
+    '<span class="corps"><svg width="124" height="124" viewBox="0 0 120 120" aria-hidden="true" style="flex:none"><g transform="rotate(-90 60 60)"><circle cx="60" cy="60" r="46" fill="none" stroke="rgba(120,160,255,0.13)" stroke-width="14"/>' + segs + '</g>' +
+    '<text x="60" y="61" text-anchor="middle" font-size="27" font-weight="700" fill="#ffffff" font-family="Barlow Semi Condensed, sans-serif">' + (tot ? pc[im] + '%' : '0') + '</text>' +
+    '<text x="60" y="80" text-anchor="middle" font-size="15" fill="#d5e3fb" font-family="Barlow Semi Condensed, sans-serif">' + (tot ? TYPES[im][1] : 'none') + '</text></svg>' +
+    '<span class="lg">' + TYPES.map((t, i) => '<span class="li"><span class="pt" style="--c:' + t[2] + '"></span><span class="nm">' + t[1] + '</span><span class="pc">' + pc[i] + '%</span></span>').join('') + '</span></span>';
+}
+
+function paysDe(l) {
+  const m = new Map();
+  l.forEach(a => { const k = a.code || '??'; const o = m.get(k) || { code: a.code || '', pays: a.pays || 'Unknown', n: 0 }; o.n += (a.n || 0) + (a.snort || 0); m.set(k, o); });
+  return [...m.values()].sort((a, b) => b.n - a.n);
+}
+function rendrePays() {
+  const l = liste(), pays = paysDe(l), tot = pays.reduce((s, x) => s + x.n, 0) || 1;
+  const max = Math.max(1, ...l.map(a => (a.n || 0) + (a.snort || 0)));
+  let carte = '';
+  if (G.proj2d) {
+    const grad = (id, c) => '<radialGradient id="' + id + '"><stop offset="0" stop-color="' + c + '" stop-opacity=".95"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>';
+    const pts = l.filter(aPos).sort((a, b) => (a.n + a.snort) - (b.n + b.snort)).map(a => {
+      const p = G.proj2d([a.lon, a.lat]); if (!p) return '';
+      const r = 1.6 + 3.4 * Math.sqrt(((a.n || 0) + (a.snort || 0)) / max), c = coulIp(a);
+      const id = c === COUL.rouge ? 'hp-r' : c === COUL.violet ? 'hp-v' : c === COUL.gris ? 'hp-g' : 'hp-o';
+      return '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + (r * 2.2).toFixed(2) + '" fill="url(#' + id + ')"/><circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + (r * 0.42).toFixed(2) + '" fill="#ffe8e0"/>';
+    }).join('');
+    carte = '<svg viewBox="' + G.vb + '" aria-hidden="true"><defs>' + grad('hp-r', COUL.rouge) + grad('hp-o', COUL.orange) + grad('hp-v', COUL.violet) + grad('hp-g', COUL.gris) + '</defs>' +
+      G.pays2d.map(d => '<path d="' + d + '" fill="#15418f" stroke="#5a9cf0" stroke-width="0.4"/>').join('') + pts + '</svg>';
+  }
+  const top = pays.slice(0, 5);
+  $('pan-pays').innerHTML = '<span class="ptete"><span class="ti">Top countries</span><span class="sous">' + (per === '1h' ? 'Last hour' : 'Last 24 h') + '</span></span>' + carte +
+    '<span class="top">' + (top.length ? top.map((x, i) => '<span class="r"><span class="rg">' + (i + 1) + '</span><span class="dr">' + (drapeau(x.code) || '') + '</span>' +
+      '<span class="el">' + esc(x.pays) + '</span><span class="bar"><span style="width:' + (x.n / top[0].n * 100).toFixed(1) + '%;background:linear-gradient(90deg,' + hexA(BARC[i], 0.35) + ',' + BARC[i] + ');box-shadow:0 0 10px ' + BARC[i] + '"></span></span>' +
+      '<span class="n">' + nb(x.n) + '</span><span class="n" style="color:#dbe7ff">' + pc1(x.n / tot * 100) + '</span></span>').join('') : '<span class="vide">No attempt.</span>') + '</span>';
+}
+
+function nice(x) { if (x <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(x))); const m = [1, 1.2, 1.6, 2, 2.4, 3, 4, 5, 6, 8, 10].find(k => k * p >= x - 1e-9); return m * p; }
+function lisse(pts, y0, y1) {
+  if (!pts.length) return '';
+  const cl = y => Math.max(y0, Math.min(y1, y));
+  let d = 'M' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1);
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i - 1] || pts[i], b = pts[i], c = pts[i + 1], e = pts[i + 2] || c;
+    d += 'C' + (b[0] + (c[0] - a[0]) / 6).toFixed(1) + ' ' + cl(b[1] + (c[1] - a[1]) / 6).toFixed(1) + ' ' + (c[0] - (e[0] - b[0]) / 6).toFixed(1) + ' ' + cl(c[1] - (e[1] - b[1]) / 6).toFixed(1) + ' ' + c[0].toFixed(1) + ' ' + c[1].toFixed(1);
+  }
+  return d;
+}
+const mbps = b => b / 1e6;
+const debit = v => (v >= 10 ? Math.round(v) : (Math.round(v * 10) / 10).toLocaleString(LOCALE)) + ' Mb/s';
+function rendreReseau() {
+  const tete = '<span class="ptete" style="flex-wrap:wrap;row-gap:6px"><span class="ti">Network activity (24 h)</span><span class="lgr"><span><span class="pt" style="--c:#2fd6ff"></span>Received</span><span><span class="pt" style="--c:#ff9f1c"></span>Sent</span></span></span>';
+  if (!TRAFIC) { $('pan-reseau').innerHTML = tete + '<span class="vide">Loading…</span>'; return; }
+  if (TRAFIC.erreur) { $('pan-reseau').innerHTML = tete + '<span class="vide">WAN traffic unavailable (' + esc(TRAFIC.erreur) + '): needs the n8n workflow "Trafic WAN" and the /trafic-wan/ relay</span>'; return; }
+  const debut = Date.now() - JOUR;
+  let pts = (TRAFIC.points || []).filter(p => p[0] >= debut).map(p => ({ t: p[0], d: mbps(p[1]), u: mbps(p[2]) }));
+  if (pts.length < 2) pts = (TRAFIC.heures || []).filter(h => h.t >= debut - HEURE).map(h => ({ t: h.t + HEURE / 2, d: mbps(h.down), u: mbps(h.up) }));
+  if (pts.length < 2) { $('pan-reseau').innerHTML = tete + '<span class="vide">No history yet: it fills every 5 minutes.</span>'; return; }
+  const parDemi = new Map();
+  pts.forEach(p => { const k = Math.floor(p.t / 1800000); const o = parDemi.get(k) || { t: k * 1800000 + 900000, d: 0, u: 0, n: 0 }; o.d += p.d; o.u += p.u; o.n++; parDemi.set(k, o); });
+  const P = [...parDemi.values()].sort((a, b) => a.t - b.t).map(o => ({ t: o.t, d: o.d / o.n, u: o.u / o.n }));
+  const LW = Math.max(280, Math.round(($('pan-reseau').clientWidth || 340) - 32)), LH = Math.round(Math.min(200, Math.max(150, LW * 0.42)));
+  const X0 = 58, X1 = LW - 8, Y0 = 12, Y1 = LH - 26, t0 = Date.now() - JOUR, t1 = Date.now();
+  const top = nice(Math.max(1, ...P.map(p => Math.max(p.d, p.u))) * 1.05);
+  const X = t => X0 + (t - t0) / (t1 - t0) * (X1 - X0), Y = v => Y1 - v / top * (Y1 - Y0);
+  const ld = lisse(P.map(p => [X(p.t), Y(p.d)]), Y0, Y1), lu = lisse(P.map(p => [X(p.t), Y(p.u)]), Y0, Y1);
+  const ferme = 'L' + X(P[P.length - 1].t).toFixed(1) + ' ' + Y1 + 'L' + X(P[0].t).toFixed(1) + ' ' + Y1 + 'Z';
+  const grille = [0, 0.5, 1].map(k => { const y = Y(top * k); return '<line x1="' + X0 + '" x2="' + X1 + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="rgba(120,170,255,0.16)"/><text x="' + (X0 - 6) + '" y="' + (y + 5).toFixed(1) + '" text-anchor="end" font-size="14" fill="#c9daf8">' + (k ? debit(top * k) : '0') + '</text>'; }).join('');
+  const d0 = new Date(t0); d0.setMinutes(0, 0, 0);
+  while (d0.getTime() < t0 || d0.getHours() % 6) d0.setHours(d0.getHours() + 1);
+  let xl = '';
+  for (let t = d0.getTime(); t <= t1; t += 6 * HEURE) xl += '<text x="' + X(t).toFixed(1) + '" y="' + (LH - 5) + '" text-anchor="middle" font-size="14" fill="#c9daf8">' + deux(new Date(t).getHours()) + ':00</text>';
+  const points = P.filter((p, i) => i % 4 === 2).map(p => '<circle cx="' + X(p.t).toFixed(1) + '" cy="' + Y(p.d).toFixed(1) + '" r="2.6" fill="#c4f4ff"/>').join('');
+  $('pan-reseau').innerHTML = tete + '<svg viewBox="0 0 ' + LW + ' ' + LH + '" aria-hidden="true" style="font-family:Barlow Semi Condensed, sans-serif"><defs>' +
+    '<linearGradient id="g-rd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2fd6ff" stop-opacity=".5"/><stop offset="1" stop-color="#2fd6ff" stop-opacity=".02"/></linearGradient>' +
+    '<linearGradient id="g-ru" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9f1c" stop-opacity=".55"/><stop offset="1" stop-color="#ff9f1c" stop-opacity=".03"/></linearGradient></defs>' +
+    grille + '<path d="' + lu + ferme + '" fill="url(#g-ru)"/><path d="' + ld + ferme + '" fill="url(#g-rd)"/>' +
+    '<path d="' + lu + '" fill="none" stroke="#ff9f1c" stroke-width="2" style="filter:drop-shadow(0 0 3px #ff9f1c)"/><path d="' + ld + '" fill="none" stroke="#2fd6ff" stroke-width="2" style="filter:drop-shadow(0 0 3px #2fd6ff)"/>' +
+    points + xl + '</svg>';
+}
+
+function rendreSvc() {
+  const etat = (nom, icone, o) => '<div class="svc ' + o.c + '"><span class="rond"><i class="fa-solid ' + icone + '" aria-hidden="true"></i></span><span><span class="n">' + nom + '</span><span class="e">' + o.t + '</span></span></div>';
+  const svc = re => {
+    if (!SVC) return { c: 'inc', t: SYS_ERR ? 'No answer' : 'Reading…' };
+    const s = SVC.find(x => re.test(String(x.name || '') + ' ' + String(x.description || '')));
+    if (!s) return { c: 'inc', t: 'Unknown' };
+    if (s.status === true || s.status === 'running') return { c: 'ok', t: 'Running' };
+    return s.enabled === false ? { c: 'inc', t: 'Disabled' } : { c: 'mal', t: 'Stopped' };
+  };
+  $('svcs').innerHTML =
+    etat('pfSense', 'fa-shield-halved', SYS ? { c: 'ok', t: 'Online' } : SYS_ERR ? { c: 'mal', t: 'No answer' } : { c: 'inc', t: 'Reading…' }) +
+    etat('Snort', 'fa-eye', svc(/snort/i)) +
+    etat('pfBlockerNG', 'fa-ban', svc(/pfb|pfblocker/i));
+}
+
+let HEX = '';
+function rendreBan() {
+  if (!HEX) {
+    const r = 13, w = r * Math.sqrt(3);
+    for (let row = 0; row < 4; row++) for (let col = 0; col < 7; col++) {
+      const cx = col * w + (row % 2 ? w / 2 : 0), cy = row * r * 1.5; let d = '';
+      for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3; d += (k ? 'L' : 'M') + (cx + r * Math.cos(a)).toFixed(1) + ' ' + (cy + r * Math.sin(a)).toFixed(1); }
+      HEX += '<path d="' + d + 'z" fill="none" stroke="currentColor" stroke-width=".9" stroke-opacity="' + (0.2 + 0.6 * ((row * 7 + col * 3) % 5) / 5).toFixed(2) + '"/>';
+    }
+  }
+  const p1 = ((D && D.totaux) || {}).snort_p1_1h || 0;
+  const b = $('ban');
+  b.className = 'pan ban ' + (p1 ? 'mal' : 'ok');
+  b.innerHTML = '<svg viewBox="-14 -14 190 64" aria-hidden="true" style="color:var(--bc)">' + HEX + '</svg>' +
+    '<i class="fa-solid ' + (p1 ? 'fa-triangle-exclamation' : 'fa-circle-check') + '" aria-hidden="true"></i><div class="tx">' +
+    (p1 ? '<div class="t1">' + nb(p1) + (p1 > 1 ? ' critical alerts' : ' critical alert') + ' in the last hour</div><div class="t2">Priority 1 Snort alerts coming from the internet: see the feed</div>'
+      : '<div class="t1">No critical alert right now</div><div class="t2">No priority 1 Snort alert in the last hour</div>') + '</div>';
+}
+
+function rendreBas() {
+  const mq = D.masquees, pl = (n, un, plusieurs) => n + ' ' + (n > 1 ? plusieurs : un);
+  let txt = 'Every one of these connections was already blocked by pfSense: the page shows where the attempts come from, not intrusions.';
+  if (mq) {
+    const m = [];
+    if (mq.appareils) m.push(pl(mq.appareils, 'device of yours (WireGuard from outside)', 'devices of yours (WireGuard from outside)'));
+    if (mq.reseaux) m.push(pl(mq.reseaux, 'VPN network', 'VPN networks'));
+    txt += ' Hidden so you are not counted yourself: ' + (m.length ? m.join(' and ') : 'nothing right now') + (mq.adresses ? ', that is ' + pl(mq.adresses, 'address removed', 'addresses removed') + ' from the data' : '') + '.';
+  }
+  const nRep = listePeriode().filter(a => a.cat === 'reponse').length;
+  if (nRep && !montrerRep) txt += ' ' + pl(nRep, 'late reply hidden', 'late replies hidden') + ' ("Late replies" switch at the top).';
+  $('maj').textContent = txt;
+  const g = D.geo || {}, age = Math.round((Date.now() - Date.parse(D.maj)) / 60000);
+  $('updated').textContent = 'n8n data from ' + heure(Date.parse(D.maj)) + ' (' + (age <= 0 ? 'less than a minute' : age + ' min') +
+    ') · MaxMind GeoLite positions: ' + nb(g.en_cache) + ' in memory, ' + nb(g.recherches_aujourdhui) + ' lookups today' +
+    (g.erreur ? ' · MaxMind error: ' + g.erreur : '') + ((D.erreurs || []).length ? ' · failed Loki queries: ' + D.erreurs.length : '') +
+    (D.histo_heures != null ? ' · n8n history: ' + nb(D.histo_heures) + ' h' : '');
+}
+
+let minuteries = [];
+function rejouer() {
+  minuteries.forEach(clearTimeout); minuteries = [];
+  const ev = ((D && D.evenements) || []).filter(e => typeof e.t === 'number').sort((a, b) => a.t - b.t);
+  if (!ev.length) return;
+  const t0 = ev[0].t, duree = Math.max(1, ev[ev.length - 1].t - t0);
+  ev.forEach(e => minuteries.push(setTimeout(() => tir(e), (e.t - t0) / duree * (REJOUER_MS - 5000))));
+}
+const cleEv = e => e.t + '|' + e.ip + '|' + (e.port || '') + '|' + (e.type || '');
+let vusVeille = new Set(), derniereVeille = null, dernierEv = Date.now();
+function tir(e) {
+  if (!visible(e)) return;
+  dernierEv = Date.now();
+  if (enVeille) {
+    const k = cleEv(e);
+    if (vusVeille.has(k)) return;
+    vusVeille.add(k); if (vusVeille.size > 5000) vusVeille = new Set([...vusVeille].slice(-2500));
+    cartesVeille(e);
+    $('vfil').innerHTML = '<span class="h">' + heure(e.t).slice(0, 5) + '</span>' + (e.type === 'snort' ? esc(e.sig || 'Snort alert') : esc(e.proto ? e.proto.toUpperCase() : '') + (e.port ? ' ' + esc(nomPort(e.port)) : '')) + ' · ' + drapeau(e.code) + ' ' + esc(e.pays || 'Unknown');
+  }
+  if (document.hidden || reduit.matches || !aPos(e) || !G.terre) return;
+  G.tirs.push({ e: e, debut: performance.now(), col: coulEv(e), pts: pointsArc(e, maison()) });
+  boucle();
+}
+
+let enVeille = false, veilleDepuis = 0, minuterieVeille = null;
+const NUIT_DEBUT = 23, NUIT_FIN = 6, CALME_MS = 10 * 60 * 1000;
+const FORCER_NUIT = new URLSearchParams(location.search).get('nuit') === '1';
+function majVeille() {
+  if (!enVeille) return;
+  const d = new Date();
+  $('vh').textContent = d.toLocaleTimeString('en-CA', { hour: '2-digit', minute: '2-digit', hour12: false });
+  $('vd').textContent = d.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
+  if (D) {
+    const n = D.niveau || {}, t = D.totaux || {};
+    $('vniv').className = 'vniv ' + (n.code || '');
+    $('vniv').querySelector('.v').textContent = n.texte || '--';
+    $('vn1').textContent = nb(t.wan_1h);
+    $('vn24').textContent = nb(t.wan_24h);
+  }
+  const calme = !D || !D.niveau || !D.niveau.code || D.niveau.code === 'faible';
+  const h = d.getHours();
+  const nuit = FORCER_NUIT || (calme && (h >= NUIT_DEBUT || h < NUIT_FIN || Date.now() - dernierEv > CALME_MS));
+  $('veille').classList.toggle('nuit', nuit);
+  G.facteur = nuit ? 0.35 : 1;
+  const il = $('vilya');
+  if (derniereVeille && il) il.textContent = ilya(derniereVeille.t);
+}
+function decaler() {
+  const dx = Math.round((Math.random() - 0.5) * 12), dy = Math.round((Math.random() - 0.5) * 12);
+  COUCHE.querySelector('#veille .vint').style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+}
+function entrerVeille() {
+  if (enVeille) return;
+  enVeille = true; veilleDepuis = performance.now();
+  fermer();
+  $('veille').classList.add('actif'); $('veille').setAttribute('aria-hidden', 'false');
+  document.documentElement.style.overflow = 'hidden';
+  $('vglobe').appendChild($('globe-hote'));
+  $('vfil').innerHTML = ''; $('vcartes').innerHTML = '';
+  vusVeille = new Set(); derniereVeille = null;
+  majVeille(); decaler();
+  minuterieVeille = setInterval(() => { majVeille(); if (new Date().getSeconds() < 5) decaler(); }, 5000);
+  if (document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+  $('veille').classList.add('indice'); setTimeout(() => $('veille').classList.remove('indice'), 4000);
+  dessinerGlobe(performance.now());
+}
+function sortirVeille() {
+  if (!enVeille || performance.now() - veilleDepuis < 1200) return;
+  enVeille = false; G.facteur = 1;
+  clearInterval(minuterieVeille);
+  $('veille').classList.remove('actif', 'nuit'); $('veille').setAttribute('aria-hidden', 'true');
+  document.documentElement.style.overflow = '';
+  $('centre').insertBefore($('globe-hote'), $('centre').firstChild);
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  dessinerGlobe(performance.now());
+}
+function cartesVeille(e) {
+  const snort = e.type === 'snort';
+  const niv = (D && D.niveau && D.niveau.code) || 'faible';
+  $('vcartes').className = 'vcartes ' + niv;
+  const carte = (titre, valeur, cls, sous) => '<div class="vcarte"><div class="t">' + titre + '</div><div class="v ' + (cls || '') + '">' + valeur + '</div>' + (sous ? '<div class="sv">' + sous + '</div>' : '') + '</div>';
+  const quoi = (e.proto || e.port) ? esc(e.proto ? e.proto.toUpperCase() : '') + (e.port ? ' ' + esc(String(e.port)) : '') : esc(e.sig || 'Snort alert');
+  const svcNom = snort ? esc(e.sig || 'Snort alert') : e.port && PORTS[e.port] ? esc(PORTS[e.port]) : '';
+  derniereVeille = e;
+  const tags = (snort ? tagSnort(e) : '') + tagCat(e) +
+    (e.profil ? '<span class="tag p">' + esc(PROFILS_COURTS[e.profil]) + '</span>' : '') + tagSens(e) + tagGrp(e) +
+    (!snort && !e.cat && !e.profil ? '<span class="tag b">Blocked</span>' : '');
+  $('vcartes').innerHTML =
+    carte('IP ADDRESS', esc(e.ip || '?'), '', e.org ? '<span class="org">' + esc(e.org) + '</span>' : '') +
+    carte('LAST ATTEMPT · ' + heure(e.t).slice(0, 5), quoi, '', (svcNom ? svcNom + '<br>' : '') + '<span id="vilya">' + esc(ilya(e.t)) + '</span>') +
+    (drapeau(e.code) ? carte('FLAG', drapeau(e.code), 'dr') : '') +
+    carte('COUNTRY', esc(e.pays || 'Unknown'), '', esc(e.ville || '')) +
+    (tags ? carte('LABELS', '', '', '<div class="tags">' + tags + '</div>') : '');
+}
+
+
+const PERS = [['1j', '1 day', 1], ['3j', '3 days', 3], ['7j', '7 days', 7], ['30j', '30 days', 30]];
+let FEN = null, jeton = 0;
+function ouvrir(f) {
+  FEN = Object.assign({ p: '1j', filtre: '', tout: false }, f);
+  $('fen-fond').hidden = false;
+  rendreFen();
+  const b = $('fen').querySelector('.fermer');
+  if (b) b.focus({ preventScroll: true });
+}
+function fermer() { $('fen-fond').hidden = true; FEN = null; jeton++; }
+
+function plan(jours) {
+  const pasH = { 1: 1, 3: 2, 7: 6, 30: 24 }[jours], n = { 1: 24, 3: 36, 7: 28, 30: 30 }[jours];
+  const d = new Date();
+  if (pasH === 24) d.setHours(24, 0, 0, 0); else { d.setMinutes(0, 0, 0); d.setHours(Math.floor(d.getHours() / pasH) * pasH + pasH); }
+  const fin = d.getTime(), pas = pasH * HEURE, debuts = [];
+  for (let i = n; i >= 1; i--) debuts.push(fin - i * pas);
+  return { debuts: debuts, pas: pas, pasH: pasH, n: n, fin: fin };
+}
+function lbl(t, pasH, court) {
+  const d = new Date(t), jour = d.toLocaleDateString(LOCALE, { weekday: 'short' }) + ' ' + d.getDate(), mois = d.toLocaleDateString(LOCALE, { month: 'short' });
+  if (pasH >= 24) return court ? mois + ' ' + d.getDate() : jour + ' ' + mois;
+  if (court && pasH === 1) return deux(d.getHours()) + ':00';
+  if (court && pasH === 6) return jour;
+  return jour + ' · ' + deux(d.getHours()) + ':00';
+}
+const UNITE = { 1: 'per hour', 2: 'per 2 h slot', 6: 'per 6 h slot', 24: 'per day' };
+
+function graphe(o) {
+  const P = o.plan, n = P.n, X0 = 70, X1 = 888, Y0 = 18, Y1 = 232, slot = (X1 - X0) / n, bw = Math.max(2, slot * 0.64);
+  const haut = i => o.empile ? o.series.reduce((s, x) => s + (x.vals[i] || 0), 0) : Math.max(...o.series.map(x => x.vals[i] || 0));
+  let max = 0; for (let i = 0; i < n; i++) max = Math.max(max, haut(i));
+  const top = nice(Math.max(max * 1.12, o.min || 4)), hY = v => v / top * (Y1 - Y0);
+  const fmt = o.fmt || nb;
+  let s = '<svg viewBox="0 0 900 270" role="img" aria-label="' + esc(o.aria) + '" style="font-family:Barlow Semi Condensed, sans-serif"><defs>' +
+    o.series.map((x, k) => '<linearGradient id="hg' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + x.c + '" stop-opacity="' + (o.aires ? 0.5 : 0.95) + '"/><stop offset="1" stop-color="' + x.c + '" stop-opacity="' + (o.aires ? 0.03 : 0.25) + '"/></linearGradient>').join('') + '</defs>';
+  for (let k = 0; k <= 4; k++) {
+    const v = top * k / 4, y = Y1 - hY(v);
+    s += '<line x1="' + X0 + '" x2="890" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="rgba(120,170,255,0.16)"/><text x="' + (X0 - 8) + '" y="' + (y + 5).toFixed(1) + '" text-anchor="end" font-size="15" fill="#c9daf8">' + (k ? fmt(v) + (o.unite || '') : '0') + '</text>';
+  }
+  const bulle = i => esc(lbl(P.debuts[i], P.pasH, false) + ': ' + o.series.map(x => (o.series.length > 1 ? x.nom + ' ' : '') + fmt(x.vals[i] || 0) + (o.unite || '')).join(' · '));
+  if (o.aires) {
+    const X = i => X0 + (i + 0.5) * slot;
+    o.series.forEach((x, k) => {
+      const l = lisse(x.vals.map((v, i) => [X(i), Y1 - hY(v || 0)]), Y0, Y1);
+      s += '<path d="' + l + 'L' + X(n - 1).toFixed(1) + ' ' + Y1 + 'L' + X(0).toFixed(1) + ' ' + Y1 + 'Z" fill="url(#hg' + k + ')"/><path d="' + l + '" fill="none" stroke="' + x.c + '" stroke-width="2.4" style="filter:drop-shadow(0 0 4px ' + x.c + ')"/>';
+    });
+    for (let i = 0; i < n; i++) s += '<rect x="' + (X0 + i * slot).toFixed(1) + '" y="' + Y0 + '" width="' + slot.toFixed(1) + '" height="' + (Y1 - Y0) + '" fill="transparent"><title>' + bulle(i) + '</title></rect>';
+  } else {
+    let pk = -1, pv = 0;
+    for (let i = 0; i < n; i++) {
+      const x = (X0 + i * slot + (slot - bw) / 2).toFixed(1);
+      let y = Y1;
+      o.series.forEach((se, k) => {
+        const v = se.vals[i] || 0; if (v <= 0) return;
+        const h = Math.max(o.empile ? 0.6 : 2, hY(v)); y -= h;
+        s += '<rect x="' + x + '" y="' + y.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(0.6, h - (o.empile ? 0.8 : 0)).toFixed(1) + '" rx="' + (o.empile ? 1.5 : Math.min(4, bw / 3)).toFixed(1) + '" fill="' + (o.empile ? se.c : 'url(#hg' + k + ')') + '"><title>' + bulle(i) + '</title></rect>';
+      });
+      if (!o.empile && haut(i) > pv) { pv = haut(i); pk = i; }
+    }
+    if (!o.empile && pk >= 0) {
+      const c = o.series[0].c, h = Math.max(2, hY(pv));
+      s += '<rect x="' + (X0 + pk * slot + (slot - bw) / 2).toFixed(1) + '" y="' + (Y1 - h).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="' + Math.min(4, bw / 3).toFixed(1) + '" fill="' + c + '" style="filter:drop-shadow(0 0 6px ' + c + ')"><title>' + bulle(pk) + '</title></rect>' +
+        '<text x="' + (X0 + pk * slot + slot / 2).toFixed(1) + '" y="' + Math.max(14, Y1 - h - 8).toFixed(1) + '" text-anchor="middle" font-size="15" font-weight="600" fill="#ffffff">' + fmt(pv) + '</text>';
+    }
+  }
+  let idx = [];
+  if (P.pasH === 6) P.debuts.forEach((t, i) => { if (new Date(t).getHours() === 0) idx.push(i); });
+  else for (let j = 0; j < 6; j++) idx.push(Math.round(j * (n - 1) / 5));
+  idx = idx.filter((v, i, a) => a.indexOf(v) === i);
+  idx.forEach((i, j) => {
+    let x = X0 + i * slot + slot / 2, an = 'middle';
+    if (P.pasH === 6 || j === 0) { x = X0 + i * slot; an = 'start'; } else if (j === idx.length - 1) { x = X0 + (i + 1) * slot; an = 'end'; }
+    s += '<text x="' + x.toFixed(1) + '" y="260" text-anchor="' + an + '" font-size="15" fill="#c9daf8">' + esc(lbl(P.debuts[i], P.pasH, true)) + '</text>';
+  });
+  return s + '</svg>';
+}
+
+function coque(o) {
+  const f = $('fen');
+  f.className = 'fen' + (o.large ? ' large' : '');
+  f.style.setProperty('--fc', o.c); f.style.setProperty('--fg', hexA(o.c, 0.32));
+  f.innerHTML = '<div class="fen-tete"><span class="pt"></span><div style="flex:1;min-width:0"><h3 id="fen-titre">' + esc(o.titre) + '</h3>' + (o.sous ? '<div class="fsous">' + esc(o.sous) + '</div>' : '') + '</div>' +
+    '<button type="button" class="fermer" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>' +
+    (o.periodes ? '<div class="pers" role="group" aria-label="Period">' + PERS.map(p => '<button type="button" class="pil' + (FEN.p === p[0] ? ' actif' : '') + '" data-per="' + p[0] + '" aria-pressed="' + (FEN.p === p[0]) + '">' + p[1] + '</button>').join('') + '</div>' : '<div style="height:14px"></div>') +
+    '<div class="stats" id="fen-stats"></div><div class="fcorps" id="fen-corps">' + (o.corps || '<p class="chargement">Loading…</p>') + '</div><div class="fbas" id="fen-bas"></div>';
+}
+const stat = (l, v, i) => '<div class="stat"><div class="l">' + esc(l) + '</div><div class="v" title="' + esc(v) + '">' + esc(v) + '</div><div class="i">' + esc(i || '') + '</div></div>';
+const legende = (items, note) => items.map(x => '<span class="leg"><i style="--c:' + x.c + '"></i>' + esc(x.nom) + '</span>').join('') + (note ? '<span class="note" style="margin:0 0 0 auto">' + note + '</span>' : '');
+
+async function rendreFen() {
+  if (!FEN) return;
+  const f = FEN, mon = ++jeton;
+  const toujours = () => mon === jeton && FEN === f;
+  const jours = (PERS.find(p => p[0] === f.p) || PERS[0])[2];
+  try {
+    if (f.type === 'kpi') await fenKpi(f, jours, toujours);
+    else if (f.type === 'types') await fenTypes(f, jours, toujours);
+    else if (f.type === 'paysTop') await fenPays(f, jours, toujours);
+    else if (f.type === 'reseau') await fenReseau(f, jours, toujours);
+    else if (f.type === 'journal') fenJournal();
+    else if (f.type === 'ips') fenIps(f);
+    else if (f.type === 'portes') fenPortes(f);
+    else if (f.type === 'fiche') fenFiche(f);
+    else if (f.type === 'niveau') fenNiveau();
+    else fenInfo(f.sujet || '');
+  } catch (e) {
+    if (toujours()) $('fen-corps').innerHTML = '<p class="chargement">History unavailable (' + esc(e.message || e) + ')</p>';
+  }
+}
+
+const NOTES = {
+  tentatives: "Connections blocked on the WAN, without the late replies (source port 443, 80, 53 or 123 to a port 1024 or higher at your place). Research scanners are counted; the threat level removes them, hence a lower number in its text. Read from Loki.",
+  connexions: 'Every connection from the internet blocked by pfSense on the WAN (' + WAN_INTERFACE + '). Each try counts, even a resend. Read from Loki.',
+  ips: 'Different IP addresses in each slot, without the late replies: the same IP can come back in several slots. Read from Loki.',
+  critiques: 'Priority 1 Snort alerts coming from the internet (the word "attack" is kept for them). Read from Loki.',
+};
+async function fenKpi(f, jours, toujours) {
+  const o = KPIS.find(x => x.k === f.k), P = plan(jours);
+  coque({ titre: o.t, sous: f.k === 'pays' ? 'Countries the attempts come from (hourly records of n8n)' : NOTES[f.k].split('. ')[0], c: o.c, periodes: true });
+  if (f.k === 'pays') return fenPaysKpi(f, P, jours, toujours, o);
+  const fen = P.pasH + 'h';
+  let vals;
+  if (f.k === 'ips' && jours > 1) {
+    $('fen-corps').innerHTML = '<p class="chargement">Loading ' + jours + ' days from Loki (' + P.n + ' queries, a few seconds)…</p>';
+    vals = await parLots(P.debuts.map(d => () => lokiNum(exprLoki('ips', fen) + ' or vector(0)', Math.min(Date.now(), d + P.pas) / 1000)), 4);
+  } else {
+    if (jours >= 30) $('fen-corps').innerHTML = '<p class="chargement">Loading 30 days from Loki (a few seconds)…</p>';
+    vals = await lokiSerie(exprLoki(f.k, fen), Math.round((P.debuts[0] + P.pas) / 1000), P.pas / 1000, P.n);
+  }
+  if (!toujours()) return;
+  const total = vals.reduce((a, b) => a + b, 0);
+  let pk = 0; vals.forEach((v, i) => { if (v > vals[pk]) pk = i; });
+  const moy = total / P.n;
+  $('fen-stats').innerHTML = f.k === 'ips'
+    ? stat('Average', dec1(moy), 'IPs ' + UNITE[P.pasH]) + stat('Peak', nb(vals[pk]), vals[pk] ? lbl(P.debuts[pk], P.pasH, false) : 'none') + stat('Current slot', nb(vals[P.n - 1]), lbl(P.debuts[P.n - 1], P.pasH, false))
+    : stat('Total', nb(total), (PERS.find(p => p[0] === f.p) || PERS[0])[1]) + stat('Average', dec1(moy), UNITE[P.pasH]) + stat('Peak', nb(vals[pk]), vals[pk] ? lbl(P.debuts[pk], P.pasH, false) : 'none');
+  $('fen-corps').innerHTML = graphe({ plan: P, series: [{ nom: o.t, c: o.c, vals: vals }], aria: 'Bar chart: ' + o.t + ', ' + jours + ' day(s)' }) + '<p class="note">' + esc(NOTES[f.k]) + '</p>';
+}
+
+async function relevesPour(P) {
+  if (!HISTO) await chargerHisto();
+  const H = HISTO || [];
+  const par = P.debuts.map(() => []);
+  H.forEach(r => { const i = Math.floor((r.t - P.debuts[0]) / P.pas); if (i >= 0 && i < P.n) par[i].push(r); });
+  return { H: H, par: par };
+}
+function noteReleves(H, P) {
+  if (!H.length) return 'No records yet: install "Etiqueter menaces" v2026.12.20-1 and "Lire carte" v2026.12.20-1 in n8n; the history then fills hour by hour.';
+  const d = H[0].t;
+  return d > P.debuts[0] ? 'Hourly records of n8n since ' + new Date(d).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' }) + ' at ' + deux(new Date(d).getHours()) + ':00: the history fills over time (31 days kept).' : 'Hourly records of n8n (31 days kept).';
+}
+async function fenPaysKpi(f, P, jours, toujours, o) {
+  const { H, par } = await relevesPour(P);
+  if (!toujours()) return;
+  const vals = par.map(rs => new Set([].concat(...rs.map(r => (r.py || []).map(x => x[0]))).filter(c => c && c !== '??')).size);
+  const tous = new Set([].concat(...H.filter(r => r.t >= P.debuts[0]).map(r => (r.py || []).map(x => x[0]))).filter(c => c && c !== '??'));
+  let pk = 0; vals.forEach((v, i) => { if (v > vals[pk]) pk = i; });
+  $('fen-stats').innerHTML = stat('Different countries', nb(tous.size), (PERS.find(p => p[0] === f.p) || PERS[0])[1]) + stat('Average', dec1(vals.reduce((a, b) => a + b, 0) / P.n), 'countries ' + UNITE[P.pasH]) + stat('Peak', nb(vals[pk]), vals[pk] ? lbl(P.debuts[pk], P.pasH, false) : 'none');
+  $('fen-corps').innerHTML = graphe({ plan: P, series: [{ nom: o.t, c: o.c, vals: vals }], aria: 'Bar chart: countries detected, ' + jours + ' day(s)' }) + '<p class="note">' + esc(noteReleves(H, P)) + ' Only the top 10 countries of each hour are kept.</p>';
+}
+
+async function fenTypes(f, jours, toujours) {
+  coque({ titre: 'Attack types', sous: 'IPs classified by type (average per hour), without the late replies', c: '#2fd6ff', periodes: true });
+  const P = plan(jours), { H, par } = await relevesPour(P);
+  if (!toujours()) return;
+  const series = TYPES.map((t, k) => ({ nom: t[1], c: t[2], vals: par.map(rs => rs.length ? rs.reduce((s, r) => s + ((r.ty || [])[['balayage', 'ciblee', 'bruit', 'mixte'].indexOf(t[0])] || 0), 0) / rs.length : 0) }));
+  const sommes = series.map(se => se.vals.reduce((a, b) => a + b, 0)), pc = pcts(sommes);
+  $('fen-stats').innerHTML = TYPES.map((t, k) => stat(t[1], pc[k] + '%', 'of classified IPs')).join('');
+  const ports = (((D && D.periodes) || {})[per] || {}).ports || [];
+  const maxP = Math.max(1, ...ports.map(x => x.n));
+  $('fen-corps').innerHTML = graphe({ plan: P, series: series, empile: true, fmt: dec1, aria: 'Stacked bars: attack types, ' + jours + ' day(s)' }) +
+    '<p class="note">' + esc(noteReleves(H, P)) + ' <button type="button" class="binfo" data-info="" aria-label="How the type is decided"><i class="fa-solid fa-circle-info"></i></button></p>' +
+    '<h4 style="margin:16px 0 8px;font-size:20px">Ports hit (' + nomPer() + ')</h4>' +
+    (ports.length ? ports.map(x => '<div class="tl" style="grid-template-columns:minmax(0,1fr) minmax(80px,2fr) 70px"><span class="el">' + esc(nomPort(x.port)) + '</span><span class="bar"><span style="width:' + Math.max(4, x.n / maxP * 100).toFixed(1) + '%;background:linear-gradient(90deg,#ff4d4d,#ff8c42)"></span></span><span class="n">' + nb(x.n) + '</span></div>').join('') : '<p class="vide">No port.</p>');
+  $('fen-bas').innerHTML = legende(TYPES.map(t => ({ nom: t[1], c: t[2] })));
+}
+
+const NOMS = (() => { try { return new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) { return null; } })();
+const nomPays = c => { if (!c || c === '??') return 'Unknown'; const a = listePeriode().find(x => x.code === c); if (a && a.pays) return a.pays; try { return NOMS ? NOMS.of(c) : c; } catch (e) { return c; } };
+async function fenPays(f, jours, toujours) {
+  coque({ titre: 'Top countries', sous: 'Countries the blocked attempts come from (hourly records of n8n, without the late replies)', c: '#ff3b5c', periodes: true });
+  const P = plan(jours), { H } = await relevesPour(P);
+  if (!toujours()) return;
+  const m = new Map();
+  H.filter(r => r.t >= P.debuts[0]).forEach(r => (r.py || []).forEach(([c, n]) => m.set(c, (m.get(c) || 0) + n)));
+  const rangs = [...m].filter(([c]) => c !== '??').sort((a, b) => b[1] - a[1]), tot = [...m.values()].reduce((a, b) => a + b, 0) || 1;
+  $('fen-stats').innerHTML = stat('Different countries', nb(rangs.length), (PERS.find(p => p[0] === f.p) || PERS[0])[1]) + stat('Attempts recorded', nb(tot), 'blocks and alerts') + stat('Country no. 1', rangs.length ? nomPays(rangs[0][0]) : '--', rangs.length ? pc1(rangs[0][1] / tot * 100) + ' of attempts' : '');
+  const top = rangs.slice(0, 10);
+  $('fen-corps').innerHTML = '<div class="tab"><div style="min-width:480px">' + (top.length ? top.map(([c, n], i) => { const col = BARC[Math.min(i, 4)];
+    return '<div class="tl" style="grid-template-columns:26px 28px 170px minmax(60px,1fr) 90px 74px"><span class="n" style="color:#cfe0ff">' + (i + 1) + '</span><span class="dr">' + drapeau(c) + '</span><span class="el">' + esc(nomPays(c)) + '</span>' +
+      '<span class="bar" style="height:10px"><span style="width:' + (n / top[0][1] * 100).toFixed(1) + '%;background:linear-gradient(90deg,' + hexA(col, 0.35) + ',' + col + ');box-shadow:0 0 10px ' + col + '"></span></span><span class="n">' + nb(n) + '</span><span class="n" style="color:#dbe7ff">' + pc1(n / tot * 100) + '</span></div>'; }).join('')
+    : '<p class="vide">No record for this period.</p>') + '</div></div><p class="note">' + esc(noteReleves(H, P)) + '</p>';
+}
+
+async function fenReseau(f, jours, toujours) {
+  coque({ titre: 'Network activity', sous: 'Average WAN traffic, received and sent (n8n workflow "Trafic WAN", measured every 5 minutes)', c: '#2fd6ff', periodes: true });
+  const P = plan(jours), d = await trafic(jours);
+  if (!toujours()) return;
+  const S = P.debuts.map(() => ({ d: 0, u: 0, m: 0 }));
+  (d.heures || []).forEach(h => { const i = Math.floor((h.t - P.debuts[0]) / P.pas); if (i >= 0 && i < P.n) { const m = h.mesures || 12; S[i].d += h.down * m; S[i].u += h.up * m; S[i].m += m; } });
+  const down = S.map(x => x.m ? mbps(x.d / x.m) : 0), up = S.map(x => x.m ? mbps(x.u / x.m) : 0);
+  const go = k => S.reduce((s, x) => s + x[k] * 300 / 8, 0) / 1e9;
+  let pk = 0; down.forEach((v, i) => { if (v > down[pk]) pk = i; });
+  $('fen-stats').innerHTML = stat('Received', dec1(go('d')) + ' GB', (PERS.find(p => p[0] === f.p) || PERS[0])[1]) + stat('Sent', dec1(go('u')) + ' GB', (PERS.find(p => p[0] === f.p) || PERS[0])[1]) + stat('Peak received', debit(down[pk]), 'average ' + UNITE[P.pasH] + ' · ' + lbl(P.debuts[pk], P.pasH, false));
+  $('fen-corps').innerHTML = (d.heures || []).length ? graphe({ plan: P, aires: true, unite: ' Mb/s', min: 1, fmt: v => (v >= 10 ? nb(v) : dec1(v)), series: [{ nom: 'Received', c: '#2fd6ff', vals: down }, { nom: 'Sent', c: '#ff9f1c', vals: up }], aria: 'Curves: traffic received and sent, ' + jours + ' day(s)' })
+    : '<p class="chargement">No history yet: it fills every 5 minutes.</p>';
+  $('fen-bas').innerHTML = legende([{ nom: 'Received', c: '#2fd6ff' }, { nom: 'Sent', c: '#ff9f1c' }]);
+}
+
+function lieuDe(a) { return [a.ville, a.pays].filter(Boolean).join(', ') || 'Unknown'; }
+function fenJournal() {
+  const ev = ((D && D.evenements) || []).filter(visible).sort((a, b) => b.t - a.t);
+  coque({ titre: 'Threat feed', sous: 'The last ' + ev.length + ' attempts (last ' + ((D && D.minutes_fil) || 15) + ' minutes), most recent at the top', c: '#3d9bff', large: true });
+  const t = D.totaux || {};
+  $('fen-stats').innerHTML = stat('Blocked connections', nb(t.wan_1h), 'last hour') + stat('Snort alerts', nb(t.snort_1h), 'last hour') + stat('Different IPs', nb(t.ips_net_1h), 'last hour, without replies and scanners');
+  const cols = 'grid-template-columns:96px minmax(150px,1fr) 150px minmax(170px,1fr) minmax(200px,1.5fr)';
+  $('fen-corps').innerHTML = '<div class="tab"><div style="min-width:800px"><div class="tl th" style="' + cols + '"><span>Time</span><span>Country</span><span>IP address</span><span>Type</span><span>Detail</span></div>' +
+    (ev.map(e => '<button type="button" class="tl" data-ip="' + esc(e.ip) + '" style="' + cols + '"><span style="display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums"><span class="pt" style="--c:' + coulEv(e) + '"></span>' + heure(e.t) + '</span>' +
+      '<span class="el">' + drapeau(e.code) + ' ' + esc(lieuDe(e)) + '</span><span class="ip">' + esc(e.ip) + '</span><span class="el">' + esc(typeEv(e)) + '</span>' +
+      '<span class="el">' + (e.type === 'snort' ? tagSnort(e) + esc(e.sig || 'alert') : (evSens(e) ? '<span class="tag sens">Sensitive port</span>' : '') + esc(e.proto ? e.proto.toUpperCase() : '') + (e.port ? ' port ' + esc(nomPort(e.port)) : '')) + '</span></button>').join('') ||
+      '<p class="vide">No attempt in the last 15 minutes.</p>') + '</div></div><p class="note">Tap a row for the IP card. The shots on the globe replay these minutes in 5 minutes.</p>';
+}
+
+function fenIps(f) {
+  const l = liste();
+  coque({ titre: 'Most active IPs (' + nomPer() + ')', sous: 'The 40 addresses with the most blocked connections, with their type', c: '#a66bff', large: true });
+  const nbP = k => l.filter(a => (a.profil || '') === k).length;
+  const filtres = [['', 'All · ' + l.length]].concat(Object.keys(PROFILS).map(k => [k, PROFILS[k] + ' · ' + nbP(k)])).concat([['sens', 'Sensitive port · ' + l.filter(aSens).length], ['grp', 'Same provider · ' + l.filter(a => a.groupe).length]]);
+  const garde = a => !f.filtre || (f.filtre === 'sens' ? aSens(a) : f.filtre === 'grp' ? !!a.groupe : a.profil === f.filtre);
+  const cols = 'grid-template-columns:150px minmax(160px,1.1fr) minmax(170px,1.2fr) minmax(170px,1fr) 80px 92px 60px 110px';
+  $('fen-stats').innerHTML = '';
+  $('fen-corps').innerHTML = '<div class="filtres">' + filtres.map(([k, t]) => '<button type="button" data-f="' + k + '"' + (f.filtre === k ? ' class="actif"' : '') + '>' + esc(t) + '</button>').join('') +
+    '<button type="button" class="binfo" data-info="" aria-label="How the type is decided"><i class="fa-solid fa-circle-info"></i></button></div>' +
+    '<div class="tab"><div style="min-width:1080px"><div class="tl th" style="' + cols + '"><span>IP address</span><span>Location</span><span>Provider or alert</span><span>Type</span><span class="n">Blocks</span><span class="n">Attempts</span><span class="n">Snort</span><span>Check</span></div>' +
+    (l.filter(garde).map(a => '<div class="tl" style="' + cols + ';cursor:pointer" data-ip="' + esc(a.ip) + '" role="button" tabindex="0"><span class="ip">' + esc(a.ip) + '</span>' +
+      '<span class="el">' + drapeau(a.code) + ' ' + esc(lieuDe(a)) + '</span>' +
+      '<span class="el" title="' + esc(a.sig || a.org) + '">' + (a.snort ? tagSnort(a) + esc(a.sig) : tagCat(a) + tagGrp(a) + esc(a.cat === 'scanner' ? (a.scanner || a.org || '') : (a.org || ''))) + '</span>' +
+      '<span class="el">' + tagSens(a) + esc(texteProfil(a)) + '</span><span class="n">' + nb(a.n) + '</span><span class="n">' + (a.tentatives != null ? nb(a.tentatives) : '') + '</span><span class="n">' + (a.snort ? nb(a.snort) : '') + '</span>' +
+      '<a class="wlink" href="https://www.abuseipdb.com/check/' + encodeURIComponent(a.ip) + '" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square"></i> AbuseIPDB</a></div>').join('') || '<p class="vide">No IP.</p>') +
+    '</div></div><p class="note">Blocks = blocked connections (each resend counts); Attempts = real attempts in 24 h (a resent try counts once). Tap a row for the IP card.</p>';
+}
+
+function fenPortes(f) {
+  const S = (D && D.sensibles) || null;
+  coque({ titre: 'Admin ports (24 h)', sous: 'Every IP that tried an admin port (SSH, Telnet, RDP…), even once. All blocked by pfSense.', c: '#ffb054', large: true });
+  if (!S || !Array.isArray(S.ips)) { $('fen-corps').innerHTML = '<p class="vide">No data yet (n8n node "Etiqueter menaces" v2026.12.12-1 or newer).</p>'; return; }
+  const svc = S.par_service || [];
+  $('fen-stats').innerHTML = stat('Different IPs', nb(S.total_ips), 'last 24 hours') + stat('Real attempts', nb(S.tentatives), 'on these ports') + stat('Last hour', nb((D.totaux || {}).sensibles_1h), 'IPs, without research scanners');
+  const montre = f.tout ? S.ips : S.ips.slice(0, 20);
+  const typeDe = a => a.cat === 'scanner' ? tagCat(a) + esc(a.scanner || '') : esc(a.profil ? PROFILS_COURTS[a.profil] : '');
+  const cols = 'grid-template-columns:150px minmax(170px,1.2fr) minmax(150px,1.3fr) minmax(150px,1fr) 92px 120px 110px';
+  $('fen-corps').innerHTML = '<div class="chips">' + svc.map(x => '<span>' + esc(x.service) + ' · ' + nb(x.ips) + ' IPs</span>').join('') + '</div>' +
+    '<div class="tab"><div style="min-width:1000px"><div class="tl th" style="' + cols + '"><span>IP address</span><span>Location</span><span>Ports hit</span><span>Type</span><span class="n">Attempts</span><span>Last try</span><span>Check</span></div>' +
+    (montre.map(a => '<div class="tl" style="' + cols + ';cursor:pointer" data-ip="' + esc(a.ip) + '" role="button" tabindex="0"><span class="ip">' + esc(a.ip) + '</span>' +
+      '<span class="el">' + (a.pays ? drapeau(a.code) + ' ' + esc(lieuDe(a)) : 'Country coming') + (a.org ? '<span class="sousl">' + esc(a.org) + '</span>' : '') + '</span>' +
+      '<span class="el" style="color:#ffd9a8" title="' + esc((a.ports || []).join(', ')) + '">' + esc((a.ports || []).join(', ')) + '</span><span class="el">' + typeDe(a) + '</span><span class="n">' + nb(a.tentatives) + '</span>' +
+      '<span>' + (a.dernier ? heure(a.dernier).slice(0, 5) + '<span class="sousl">' + esc(ilya(a.dernier)) + '</span>' : '') + '</span>' +
+      '<a class="wlink" href="https://www.abuseipdb.com/check/' + encodeURIComponent(a.ip) + '" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square"></i> AbuseIPDB</a></div>').join('') || '<p class="vide">No IP on the admin ports in the last 24 hours.</p>') + '</div></div>' +
+    (S.ips.length > 20 ? '<button type="button" class="plus" data-tout="1">' + (f.tout ? 'Show only the 20 most recent' : 'See all ' + nb(S.ips.length) + (S.total_ips > S.ips.length ? ' (of ' + nb(S.total_ips) + ')' : '')) + '</button>' : '') +
+    '<p class="note">Tap a row for the IP card. <button type="button" class="binfo" data-info="sensible" aria-label="What this list shows"><i class="fa-solid fa-circle-info"></i></button></p>';
+}
+
+function trouverIp(ip) {
+  return listePeriode().find(x => x.ip === ip) || ((((D || {}).periodes || {})['24h'] || {}).attaquants || []).find(x => x.ip === ip) ||
+    ((D && D.evenements) || []).find(x => x.ip === ip) || (((D && D.sensibles) || {}).ips || []).find(x => x.ip === ip);
+}
+function fenFiche(f) {
+  const a = trouverIp(f.ip);
+  choisi = f.ip;
+  coque({ titre: f.ip, sous: a ? lieuDe(a) + (a.rayon_km ? ' (within ' + a.rayon_km + ' km)' : '') : 'IP not found in the current data', c: a ? (a.type === 'snort' ? COUL.rouge : coulIp(a)) : '#5aa9ff' });
+  if (!a) { $('fen-corps').innerHTML = '<p class="vide">This IP is no longer in the n8n data.</p>'; return; }
   const ports = (a.ports || []).slice(0, 6).map(p => /^\d+$/.test(String(p)) ? nomPort(p) : String(p)).join(', ');
-  $('minfo').innerHTML = '<div class="ip">' + esc(ip) + '</div>' +
-    '<div>' + drapeau(a.code) + ' ' + esc(lieu) + (a.rayon_km ? ' (within ' + a.rayon_km + ' km)' : '') + '</div>' +
+  $('fen-stats').innerHTML = (a.n != null ? stat('Blocked connections', nb(a.n), nomPer()) : '') + (a.tentatives != null ? stat('Real attempts', nb(a.tentatives), 'last 24 hours') : '') + (a.snort ? stat('Snort alerts', nb(a.snort), Number(a.prio) === 1 ? 'priority 1' : '') : '');
+  $('fen-corps').innerHTML = '<div class="fiche">' +
+    '<div class="dr" style="font-size:34px">' + drapeau(a.code) + '</div>' +
     (a.cat === 'scanner' ? '<div>' + tagCat(a) + esc(a.scanner || '') + '</div><div class="expl">Scans the whole internet for research or security, publicly.</div>' : '') +
     (a.cat === 'reponse' ? '<div>' + tagCat(a) + '</div><div class="expl">Reply to a device of the house that arrived after the connection was over: not an attack.</div>' : '') +
     (a.profil ? '<div><span class="tag p">' + esc(PROFILS[a.profil]) + '</span>' + esc(EXPL_PROFIL[a.profil]) + (a.profil === 'ciblee' && a.port_principal ? ' (' + esc(nomPort(a.port_principal)) + ')' : '') + '<button type="button" class="binfo" data-info="' + a.profil + '" aria-label="How the type is decided"><i class="fa-solid fa-circle-info"></i></button></div>' : '') +
     (aSens(a) ? '<div>' + tagSens(a) + esc(a.sensible.join(', ')) + '</div><div class="expl">Admin port: nobody has honest business there from the outside.</div>' : '') +
     (a.groupe && a.groupe_ips ? '<div>' + tagGrp(a) + '</div><div class="expl">' + esc(a.groupe) + ': ' + a.groupe_ips + ' IPs from this provider in the period' + (a.groupe_port ? ', all on port ' + esc(nomPort(a.groupe_port)) : '') + '.</div>' : '') +
-    (a.org ? '<div>' + esc(a.org) + '</div>' : '') +
-    (a.nom_inverse ? '<div>' + esc(a.nom_inverse) + '</div>' : '') +
+    (a.org ? '<div>Provider: ' + esc(a.org) + '</div>' : '') +
+    (a.nom_inverse ? '<div>Reverse name: ' + esc(a.nom_inverse) + '</div>' : '') +
     (a.snort && Number(a.prio) === 1 ? '<div>' + tagSnort(a) + 'priority 1 Snort alert</div>' : '') +
-    (a.n != null ? '<div>' + nb(a.n) + ' blocked connection(s)' + (a.snort ? ' · ' + nb(a.snort) + ' Snort alert(s)' : '') + '</div>' : '') +
-    (a.tentatives != null ? '<div>' + nb(a.tentatives) + ' real attempt(s) in 24 h' + (a.dernier ? ' · last one ' + ilya(a.dernier) : '') + '</div>' : '') +
-    (ports ? '<div>Ports: ' + esc(ports) + '</div>' : '') +
-    (a.sig ? '<div>Snort : ' + esc(a.sig) + '</div>' : '') +
-    '<div><a href="https://www.abuseipdb.com/check/' + encodeURIComponent(ip) + '" target="_blank" rel="noopener noreferrer">Check on AbuseIPDB</a></div>';
+    (a.dernier ? '<div>Last try: ' + heure(a.dernier).slice(0, 5) + ' (' + esc(ilya(a.dernier)) + ')</div>' : '') +
+    (ports ? '<div>Ports: ' + esc(ports) + '</div>' : '') + (a.port ? '<div>Port hit: ' + esc(nomPort(a.port)) + (a.proto ? ' (' + esc(String(a.proto).toUpperCase()) + ')' : '') + '</div>' : '') +
+    (a.sig ? '<div>Snort: ' + esc(a.sig) + '</div>' : '') + '</div>' +
+    '<div class="boutons">' + (aPos(a) ? '<button type="button" class="pil" data-montrer="' + esc(a.ip) + '"><i class="fa-solid fa-earth-americas"></i>Show on the globe</button>' : '') +
+    '<a class="pil" style="text-decoration:none;display:inline-flex;align-items:center" href="https://www.abuseipdb.com/check/' + encodeURIComponent(a.ip) + '" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square"></i>Check on AbuseIPDB</a></div>';
+  if (G.terre) dessinerGlobe(performance.now());
 }
 
-// ---- Lists under the map ----
-function boite(items, vide) {
-  if (!items.length) return '<p class="tempty">' + esc(vide) + '</p>';
-  const max = items[0].n || 1;
-  return items.map(it => '<div class="trow"><span class="tlabel" title="' + esc(it.k) + '">' + esc(it.k) + '</span>' +
-    '<div class="bar"><span style="width:' + Math.max(4, Math.round(it.n / max * 100)) + '%"></span></div><span class="tcount">' + nb(it.n) + '</span></div>').join('');
+function fenNiveau() {
+  const n = (D && D.niveau) || {}, c = n.code === 'eleve' ? '#ff4d5e' : n.code === 'moyen' ? '#ffc107' : '#2ee6a0';
+  coque({ titre: 'Threat level: ' + (n.texte || '--'), sous: 'Computed by n8n every 5 minutes with fixed rules, never by the AI', c: c });
+  $('fen-corps').innerHTML = '<div class="fi-bloc vise" style="border-color:' + c + '">' + (n.raisons || []).map(r => '<p>' + esc(r) + '</p>').join('') + '</div>' +
+    '<p>The level goes up to MEDIUM or HIGH depending on the attempts and the IPs of the last hour, priority 1 Snort alerts and the number of IPs on the admin ports. The thresholds are set in the NIVEAU block of the nodes "Collecter menaces" and "Etiqueter menaces".</p>' +
+    '<div class="boutons"><button type="button" class="pil" data-info=""><i class="fa-solid fa-circle-info"></i>How the type of an IP is decided</button><button type="button" class="pil" data-ouvre="portes"><i class="fa-solid fa-door-closed"></i>Admin ports</button></div>';
 }
 
-function listes(liste) {
-  const nomP = { direct: 'last 15 minutes', '1h': 'last hour', '24h': 'last 24 hours' }[periode];
-  // Countries
-  const pays = new Map();
-  liste.forEach(a => { const k = (drapeau(a.code) + ' ' + (a.pays || 'Unknown')).trim(); pays.set(k, (pays.get(k) || 0) + a.n + a.snort); });
-  $('titre-pays').textContent = 'Countries (' + nomP + ')';
-  $('lpays').innerHTML = boite([...pays].map(([k, n]) => ({ k, n })).sort((a, b) => b.n - a.n).slice(0, 10), 'No attempt.');
-  // Ports
-  let ports;
-  if (periode === 'direct') {
-    const m = new Map();
-    (D.evenements || []).forEach(e => { if (e.port) m.set(e.port, (m.get(e.port) || 0) + 1); });
-    ports = [...m].map(([p, n]) => ({ k: nomPort(p), n })).sort((a, b) => b.n - a.n).slice(0, 8);
-  } else ports = (((D.periodes || {})[periode] || {}).ports || []).map(x => ({ k: nomPort(x.port), n: x.n }));
-  $('titre-ports').textContent = 'Ports hit (' + nomP + ')';
-  $('lports').innerHTML = boite(ports, 'No port.');
-  // Table
-  $('titre-att').textContent = 'Most active IPs (' + nomP + ')';
-  const nS = liste.filter(aSens).length, nG = liste.filter(a => a.groupe).length;
-  $('aresume').textContent = nb(liste.length) + ' IPs' + (nS ? ' · ' + nS + (nS > 1 ? ' sensitive ports' : ' sensitive port') : '') + (nG ? ' · ' + nG + ' same provider' : '');
-  const topPays = [...pays].sort((a, b) => b[1] - a[1])[0];
-  $('dresume').textContent = nomP + (topPays ? ' · mostly ' + topPays[0] : '');
-  const nbProfil = t => liste.filter(a => (a.profil || '') === t).length;
-  $('fprofil').innerHTML = [['', 'All · ' + liste.length]].concat(Object.keys(PROFILS).map(k => [k, PROFILS[k] + ' · ' + nbProfil(k)]))
-    .concat([['sens', 'Sensitive port · ' + liste.filter(aSens).length], ['grp', 'Same provider · ' + liste.filter(a => a.groupe).length]])
-    .map(([k, t]) => '<button type="button" data-f="' + k + '"' + (filtreProfil === k ? ' class="actif"' : '') + '>' + esc(t) + '</button>' +
-      (k === 'bruit' ? '<button type="button" class="binfo" data-info="bruit" title="How we decide it is noise" aria-label="How we decide it is noise"><i class="fa-solid fa-circle-info"></i></button>' : '')).join('');
-  const garde = a => !filtreProfil || (filtreProfil === 'sens' ? aSens(a) : filtreProfil === 'grp' ? !!a.groupe : a.profil === filtreProfil);
-  const lignes = liste.filter(garde).slice(0, 50).map(a =>
-    '<div class="arow' + (choisi === a.ip ? ' choisi' : '') + '" data-ip="' + esc(a.ip) + '"><span class="ip">' + esc(a.ip) + '</span>' +
-    '<span class="el">' + drapeau(a.code) + ' ' + esc([a.ville, a.pays].filter(Boolean).join(', ') || 'Unknown') + '</span>' +
-    '<span class="el" title="' + esc(a.sig || a.org) + '">' + (a.snort ? tagSnort(a) + esc(a.sig) : tagCat(a) + tagGrp(a) + esc(a.cat === 'scanner' ? (a.scanner || a.org || '') : (a.org || ''))) + '</span>' +
-    '<span class="el" title="' + esc(aSens(a) ? a.sensible.join(', ') : '') + '">' + tagSens(a) + esc(texteProfil(a)) + '</span>' +
-    '<span class="n">' + nb(a.n) + '</span><span class="n">' + (a.tentatives != null ? nb(a.tentatives) : '') + '</span><span class="n sn">' + (a.snort ? nb(a.snort) : '') + '</span>' +
-    '<a class="wlink" href="https://www.abuseipdb.com/check/' + encodeURIComponent(a.ip) + '" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square"></i> AbuseIPDB</a></div>').join('');
-  $('latt').innerHTML = '<div class="arow ahead"><span>IP address</span><span>Location</span><span>Provider or alert</span><span>Type<button type="button" class="binfo" data-info="" title="How the type is decided" aria-label="How the type is decided"><i class="fa-solid fa-circle-info"></i></button></span><span class="n">Blocked</span><span class="n" title="Real attempts in 24 h: automatic resends of the same try count only once">Real 24 h</span><span class="n sn">Snort</span><span>Check</span></div>' +
-    (lignes || '<p class="tempty">No IP.</p>');
-  portes();
-}
-
-// ---- Admin ports (24 h): full list from the node "Etiqueter menaces" (v2026.12.12-1) ----
-let portesTout = false;
-// Collapsible blocks: a click on the title opens or closes the block; choice kept in the browser; open by default
-function fermable(idBloc, idTete, cle) {
-  const bloc = document.getElementById(idBloc), tete = document.getElementById(idTete);
-  let ferme = false;
-  try { ferme = localStorage.getItem(cle) === 'fermee'; } catch (e) { /* storage not available: open */ }
-  const appliquer = () => { bloc.classList.toggle('ferme', ferme); tete.setAttribute('aria-expanded', ferme ? 'false' : 'true'); };
-  const basculer = ev => {
-    if (ev && ev.target.closest('.binfo')) return;
-    ferme = !ferme;
-    try { localStorage.setItem(cle, ferme ? 'fermee' : 'ouverte'); } catch (e) { /* nothing */ }
-    appliquer();
-  };
-  tete.addEventListener('click', basculer);
-  tete.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); basculer(ev); } });
-  appliquer();
-}
-fermable('bportes', 'pportes-tete', 'menaces-portes');
-fermable('bdetail', 'pdetail-tete', 'menaces-detail');
-fermable('batt', 'patt-tete', 'menaces-ip-actives');
-function portes() {
-  const S = (D && D.sensibles) || null;
-  if (!S || !Array.isArray(S.ips)) {
-    $('presume').textContent = '';
-    $('pchips').innerHTML = '';
-    $('lportes').innerHTML = '<p class="tempty">No data yet (n8n node "Etiqueter menaces" v2026.12.12-1 or newer, and "Lire carte" v2026.12.12-1).</p>';
-    $('pbas').innerHTML = '';
-    return;
-  }
-  const svc = S.par_service || [];
-  $('presume').textContent = nb(S.total_ips) + ' IPs' + (svc.length ? ' · ' + svc.slice(0, 3).map(x => x.service.split(' ')[0] + ' ' + x.ips).join(' · ') : '') + ' · all blocked';
-  $('pchips').innerHTML = svc.map(x => '<span>' + esc(x.service) + ' · ' + nb(x.ips) + ' IPs</span>').join('');
-  const montre = portesTout ? S.ips : S.ips.slice(0, 20);
-  const typeDe = a => a.cat === 'scanner' ? tagCat(a) + esc(a.scanner || '') : esc(a.profil ? PROFILS_COURTS[a.profil] : '');
-  $('lportes').innerHTML = '<div class="prow ahead"><span>IP address</span><span>Location</span><span>Ports hit</span><span>Type</span><span class="n">Attempts</span><span>Last try</span><span>Check</span></div>' +
-    (montre.map(a => '<div class="prow' + (choisi === a.ip ? ' choisi' : '') + '" data-ip="' + esc(a.ip) + '"><span class="ip">' + esc(a.ip) + '</span>' +
-      '<span class="el">' + (a.pays ? drapeau(a.code) + ' ' + esc([a.ville, a.pays].filter(Boolean).join(', ')) : '<span style="color:#cfe3f5">Country pending</span>') + (a.org ? '<span class="sous">' + esc(a.org) + '</span>' : '') + '</span>' +
-      '<span class="el ports" title="' + esc((a.ports || []).join(', ')) + '">' + esc((a.ports || []).join(', ')) + '</span>' +
-      '<span class="el">' + typeDe(a) + '</span>' +
-      '<span class="n">' + nb(a.tentatives) + '</span>' +
-      '<span>' + (a.dernier ? heure(a.dernier).slice(0, 5) + '<span class="sous">' + esc(ilya(a.dernier)) + '</span>' : '') + '</span>' +
-      '<a class="wlink" href="https://www.abuseipdb.com/check/' + encodeURIComponent(a.ip) + '" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square"></i> AbuseIPDB</a></div>').join('') ||
-      '<p class="tempty">No IP on the admin ports in the last 24 hours.</p>');
-  $('pbas').innerHTML = S.ips.length > 20 ? '<button type="button" class="pplus" id="pplus">' + (portesTout ? 'Show only the 20 most recent' : 'See all ' + nb(S.ips.length) + (S.total_ips > S.ips.length ? ' (of ' + nb(S.total_ips) + ')' : '')) + '</button>' : '';
-}
-document.getElementById('pbas').addEventListener('click', ev => {
-  if (!ev.target.closest('#pplus')) return;
-  portesTout = !portesTout;
-  portes();
-});
-document.getElementById('lportes').addEventListener('click', ev => {
-  if (ev.target.closest('a')) return;
-  const r = ev.target.closest('.prow[data-ip]');
-  if (!r) return;
-  choisir(r.dataset.ip);
-  const a = ((D.sensibles || {}).ips || []).find(x => x.ip === r.dataset.ip);
-  if (a) tourneVers(a);
-  if (!carteFermee) document.getElementById('panneau-carte').scrollIntoView({ behavior: 'smooth', block: 'start' });
-});
-// ---- Info window: how each type is decided (fixed rules of the n8n node "Etiqueter menaces") ----
-function ouvrirInfo(sujet) {
+function fenInfo(sujet) {
   if (sujet === 'affichage') {
     const adr = location.origin + location.pathname + '?veille=1';
-    $('fi-contenu').innerHTML =
-      '<h3 id="fi-titre"><i class="fa-solid fa-tv"></i> Display mode and screensaver</h3>' +
+    coque({ titre: 'Display mode and screensaver', c: '#5aa9ff' });
+    $('fen-corps').innerHTML =
       '<p>Display mode shows only the big globe on a black background, the threat level, the time, the connections blocked over 1 h and 24 h, and the latest attempt (IP address, port, flag, country, labels). It is made for a screen that stays on: a tablet near the rack, a TV, a 2nd monitor.</p>' +
       '<div class="fi-bloc vise"><h4>As a screensaver</h4><p>This page can be used as a screensaver: an idle PC simply opens the address below in full screen, without a browser bar (for example with XScreenSaver or a small kiosk-mode script on Linux, or a .scr file on Windows). The session lock must stay active on top of it.</p><p><b>' + esc(adr) + '</b></p></div>' +
       '<div class="fi-bloc"><h4>What it does by itself</h4><p>Night mode from 11 pm to 6 am, or after 10 minutes without an attempt, if the level is LOW: dimmer, slower rotation. If the level goes up, the screen brightens again and the level pulses. Every minute the image moves a few pixels to protect OLED screens and TVs.</p></div>' +
       '<div class="fi-bloc"><h4>To exit</h4><p>Touch the screen, move the mouse or press Esc.</p></div>';
-    $('fi-fond').hidden = false;
-    $('fi-fermer').focus({ preventScroll: true });
-    document.querySelector('.fi-boite').scrollTop = 0;
     return;
   }
   const g = Object.assign({ bruitMax: 4, balayagePorts: 10, cibleePart: 0.8, partReponse: 0.8, portsService: ['443', '80', '53', '123'],
     portsSensibles: ['FTP 21', 'SSH 22', 'Telnet 23', 'SSH 2222', 'Telnet 2323', 'SMB 445', 'MSSQL 1433', 'MySQL 3306', 'RDP 3389', 'VNC 5900'], groupeMinIps: 3 },
     (D && D.totaux && D.totaux.regles_types) || {});
-  const pc = x => Math.round(x * 100) + ' %';
+  const pc = x => Math.round(x * 100) + '%';
   const bloc = (k, titre, texte) => '<div class="fi-bloc' + (sujet === k ? ' vise' : '') + '"><h4>' + titre + '</h4><p>' + texte + '</p></div>';
-  $('fi-contenu').innerHTML =
-    '<h3 id="fi-titre"><i class="fa-solid fa-circle-info"></i> How the type of an IP is decided</h3>' +
+  coque({ titre: 'How the type of an IP is decided', c: '#5aa9ff' });
+  $('fen-corps').innerHTML =
     '<p>The data: each time pfSense blocks a connection coming from the internet on the WAN, it writes a line in its firewall log (filterlog), with the IP address, the source port and the destination port. These lines are kept in Loki.</p>' +
     '<p>Every 5 minutes, the n8n node "Etiqueter menaces" counts, for each IP on the map, its real attempts of the last 24 hours and the ports it hits. One real attempt = one try with a different source port: when pfSense blocks without answering, the other machine sends the same try again several times with the same source port, and these resends count only once. These are fixed rules, never the AI.</p>' +
     bloc('bruit', 'Noise (low volume)', 'What we measure: ' + g.bruitMax + ' real attempts or fewer in 24 hours for this IP, or only ping (ICMP). Most of the time it is the background noise of the internet: a bot that knocks on random addresses once, then moves on. But a single house cannot prove it: a botnet can also spread its attempts over many IPs that each send very few. Noise means low volume, not harmless.') +
@@ -866,224 +1558,59 @@ function ouvrirInfo(sujet) {
     bloc('scanner', 'Research scanner', 'Address in a range published by a research company (e.g. Palo Alto Cortex Xpanse) or a known reverse name (deepfield, censys, shodan, shadowserver…). The port type is added anyway.') +
     bloc('sensible', 'Sensitive port and admin ports', 'Label added on top of the type as soon as an IP tries an admin port, even once: ' + g.portsSensibles.join(', ') + '. Nobody has honest business on these ports from the outside. The "Admin ports (24 h)" list shows every one of these IPs, not only the 40 most active of the map. Above a set number of different IPs in an hour, the threat level goes to MEDIUM.') +
     bloc('groupe', 'Same provider', 'At least ' + g.groupeMinIps + ' IPs from the same provider (according to MaxMind) in the same period: often a single operation spread over several addresses. But not always the same person: a big hosting company (Amazon, Google…) has many different customers.') +
+    '<p>Globe colors: red = Snort alert, targeted attempt or admin port; orange = scan, mixed or noise; purple (dotted) = research scanner; grey = late reply (only when the switch is on).</p>' +
     '<p>All these connections are already blocked by pfSense. The thresholds are set at the top of the node "Etiqueter menaces" (TYPES, PORTS_SENSIBLES, GROUPE and NIVEAU blocks).</p>';
-  $('fi-fond').hidden = false;
-  $('fi-fermer').focus({ preventScroll: true });
-  const boite = document.querySelector('.fi-boite'), vise = boite.querySelector('.fi-bloc.vise');
-  boite.scrollTop = vise ? Math.max(0, vise.offsetTop - boite.offsetTop - 12) : 0;
-}
-const fermerInfo = () => { $('fi-fond').hidden = true; };
-$('fi-fermer').addEventListener('click', fermerInfo);
-$('fi-fond').addEventListener('click', ev => { if (ev.target === $('fi-fond')) fermerInfo(); });
-document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('fi-fond').hidden) fermerInfo(); });
-const surInfo = ev => {
-  const b = ev.target.closest && ev.target.closest('.binfo');
-  if (!b) return;
-  ev.stopPropagation();
-  ouvrirInfo(b.dataset.info || '');
-};
-document.addEventListener('click', surInfo);
-OMBRE.addEventListener('click', surInfo);
-
-$('fprofil').addEventListener('click', ev => {
-  const b = ev.target.closest('button[data-f]');
-  if (!b) return;
-  filtreProfil = b.dataset.f;
-  dessiner();
-});
-$('latt').addEventListener('click', ev => {
-  if (ev.target.closest('a')) return;
-  const r = ev.target.closest('.arow[data-ip]');
-  if (r) { choisir(r.dataset.ip); tourneVers(listePeriode().find(x => x.ip === r.dataset.ip)); }
-});
-
-// ---- Live feed: the last 15 minutes replayed over 5 minutes (animated hit on the house) ----
-function rejouer() {
-  minuteries.forEach(clearTimeout);
-  minuteries = [];
-  const ev = (D.evenements || []).filter(e => typeof e.t === 'number').sort((a, b) => a.t - b.t);
-  if (!ev.length) { $('lfil').innerHTML = '<p class="tempty">No attempt in the last 15 minutes.</p>'; return; }
-  const t0 = ev[0].t, t1 = ev[ev.length - 1].t, duree = Math.max(1, t1 - t0);
-  filAffiche = [];
-  $('lfil').innerHTML = '';
-  ev.forEach(e => {
-    const delai = (e.t - t0) / duree * (REJOUER_MS - 5000);
-    minuteries.push(setTimeout(() => { tir(e); ajouterFil(e); }, delai));
-  });
+  setTimeout(() => { const v = $('fen').querySelector('.fi-bloc.vise'); if (v) v.scrollIntoView({ block: 'center' }); }, 0);
 }
 
-// Display mode: each attempt is shown only once (the feed of the last 15 minutes is replayed every 5 minutes)
-const cleEv = e => e.t + '|' + e.ip + '|' + (e.port || '') + '|' + (e.type || '');
-let vusVeille = new Set();
-const dejaVu = e => vusVeille.has(cleEv(e));
-const marquerVu = e => { const k = cleEv(e); if (vusVeille.has(k)) return false; vusVeille.add(k); if (vusVeille.size > 5000) vusVeille = new Set([...vusVeille].slice(-2500)); return true; };
-let derniereVeille = null;
-function tir(e) {
-  if (document.hidden || !D || !aPos(D.maison) || !aPos(e) || !visible(e)) return;
-  if (enVeille && dejaVu(e)) return;   // already shown in display mode: no new shot
-  tirs.push({ e: e, debut: performance.now(), c: e.type === 'snort' ? COUL.snort : coulArc(e) });
-}
-
-function ajouterFil(e) {
-  if (!visible(e)) return;
-  const lieu = [e.ville, e.pays].filter(Boolean).join(', ') || 'Unknown';
-  const quoi = e.type === 'snort'
-    ? tagSnort(e) + esc(e.sig || 'alerte')
-    : (tagCat(e) || '<span class="tag b">Blocked</span>') + (e.port && aSens(e) && e.sensible.some(x => x.endsWith(' ' + e.port)) ? '<span class="tag sens">Sensitive port</span>' : '') + esc(e.proto ? e.proto.toUpperCase() : '') + (e.port ? ' port ' + esc(nomPort(e.port)) : '');
-  const div = document.createElement('div');
-  div.className = 'fev nouveau';
-  div.innerHTML = '<span class="h">' + heure(e.t).slice(0, 5) + '</span><span class="q" title="' + esc(e.ip + ' · ' + lieu) + '">' + quoi +
-    ' · ' + drapeau(e.code) + ' ' + esc(e.pays || 'Unknown') + ' · ' + esc(e.ip) + '</span>';
-  dernierEv = Date.now();
-  const neuf = enVeille && marquerVu(e);
-  if (neuf) cartesVeille(e);
-  if (neuf) $('vfil').innerHTML = '<span class="h">' + heure(e.t).slice(0, 5) + '</span>' + (e.type === 'snort' ? esc(e.sig || 'Snort alert') : esc(e.proto ? e.proto.toUpperCase() : '') + (e.port ? ' ' + esc(nomPort(e.port)) : '')) + ' · ' + drapeau(e.code) + ' ' + esc(e.pays || 'Unknown') + (e.profil ? ' · ' + esc(PROFILS_COURTS[e.profil]) : '');
-  const fil = $('lfil');
-  fil.insertBefore(div, fil.firstChild);
-  while (fil.children.length > 60) fil.removeChild(fil.lastChild);
-}
-
-// ---- Top cards and level ----
-function cartes() {
-  const t = D.totaux || {};
-  const c = (icone, titre, val, sous, coul) => '<div class="card"><i class="fa-solid ' + icone + '"' + (coul ? ' style="color:' + coul + '"' : '') + '></i><h2>' + titre +
-    '</h2><div class="number"' + (coul ? ' style="color:' + coul + ';text-shadow:0 0 15px ' + coul + '"' : '') + '>' + nb(val) + '</div><p>' + sous + '</p></div>';
-  $('cartes').innerHTML =
-    c('fa-ban', 'Blocks 1 h', t.wan_1h, 'incoming connections blocked', '#ff4d4d') +
-    c('fa-users-viewfinder', 'IPs 1 h', t.ips_1h, 'different addresses', '#ff8c42') +
-    c('fa-calendar-day', 'Blocks 24 h', t.wan_24h, 'connections blocked on the WAN', '#ff4d4d') +
-    c('fa-triangle-exclamation', 'Snort 24 h', t.snort_24h, 'alerts from the internet', t.snort_24h ? '#ff8c42' : '');
-  const n = D.niveau || {};
-  const box = $('mniveau');
-  box.className = 'mencart mniveau ' + (n.code || '');
-  const icone = n.code === 'eleve' ? 'fa-triangle-exclamation' : n.code === 'moyen' ? 'fa-circle-exclamation' : 'fa-shield-halved';
-  box.innerHTML = '<div class="t">THREAT LEVEL</div><div class="v"><i class="fa-solid ' + icone + '"></i>' + esc(TEXTE_NIVEAU[n.texte] || n.texte || '--') + '</div>';
-  box.title = (n.raisons || []).join('\n');
-  const st = $('status');
-  st.className = 'online' + (n.code === 'eleve' ? ' down' : n.code === 'moyen' ? ' degraded' : '');
-  const rp = t.reponses_1h != null ? t.reponses_1h : null;
-  st.querySelector('span').textContent = (n.raisons || ['Level ' + (TEXTE_NIVEAU[n.texte] || n.texte || '?')])[0] +
-    (rp != null ? ' (without the ' + nb(rp) + ' late replies and research scanners; the cards below count everything)' : '');
-}
-
-// ---- Loading ----
-let derniereMaj = null;
-async function charger() {
-  try {
-    const r = await fetch(URL_DONNEES, { cache: 'no-store' });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const j = await r.json();
-    if (!j.ok) throw new Error(j.message || 'data unavailable');
-    const nouveau = j.maj !== derniereMaj;
-    D = j;
-    derniereMaj = j.maj;
-    cartes();
+OMBRE.addEventListener('click', ev => {
+  const t = ev.target.closest('button, [data-ip]');
+  if (!t) return;
+  if (t.dataset.p) {
+    per = t.dataset.p;
+    OMBRE.querySelectorAll('[data-p]').forEach(b => { b.classList.toggle('actif', b === t); b.setAttribute('aria-pressed', b === t ? 'true' : 'false'); });
+    dessiner(); chargerKpi();
+  } else if (t.id === 'b3d') {
+    vue3d = !vue3d; t.setAttribute('aria-pressed', vue3d ? 'true' : 'false');
+    try { localStorage.setItem('menaces-vue', vue3d ? '3d' : '2d'); } catch (e) { /* nothing */ }
+    $('centre').classList.toggle('vue2d', !vue3d);
+    $('gaide').textContent = vue3d ? 'Drag to turn the globe · tap a point for the IP card' : 'Tap a point for the IP card';
+    dessinerGlobe(performance.now());
+  } else if (t.id === 'brep') {
+    montrerRep = !montrerRep; t.setAttribute('aria-pressed', montrerRep ? 'true' : 'false');
     dessiner();
-    if (choisi) choisir(choisi);
-    if (nouveau) rejouer();
-    const age = Math.round((Date.now() - Date.parse(j.maj)) / 60000);
-    const g = j.geo || {};
-    $('updated').textContent = 'n8n data from ' + heure(Date.parse(j.maj)) + ' (' + (age <= 0 ? 'less than a minute' : age + ' min') +
-      ') · MaxMind GeoLite positions: ' + nb(g.en_cache) + ' in memory, ' + nb(g.recherches_aujourdhui) + ' lookups today' +
-      (g.erreur ? ' · MaxMind error: ' + g.erreur : '') + ((j.erreurs || []).length ? ' · failed Loki queries: ' + j.erreurs.length : '');
-    if (age > 15) {
-      $('status').className = 'online degraded';
-      $('status').querySelector('span').textContent = 'Data is ' + age + ' min old: check the n8n workflow "Carte des menaces"';
-    }
-  } catch (e) {
-    $('status').className = 'online down';
-    $('status').querySelector('span').textContent = 'Map unavailable (' + e.message + '): check the /carte-menaces/ relay and the n8n workflow';
-  }
-}
-
-$('brep').addEventListener('click', () => {
-  montrerRep = !montrerRep;
-  $('brep').classList.toggle('actif', montrerRep);
-  $('brep').textContent = 'Late replies: ' + (montrerRep ? 'shown' : 'hidden');
-  $('leg-rep').hidden = !montrerRep;
-  dessiner();
+  } else if (t.id === 'bveille') entrerVeille();
+  else if (t.id === 'niv') ouvrir({ type: 'niveau' });
+  else if (t.classList.contains('binfo')) ouvrir({ type: 'info', sujet: t.dataset.info || '' });
+  else if (t.dataset.ouvre) ouvrir({ type: t.dataset.ouvre });
+  else if (t.dataset.kpi) ouvrir({ type: 'kpi', k: t.dataset.kpi });
+  else if (t.id === 'pan-types') ouvrir({ type: 'types' });
+  else if (t.id === 'pan-pays') ouvrir({ type: 'paysTop' });
+  else if (t.id === 'pan-reseau') ouvrir({ type: 'reseau' });
+  else if (t.dataset.ip) ouvrir({ type: 'fiche', ip: t.dataset.ip });
 });
-
-$('onglets').addEventListener('click', ev => {
-  const b = ev.target.closest('button[data-p]');
-  if (!b) return;
-  periode = b.dataset.p;
-  document.querySelectorAll('#onglets button[data-p]').forEach(x => x.classList.toggle('actif', x === b));
-  dessiner();
+COUCHE.addEventListener('click', ev => {
+  if (ev.target === $('fen-fond')) { fermer(); return; }
+  if (ev.target.closest('a')) return;
+  const t = ev.target.closest('button, [data-ip]');
+  if (!t || !FEN) return;
+  if (t.classList.contains('fermer')) fermer();
+  else if (t.dataset.per) { FEN.p = t.dataset.per; rendreFen(); const b = $('fen').querySelector('[data-per="' + FEN.p + '"]'); if (b) b.focus({ preventScroll: true }); }
+  else if (t.dataset.f != null) { FEN.filtre = t.dataset.f; rendreFen(); }
+  else if (t.dataset.tout) { FEN.tout = !FEN.tout; rendreFen(); }
+  else if (t.dataset.montrer) { const a = trouverIp(t.dataset.montrer); choisi = t.dataset.montrer; fermer(); tourneVers(a); }
+  else if (t.dataset.info != null && (t.classList.contains('binfo') || t.classList.contains('pil'))) ouvrir({ type: 'info', sujet: t.dataset.info });
+  else if (t.dataset.ouvre) ouvrir({ type: t.dataset.ouvre });
+  else if (t.dataset.ip) ouvrir({ type: 'fiche', ip: t.dataset.ip });
 });
-
-// Full screen: only if the browser allows it (not always in the Android app)
-const panneau = $('panneau-carte');
-if (panneau.requestFullscreen) {
-  $('plein').hidden = false;
-  $('plein').addEventListener('click', () => {
-    if (document.fullscreenElement) document.exitFullscreen(); else panneau.requestFullscreen().catch(() => {});
-  });
-  document.addEventListener('fullscreenchange', () => {
-    $('plein').innerHTML = document.fullscreenElement ? '<i class="fa-solid fa-compress"></i> Exit' : '<i class="fa-solid fa-expand"></i> Full screen';
-  });
-}
-
-// ---- Display mode, for a dedicated screen (tablet, TV, 2nd monitor): big globe, level, time, 2 numbers and the latest attempt ----
-// Night mode: from 11 pm to 6 am, or no new attempt for 10 min, if the level is LOW (dimmer, slower rotation).
-// Every minute the image moves a few pixels (OLED screens and TVs). Exit: touch, mouse, Esc.
-let dernierEv = Date.now(), veilleDepuis = 0, minuterieVeille = null, viewBoxAvant = null;
-const NUIT_DEBUT = 23, NUIT_FIN = 6, CALME_MS = 10 * 60 * 1000;
-const FORCER_NUIT = new URLSearchParams(location.search).get('nuit') === '1';
-function majVeille() {
-  if (!enVeille) return;
-  const d = new Date();
-  $('vh').textContent = d.toLocaleTimeString('en-CA', { hour: '2-digit', minute: '2-digit' });
-  $('vd').textContent = d.toLocaleDateString('en-CA', { weekday: 'long', day: 'numeric', month: 'long' });
-  if (D) {
-    const n = D.niveau || {}, t = D.totaux || {};
-    $('vniv').className = 'vniv ' + (n.code || '');
-    $('vniv').querySelector('.v').textContent = TEXTE_NIVEAU[n.texte] || n.texte || '--';
-    $('vn1').textContent = nb(t.wan_1h);
-    $('vn24').textContent = nb(t.wan_24h);
-  }
-  const calme = !D || !D.niveau || !D.niveau.code || D.niveau.code === 'faible';
-  const h = d.getHours();
-  const nuit = FORCER_NUIT || (calme && (h >= NUIT_DEBUT || h < NUIT_FIN || Date.now() - dernierEv > CALME_MS));
-  $('veille').classList.toggle('nuit', nuit);
-  facteurVitesse = nuit ? 0.35 : 1;
-  if (derniereVeille && $('vilya')) $('vilya').textContent = ilya(derniereVeille.t);
-}
-function decaler() {
-  const dx = Math.round((Math.random() - 0.5) * 12), dy = Math.round((Math.random() - 0.5) * 12);
-  document.querySelector('#veille .vint').style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
-}
-function entrerVeille() {
-  if (enVeille) return;
-  enVeille = true; veilleDepuis = performance.now();
-  document.body.classList.add('en-veille');
-  $('veille').setAttribute('aria-hidden', 'false');
-  $('vglobe').appendChild(document.getElementById('mzone-hote'));
-  $('mzone').classList.add('veille');
-  viewBoxAvant = svg.attr('viewBox');
-  svg.attr('viewBox', PETIT ? (CX - R * 1.12) + ' ' + (CY - R * 1.5) + ' ' + (R * 2.24) + ' ' + (R * 2.7) : (CX - R * 1.8) + ' ' + (CY - R * 1.42) + ' ' + (R * 3.6) + ' ' + (R * 2.52));
-  $('vfil').innerHTML = ''; $('vcartes').innerHTML = '';
-  vusVeille = new Set(); derniereVeille = null;
-  majVeille(); decaler();
-  minuterieVeille = setInterval(() => { majVeille(); if (new Date().getSeconds() < 5) decaler(); }, 5000);
-  if (document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
-  $('veille').classList.add('indice'); setTimeout(() => $('veille').classList.remove('indice'), 4000);
-}
-function sortirVeille() {
-  if (!enVeille || performance.now() - veilleDepuis < 1200) return;   // avoids exiting with the click that just entered
-  enVeille = false; facteurVitesse = 1;
-  clearInterval(minuterieVeille);
-  document.body.classList.remove('en-veille');
-  $('veille').setAttribute('aria-hidden', 'true');
-  $('veille').classList.remove('nuit');
-  $('mzone').classList.remove('veille');
-  if (viewBoxAvant) svg.attr('viewBox', viewBoxAvant);
-  const ancre = document.querySelector('#panneau-carte .mnote');
-  ancre.parentNode.insertBefore(document.getElementById('mzone-hote'), ancre);
-  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  appliquerCarte();
-}
-$('bveille').addEventListener('click', entrerVeille);
+COUCHE.addEventListener('keydown', ev => {
+  const r = ev.target.closest && ev.target.closest('[role="button"][data-ip]');
+  if (r && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); ouvrir({ type: 'fiche', ip: r.dataset.ip }); }
+});
+document.addEventListener('keydown', ev => {
+  if (ev.key !== 'Escape') return;
+  if (FEN) { fermer(); return; }
+});
 ['pointerdown', 'keydown'].forEach(t => document.addEventListener(t, () => sortirVeille(), true));
 let sourisX = null, sourisY = null;
 document.addEventListener('mousemove', ev => {
@@ -1092,38 +1619,21 @@ document.addEventListener('mousemove', ev => {
   sourisX = ev.clientX; sourisY = ev.clientY;
 });
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && enVeille) { veilleDepuis = 0; sortirVeille(); } });
-if (new URLSearchParams(location.search).get('veille') === '1') setTimeout(entrerVeille, 300);
 
-// Display mode: the latest attempt in cards stacked at the bottom right (IP, port, flag, country, labels), in the color of the level card
-function cartesVeille(e) {
-  const snort = e.type === 'snort';
-  const niv = (D && D.niveau && D.niveau.code) || 'faible';
-  $('vcartes').className = 'vcartes ' + niv;
-  const carte = (titre, valeur, cls, sous) => '<div class="vcarte"><div class="t">' + titre + '</div><div class="v ' + (cls || '') + '">' + valeur + '</div>' + (sous ? '<div class="sv">' + sous + '</div>' : '') + '</div>';
-  const quoi = (e.proto || e.port) ? esc(e.proto ? e.proto.toUpperCase() : '') + (e.port ? ' ' + esc(String(e.port)) : '') : esc(e.sig || 'Snort alert');
-  const service = snort ? esc(e.sig || 'Snort alert') : e.port && PORTS[e.port] ? esc(PORTS[e.port]) : '';
-  derniereVeille = e;
-  const tags = (snort ? tagSnort(e) || '<span class="tag s">Snort</span>' : '') + tagCat(e) +
-    (e.profil ? '<span class="tag ' + (e.profil === 'bruit' ? 'bru' : 'p') + '">' + esc(PROFILS_COURTS[e.profil]) + '</span>' : '') +
-    tagSens(e) + tagGrp(e) +
-    (!snort && !e.cat && !e.profil ? '<span class="tag b">Blocked</span>' : '');
-  $('vcartes').innerHTML =
-    carte('IP ADDRESS', esc(e.ip || '?'), '', e.org ? '<span class="org">' + esc(e.org) + '</span>' : '') +
-    carte('LATEST ATTEMPT · ' + heure(e.t).slice(0, 5), quoi, '', (service ? service + '<br>' : '') + '<span id="vilya">' + esc(ilya(e.t)) + '</span>') +
-    (drapeau(e.code) ? carte('FLAG', drapeau(e.code), 'dr') : '') +
-    carte('COUNTRY', esc(e.pays || 'Unknown'), 'py', esc(e.ville || '')) +
-    (tags ? carte('LABELS', '', '', '<div class="tags">' + tags + '</div>') : '');
-}
+let minuterieTaille = null;
+window.addEventListener('resize', () => { clearTimeout(minuterieTaille); minuterieTaille = setTimeout(rendreReseau, 300); });
 
+if (!vue3d) { $('b3d').setAttribute('aria-pressed', 'false'); $('centre').classList.add('vue2d'); $('gaide').textContent = 'Tap a point for the IP card'; }
+rendreSvc(); rendreReseau();
 (async () => {
-  try {
-    await chargerMonde();
-  } catch (e) {
-    $('mvide').textContent = 'World map not found (' + e.message + '): check data/world-110m.json and js/lib/';
-    return;
-  }
+  try { await chargerMonde(); } catch (e) { $('gvide').textContent = 'World map not found (' + e.message + '): check data/world-110m.json and js/lib/'; }
   await charger();
+  chargerKpi(); chargerHisto(); chargerTrafic(); chargerPfs();
   setInterval(() => { if (!document.hidden) charger(); }, REFRESH_MS);
+  setInterval(() => { if (!document.hidden) chargerKpi(true); }, LOKI_MS);
+  setInterval(() => { if (!document.hidden) { chargerTrafic(); chargerHisto(); } }, LENT_MS);
+  setInterval(() => { if (!document.hidden) chargerPfs(); }, PFS_MS);
+  if (new URLSearchParams(location.search).get('veille') === '1') setTimeout(entrerVeille, 300);
 })();
 </script>
 <script src="./js/clock.js"></script>
