@@ -1,6 +1,6 @@
 MY HOMELAB - STARTER KIT : INSTALLATION GUIDE
 ==============================================
-Version: v2026.12.17-4
+Version: v2026.12.20-1
 
 This kit comes from a working homelab: a home-made dashboard plus a morning report written
 by a local AI that diagnoses problems and proposes fixes with copy-paste commands.
@@ -13,7 +13,7 @@ WHAT IS IN THE PACKAGE
   INSTALL_EN.txt                 this guide
   1_FILL_IN_FIRST.txt            questions about your setup, to fill in
   2_PROMPT_FOR_CLAUDE.txt        instructions for Claude (paste them in a Claude Project)
-  n8n/                           the 9 n8n workflows of the original homelab, cleaned
+  n8n/                           the 10 n8n workflows of the original homelab, cleaned
      Verifier_system.json            the morning report (36 nodes)
      Kuma_Statut_resume.json         Uptime Kuma summary, called by Verifier system
      Journal_des_pannes.json         outage log, 30 days
@@ -23,6 +23,7 @@ WHAT IS IN THE PACKAGE
      Alertes_connexions.json         one phone notification per attack on the firewall sign-in, optional
      Erreurs_des_workflows.json      phone notification when a workflow fails, optional
      Carte_des_menaces.json          threat map data (Loki + MaxMind GeoLite), optional
+     Trafic_WAN.json                 WAN traffic history (pfSense API) for the threat page, optional
   dashboard/                     the 8 dashboard web pages of the original homelab, in English
      README_DASHBOARD.txt            what each page shows, the relays, what to change first
      nginx-example/default.conf      example Nginx config with all the relays (no keys)
@@ -222,6 +223,14 @@ Optional - the threat map (menaces.html), workflow Carte_des_menaces.json:
     Reverse names are looked up with Cloudflare DNS over HTTPS and kept 30 days;
   - Execute step, then Publish; add the /carte-menaces/ relay (see the Nginx example);
   - after a few days, adjust the NIVEAU thresholds (threat level) to your own numbers, in both nodes.
+  - the page also reads Loki directly through /loki-api/ (number cards and their history) and the
+    pfSense API through /pfs-api/ (status bar). At the top of its script, set WAN_INTERFACE like
+    INTERFACE_WAN above. The history of Countries, Attack types and Top countries fills hour by hour
+    (31 days kept by "Etiqueter menaces");
+  - Network activity panel, workflow Trafic_WAN.json (optional): import it, paste your pfSense API
+    key in the "Mesurer trafic" node (PFSENSE_KEY, the same read-only key as check_tunnels_vpn) and
+    set PFSENSE, then Publish; add the /trafic-wan/ relay (see the Nginx example). It measures the
+    WAN every 5 minutes and keeps 30 days; without it the panel says it is unavailable.
 
 Optional - phone alerts, workflows Erreurs_des_workflows.json and Alertes_connexions.json:
   - both send their notification through the Home Assistant app on your phone, like
