@@ -164,7 +164,7 @@ dashboard/                     the 8 dashboard web pages (HTML/CSS/JS), in Engli
    scripts/make_style.py           rebuilds the Aurora and Light pages after you change a classic page
    README_DASHBOARD.txt            what each page shows, the relays, the styles, what to change first
    nginx-example/default.conf      example Nginx config with all the relays (no keys)
-n8n/                           the 9 n8n workflows, cleaned
+n8n/                           the 10 n8n workflows, cleaned
    Verifier_system.json            the morning report (36 nodes)
    Journal_des_pannes.json         outage log, 30 days
    Kuma_Statut_resume.json         Uptime Kuma summary
@@ -174,6 +174,7 @@ n8n/                           the 9 n8n workflows, cleaned
    Alertes_connexions.json         one phone notification per attack on the firewall sign-in
    Erreurs_des_workflows.json      phone notification when a workflow fails
    Carte_des_menaces.json          threat map data (Loki + MaxMind GeoLite)
+   Trafic_WAN.json                 WAN traffic history (pfSense API), for the threat page
 tools/n8n-version.py           small service for the n8n version check of the morning report (+ .service file)
 android/                       optional Android app (WebView) — see android/README.md
 UPDATE.txt                     how to update an installed kit without losing your work

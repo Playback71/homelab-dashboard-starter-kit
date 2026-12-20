@@ -1,5 +1,10 @@
 VERSIONS.txt : log of every change to the dashboard (example)
 
+2026-12-20  v2026.12.20-2
+-------------------------
+Docs: README.md and INSTALL_EN.txt v2026.12.20-1 list the 10 workflows (Trafic_WAN.json added); INSTALL_EN.txt
+explains the new threat page settings (WAN_INTERFACE, /loki-api/, /pfs-api/) and how to set up Trafic_WAN.json.
+
 2026-12-20  v2026.12.20-1
 -------------------------
 New threat page "Live threats" (menaces.html).
