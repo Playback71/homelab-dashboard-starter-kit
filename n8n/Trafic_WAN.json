@@ -1,0 +1,138 @@
+{
+  "name": "Trafic WAN",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -240,
+        -112
+      ],
+      "id": "fe071230-7021-41ff-8b94-1b3c49aa579f",
+      "name": "Toutes les 5 minutes"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Mesurer trafic : v2026.12.20-1 (starter kit) : first version in the kit (same code as the original v2026.12.12-1, comments in English)\n// Every 5 minutes: reads the counters of the WAN interface in the pfSense REST API (read only),\n// computes the average speed since the previous measure and adds it to the current hour.\n// Each 5-minute measure goes into the hour of the MIDDLE of its interval.\n// Workflow memory: one slot per hour (average and maximum, down and up), kept 30 days,\n// and each 5-minute measure [time, down, up] kept 48 h (for the 1-day curve).\n// The memory is only saved when the workflow is published (not with \"Execute workflow\" in the editor).\nconst PFSENSE = 'https://IP_PRIVEE_2:PORT_2';\nconst PFSENSE_KEY = 'A_REMPLIR';   // the same key as in check_tunnels_vpn: paste it here, never in a chat\nconst JOURS = 30;                  // days kept\nconst ECART_MAX_MIN = 20;          // more than 20 min since the previous measure (n8n stopped): start again without computing\nconst POINTS_HEURES = 48;          // hours kept for the 5-minute measures\n\nconst res = await this.helpers.httpRequest({\n  method: 'GET',\n  url: PFSENSE + '/api/v2/status/interfaces',\n  headers: { 'X-API-Key': PFSENSE_KEY, Accept: 'application/json' },\n  json: true,\n  skipSslCertificateValidation: true,\n  timeout: 30000,\n});\nconst o = typeof res === 'string' ? JSON.parse(res) : res;\nconst liste = Array.isArray(o && o.data) ? o.data : [];\nconst wan = liste.find(i => i.name === 'wan' || /^wan$/i.test(i.descr || '')) || liste.find(i => /wan/i.test(i.descr || ''));\nif (!wan) throw new Error('WAN interface not found: ' + liste.map(i => i.name + '/' + i.descr).join(', '));\n\nconst m = $getWorkflowStaticData('global');\nconst now = Date.now();\nconst rx = Number(wan.inbytes), tx = Number(wan.outbytes);\nconst prec = m.dernier;\nm.dernier = { t: now, rx, tx };\n\n// Average speed since the previous measure, in bits per second (counter reset to zero: this cycle is skipped)\nlet mesure = null;\nif (prec) {\n  const dt = (now - prec.t) / 1000;\n  const dRx = rx - prec.rx, dTx = tx - prec.tx;\n  if (dt > 0 && dt <= ECART_MAX_MIN * 60 && dRx >= 0 && dTx >= 0) {\n    mesure = { down: dRx * 8 / dt, up: dTx * 8 / dt };\n  }\n}\n\nlet heures = Array.isArray(m.heures) ? m.heures : [];\nif (mesure) {\n  // Hour slot: the one of the middle of the measured interval (the measure covers the minutes since the previous one)\n  const milieu = now - (now - prec.t) / 2;\n  const h = Math.floor(milieu / 3600000) * 3600000;   // start of this hour\n  let c = heures.find(x => x.t === h);\n  if (!c) { c = { t: h, n: 0, sd: 0, su: 0, md: 0, mu: 0 }; heures.push(c); }\n  c.n++;\n  c.sd = Math.round(c.sd + mesure.down);           // sums (for the average)\n  c.su = Math.round(c.su + mesure.up);\n  c.md = Math.round(Math.max(c.md, mesure.down));  // maximums of the hour\n  c.mu = Math.round(Math.max(c.mu, mesure.up));\n  m.actuel = { t: now, down: Math.round(mesure.down), up: Math.round(mesure.up) };\n  const points = Array.isArray(m.points) ? m.points : [];\n  points.push([now, Math.round(mesure.down), Math.round(mesure.up)]);\n  m.points = points.filter(p => p[0] >= now - POINTS_HEURES * 3600000);\n}\nconst limite = now - JOURS * 86400000;\nm.heures = heures.filter(x => x.t >= limite).sort((a, b) => a.t - b.t);\n\nreturn [{ json: { interface: wan.descr || wan.name, mesure, heures_gardees: m.heures.length, points_gardes: (m.points || []).length } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        -112
+      ],
+      "id": "ec68a1e6-317a-46f7-947a-f7263790d7a4",
+      "name": "Mesurer trafic"
+    },
+    {
+      "parameters": {
+        "path": "trafic-wan",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -240,
+        112
+      ],
+      "id": "8270f13c-ada9-4b86-afd1-9fd489c83acb",
+      "name": "Webhook trafic-wan",
+      "webhookId": "0bf5439d-b4a8-4bf0-bb87-0b6c1e259cbf"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Lire historique : v2026.12.20-1 (starter kit) : first version in the kit (same code as the original v2026.11.21-1, comments in English)\n// GET /webhook/trafic-wan?jours=1|3|7|30 : one row per hour (average and maximum, down and up, in bits/s);\n// with jours=1, also the 5-minute measures of the last 24 h (points)\nconst m = $getWorkflowStaticData('global');\nconst q = $json.query || {};\nlet jours = parseInt(q.jours, 10);\nif (![1, 3, 7, 30].includes(jours)) jours = 1;\nconst tout = Array.isArray(m.heures) ? m.heures : [];\nconst limite = Math.floor((Date.now() - jours * 86400000) / 3600000) * 3600000;\nconst heures = tout.filter(c => c.t >= limite && c.n > 0).map(c => ({\n  t: c.t,\n  down: Math.round(c.sd / c.n),\n  up: Math.round(c.su / c.n),\n  max_down: c.md,\n  max_up: c.mu,\n  mesures: c.n,\n}));\n// 5-minute measures [time, down, up] of the last 24 h, only for the 1-day view\nconst points = jours === 1 && Array.isArray(m.points) ? m.points.filter(p => p[0] >= Date.now() - 86400000) : [];\nreturn [{ json: { ok: true, jours, debut_historique: tout.length ? tout[0].t : null, actuel: m.actuel || null, heures, points } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        112
+      ],
+      "id": "c9673b22-1af6-44d0-8860-8f468f6721b9",
+      "name": "Lire historique"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        112
+      ],
+      "id": "3c654ef6-fd44-4360-8555-8ca71390a4cf",
+      "name": "Répondre"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Toutes les 5 minutes": {
+      "main": [
+        [
+          {
+            "node": "Mesurer trafic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook trafic-wan": {
+      "main": [
+        [
+          {
+            "node": "Lire historique",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire historique": {
+      "main": [
+        [
+          {
+            "node": "Répondre",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "saveDataSuccessExecution": "none"
+  },
+  "versionId": "9a478314-3196-45b2-8f33-be4c80890616",
+  "meta": {},
+  "nodeGroups": [],
+  "id": "TraficWanKit0001",
+  "tags": []
+}

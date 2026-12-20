@@ -1,5 +1,35 @@
 VERSIONS.txt : log of every change to the dashboard (example)
 
+2026-12-20  v2026.12.20-1
+-------------------------
+New threat page "Live threats" (menaces.html).
+menaces.html v2026.12.20-1 (and menaces-aurora.html, menaces-light.html rebuilt by scripts/make_style.py):
+       - 5 number cards with a smooth curve and a trend: blocked attempts, blocked connections, different IPs and
+         critical alerts (read from Loki through /loki-api/), countries detected (n8n).
+       - see-through 3D globe in the middle (canvas, city lights, arcs, last 15 minutes replayed as shots); 3D view
+         switch for a flat map.
+       - Threat details, Attack types, Top countries with a 2D map, Network activity (24 h), status bar (pfSense,
+         Snort, pfBlockerNG through /pfs-api/) and a critical alert banner.
+       - tap a card for its history over 1, 3, 7 or 30 days (Loki, Trafic WAN, and the hourly records of n8n for
+         Countries, Attack types and Top countries).
+       - kept: threat level (now a button in the header), display mode, late replies switch, labels and types,
+         lists Feed, Most active IPs and Admin ports, IP card, info windows. Removed: Hide the map, Full screen and
+         the Live tab (the replayed shots stay on the globe).
+       - settings at the top of the script: WAN_INTERFACE (igc3), HOME (used until n8n answers), LOCALE,
+         OCEAN_OPACITE.
+n8n/Carte_des_menaces.json:
+       - Etiqueter menaces v2026.12.20-1: one record per hour in the workflow memory (31 days, about 100 KB): types,
+         top 10 countries, number of countries, IPs, attempts, scanners and priority 1 alerts of the last hour.
+       - Lire carte v2026.12.20-1: /carte-menaces/?histo=1 returns only these records; the normal answer says how
+         many hours are kept (histo_heures).
+n8n/Trafic_WAN.json (new, optional): WAN traffic every 5 minutes from the pfSense API, kept 30 days; webhook
+       trafic-wan for the Network activity panel. Paste your pfSense API key in "Mesurer trafic" (A_REMPLIR).
+nginx-example/default.conf v2026.12.20-1: relay /trafic-wan/.
+Screenshots: threat-map-live.png, threat-map-top-ips.png, threat-map-type-rules.png and threat-map-admin-ports-list.png
+       replace the 4 previous threat map screenshots (sample data, documentation IP ranges, invented providers).
+If you use kit-updater: after the update, import n8n/Trafic_WAN.json, add the /trafic-wan/ relay to your Nginx
+config (edit the file in place), then publish the two workflows. The history of the cards fills hour by hour.
+
 2026-12-17  v2026.12.17-6
 -------------------------
 kit-updater also updates the settings of the n8n nodes and workflows.

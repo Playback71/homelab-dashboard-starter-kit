@@ -133,18 +133,18 @@ way to adapt it is with Claude, step by step — see `2_PROMPT_FOR_CLAUDE.txt`.
 </p>
 
 <p align="center">
-  <img src="screenshots/threat-map-globe.png" alt="Threat map: 3D globe with arcs from blocked IPs to the house, threat level, blocked connections per hour and per day" width="100%">
+  <img src="screenshots/threat-map-live.png" alt="Threat map: 3D globe with arcs from blocked IPs to the house, threat level, blocked connections per hour and per day" width="100%">
   <br><sub><b>Threat map</b> — every connection blocked on the WAN, drawn on a 3D globe from the attacker's location to the house. Tap a point for the city, the provider, its label and type, and an AbuseIPDB link.</sub>
 </p>
 
 <p align="center">
-  <img src="screenshots/threat-map-types.png" alt="Most active IPs of the last 24 hours with their type, real attempts, Sensitive port and Same provider labels; research scanners labelled" width="49%">
-  <img src="screenshots/threat-map-info.png" alt="Info window: how the type of an IP is decided, Sensitive port and Same provider rules" width="49%">
+  <img src="screenshots/threat-map-top-ips.png" alt="Most active IPs of the last 24 hours with their type, real attempts, Sensitive port and Same provider labels; research scanners labelled" width="49%">
+  <img src="screenshots/threat-map-type-rules.png" alt="Info window: how the type of an IP is decided, Sensitive port and Same provider rules" width="49%">
   <br><sub><b>Types and labels, decided by fixed rules</b> — the most active IPs with their type, real attempts and labels, and the info window that explains each rule.</sub>
 </p>
 
 <p align="center">
-  <img src="screenshots/threat-map-admin-ports.png" alt="Admin ports (24 h): every IP blocked on SSH, Telnet, RDP, MSSQL and other admin ports, with ports hit, type, attempts and last try" width="100%">
+  <img src="screenshots/threat-map-admin-ports-list.png" alt="Admin ports (24 h): every IP blocked on SSH, Telnet, RDP, MSSQL and other admin ports, with ports hit, type, attempts and last try" width="100%">
   <br><sub><b>Admin ports (24 h)</b> — every IP that tried SSH, Telnet, RDP or another admin port, even once, with the ports hit, its type and when it last tried. The threat map screenshots use sample data (documentation IP ranges, invented providers).</sub>
 </p>
 

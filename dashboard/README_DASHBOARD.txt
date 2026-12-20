@@ -1,6 +1,6 @@
 MY HOMELAB - DASHBOARD EXAMPLE (web pages)
 ==========================================
-Version: v2026.12.17-5
+Version: v2026.12.20-1
 
 These are the real dashboard pages of the MY HOMELAB project, translated to English.
 Use them as a BASE or as an EXAMPLE of the look (dark theme, neon cyan, cards).
@@ -27,23 +27,29 @@ WHAT IS IN THIS FOLDER
                        tap the WAN blocks, SYN scans or Snort alerts card for its history
                        (1, 3, 7 or 30 days, read from Loki through /loki-api/, with a
                        comparison against the period before)
-  menaces.html         Threat map: every connection pfSense blocks on the WAN and every Snort alert
-                       from the internet, as an arc from the attacker's location to the house on a
-                       3D globe (drag to turn it; the water is translucent, the far side shows
-                       through); tabs Live (last 15 minutes replayed as animated hits), 1 hour and
-                       24 hours; tap an IP for its city, provider, label, type, ports and an
-                       AbuseIPDB link; labels and types from the n8n node "Etiqueter menaces"
-                       (late replies hidden by default, research scanners in purple, noise in
-                       mint green, types decided on real attempts: resends of the same try count
-                       once); "Sensitive port" label (SSH, Telnet, RDP... even once) and "Same
-                       provider" label (3 IPs or more from one provider); collapsible "Admin ports
-                       (24 h)" list of every IP that tried an admin port, with filters and a "See
-                       all" button; Details and Most active IPs collapsible too (choice kept in
-                       the browser); display mode shows each attempt once, with "N min ago" and the
-                       provider under the IP; "Hide the map" button keeps only the numbers and lists; threat
-                       level LOW / MEDIUM / HIGH set by fixed rules in n8n. Data: workflow "Carte des
-                       menaces" through /carte-menaces/ ; world map and libraries stored in the site
-                       (data/world-110m.json, js/lib/d3.v7.min.js, js/lib/topojson-client.min.js)
+  menaces.html         Live threats (new page, v2026.12.20-1): 5 number cards with a smooth curve and a
+                       trend (blocked attempts, blocked connections, different IPs and critical alerts
+                       read from Loki; countries detected from n8n), a see-through 3D globe in the
+                       middle (every connection pfSense blocks on the WAN and every Snort alert from
+                       the internet, as an arc from the attacker's location to the house; the last 15
+                       minutes replayed as animated shots; drag to turn it, tap a point for the IP
+                       card), Threat details, Attack types, Top countries with a 2D map, Network
+                       activity (24 h), a status bar (pfSense, Snort, pfBlockerNG) and a critical
+                       alert banner; tabs 1 hour and 24 hours; 3D view switch (flat map); tap a card
+                       for its history over 1, 3, 7 or 30 days. Kept from the previous page: threat
+                       level LOW / MEDIUM / HIGH set by fixed rules in n8n (button in the header, with
+                       its reasons), display mode, late replies switch (hidden by default), labels
+                       and types from the n8n node "Etiqueter menaces" (real attempts, Sensitive port,
+                       Same provider, research scanners in purple), lists Feed, Most active IPs (with
+                       filters) and Admin ports (24 h), info windows. Data: workflow "Carte des
+                       menaces" through /carte-menaces/ (Etiqueter menaces and Lire carte v2026.12.20-1
+                       or newer for the hourly history), Loki through /loki-api/, workflow "Trafic WAN"
+                       through /trafic-wan/ (optional: without it the Network activity panel says
+                       so), pfSense API through /pfs-api/ ; settings at the top of the script:
+                       WAN_INTERFACE (igc3 by default), HOME, LOCALE, OCEAN_OPACITE ; world map and
+                       libraries stored in the site (data/world-110m.json, js/lib/d3.v7.min.js,
+                       js/lib/topojson-client.min.js); fonts: Font Awesome (cdnjs) and Barlow Semi
+                       Condensed (Google Fonts)
   proxmox.html         Proxmox: nodes, disks health, backups, VMs and containers, latest operations
   documentation.html   Documents list (/documents/ folder; its sub-folders are shown as collapsible
                        sections, up to 3 levels) and the version log (VERSIONS.txt)
@@ -80,17 +86,18 @@ The relays used by the pages (see nginx-example/default.conf):
   /glances-truenas/   Glances on the TrueNAS                      (index)
   /glances-syno/      Glances on the Synology                     (index, journal)
   /syno-status/       Synology health JSON file                   (index)
-  /pfs-api/           pfSense REST API, status only               (pfsense, NOC cards)
+  /pfs-api/           pfSense REST API, status only               (pfsense, menaces, NOC cards)
   /pve/<node>/        Proxmox API, one per node                   (proxmox, journal)
   /unvr-api/          UniFi Protect cameras and alarm             (supervision)
   /gpu-api/           nvidia-smi as JSON on the Ollama PC         (supervision)
   /ollama-api/        Ollama, 3 read-only routes                  (supervision)
-  /loki-api/          Loki, 2 read-only routes                    (pfsense)
+  /loki-api/          Loki, 2 read-only routes                    (pfsense, menaces)
   /rapport-matin/     n8n: latest morning report                  (journal)
   /lancer-scan        n8n: run the report now                     (journal)
   /n8n-tunnels/       n8n: tunnels and VPN status                 (index)
   /journal-pannes/    n8n: 30-day outage log                      (reseau)
-  /carte-menaces/     n8n: threat map data                        (menaces)
+  /carte-menaces/     n8n: threat map data and hourly history     (menaces)
+  /trafic-wan/        n8n: WAN traffic history (Trafic WAN)       (menaces)
 Home Assistant and Nextcloud are set on the Supervision page itself (Configuration box at the
 bottom): URL and token stay in YOUR browser only (localStorage).
 
