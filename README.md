@@ -12,33 +12,38 @@ shareable base of my own setup: a dark NOC-style dashboard, an outage log, and t
 n8n workflows behind the morning report.
 
 <p align="center">
-  <img src="screenshots/dashboard.png" alt="Main dashboard: live CPU, RAM, temperature, network, storage, disks and backups for each NAS" width="100%">
+  <img src="screenshots/dashboard.png" alt="Main dashboard in the Neon style: live CPU, RAM, temperature, network, storage, disks and backups for each NAS, and the NOC cards (network, UPS, security, deadlines, restore test, external access)" width="100%">
 </p>
 
 <p align="center"><b><a href="https://claude.ai/artifact/UrTWWs2ZfZcS3ZK2A4ynHq">Take the full tour →</a></b> &nbsp;·&nbsp; firewall, AI report, GPU, outages, storage and the Android app on one page.</p>
 
-## Three looks, one dashboard
+## Four looks, one dashboard — Neon in the spotlight
 
 <p align="center">
-  <img src="screenshots/styles.png" alt="The same home page in the three styles: Classic (dark neon), Aurora (dark frosted glass with a side menu) and Light (white with a side menu)" width="100%">
+  <img src="screenshots/styles.png" alt="The same home page in the four styles: Neon (large, glowing panels), and below Classic (dark NOC theme), Aurora (dark frosted glass) and Light (white)" width="100%">
 </p>
 
-Every page comes in three styles, with the **same data and the same scripts** — you switch with one click
-(buttons in the top bar of the classic pages, links at the bottom of the side menu in the other two):
+Every page comes in four styles, with the **same data and the same scripts** — you switch with one click
+(buttons in the top bar of the classic pages, links at the bottom of the side menu in the other three).
+**Neon** is the newest and the most polished: glowing panels, big rings and numbers, and every page made
+to fit one 1920×1080 screen.
 
 | Style | Look | Pages |
 |---|---|---|
+| **Neon** | dark blue glass, glowing neon panels, side menu, each page fits one screen | `index-neon.html`… |
 | **Classic** | dark NOC theme, neon cyan, menu at the top | `index.html`, `pfsense.html`… |
 | **Aurora** | dark frosted glass, slowly moving auroras, side menu, text 10 % larger | `index-aurora.html`… |
 | **Light** | white panels with a pale blue title band, side menu, text 10 % larger | `index-light.html`… |
 
 You only ever edit the classic pages: `dashboard/scripts/make_style.py` rebuilds the Aurora and Light
-pages from them in one command. The Light style even converts, on the fly, the neon colours the scripts
+pages (and the Neon journal) from them in one command. The other Neon pages are made by hand, and the
+script never replaces them. The Light style even converts, on the fly, the neon colours the scripts
 write for a black background (status colours stay meaningful: green, amber, red).
 
 <details>
 <summary>Full-size screenshots of each style</summary>
 
+<p align="center"><img src="screenshots/style-neon.png" alt="Neon style" width="100%"><br><sub><b>Neon</b></sub></p>
 <p align="center"><img src="screenshots/style-classic.png" alt="Classic style" width="100%"><br><sub><b>Classic</b></sub></p>
 <p align="center"><img src="screenshots/style-aurora.png" alt="Aurora style" width="100%"><br><sub><b>Aurora</b></sub></p>
 <p align="center"><img src="screenshots/style-light.png" alt="Light style" width="100%"><br><sub><b>Light</b></sub></p>
@@ -56,13 +61,21 @@ way to adapt it is with Claude, step by step — see `2_PROMPT_FOR_CLAUDE.txt`.
 
 > No keys, passwords, real IP addresses or domains are in this repository.
 > Addresses shown are examples (`192.168.100.x`), and secrets are marked `A_REMPLIR`
-> ("to fill in"). The sample data files hold fictitious values, and the screenshots taken
-> on the live dashboard have their addresses and provider names blurred.
+> ("to fill in"). The sample data files hold fictitious values. The screenshots are taken from
+> the pages of this kit with sample data (example addresses, documentation IP ranges, invented
+> providers); the one taken on the live dashboard (outage tests) has its addresses blurred.
 
 ---
 
 ## What it does
 
+- **Neon style**: every page in a glowing neon look made to fit one screen, plus the Classic,
+  Aurora and Light styles — see above.
+- **Power, Batteries and UPS cards** (optional): UPS state on the home page, power use with kWh
+  per day and a monthly cost estimate, and the battery level of every Zigbee device with its history.
+- **Blocking page**: what pfSense refuses *inside* the house (between VLANs, to pfSense, out to the
+  internet). Each blocked port gets a verdict from fixed rules, and the advice says whether to leave it
+  or which narrow pfSense rule would fix it. A 3-minute recording helps when an app does not work.
 - **One dashboard for 20+ systems**, sorted into categories (network, storage, hosts,
   security, updates). Fixed rules decide OK / WARN / CRIT — the AI never decides a status.
 - **A morning report** built every night by a local model (Ollama). It only receives
@@ -105,21 +118,20 @@ way to adapt it is with Claude, step by step — see `2_PROMPT_FOR_CLAUDE.txt`.
   shows every IP that tried one of these ports, not only the 40 most active, and the threat level goes
   to MEDIUM above a set number of them in an hour. An info button explains each rule. The
   SANS Internet Storm Center also keeps a public list of research scanners, useful to compare.
-- **Three styles** (Classic, Aurora, Light) for every page, one click apart, rebuilt from the classic
-  pages by a script — see above.
+- **Four styles** (Neon, Classic, Aurora, Light) for every page, one click apart — see above.
 - **Documents by folder**: the Documentation page shows the sub-folders of `documents/` as
   collapsible sections, so you can sort your cheat sheets.
 
 ## Screenshots
 
 <p align="center">
-  <img src="screenshots/noc-supervision.png" alt="NOC supervision page: equipment status, Home Assistant and Nextcloud reachable locally and through their domain, rack temperature and ping" width="100%">
-  <br><sub><b>NOC supervision</b> — every device at a glance. Home Assistant and Nextcloud show two checks: <i>Local</i> (the service itself) and <i>Domain</i> (access from outside, through the Cloudflare tunnel).</sub>
+  <img src="screenshots/noc-supervision.png" alt="Supervision page in the Neon style: UniFi controller and recorder, Home Assistant and Nextcloud reachable locally and through their domain, Ollama GPU server, Zigbee antenna, rack temperature, ping, power and batteries" width="100%">
+  <br><sub><b>Supervision</b> — every device at a glance: the GPU server of the local AI, the Zigbee antenna, power and batteries. Home Assistant and Nextcloud show two checks: <i>Local</i> (the service itself) and <i>Domain</i> (access from outside, through the Cloudflare tunnel).</sub>
 </p>
 
 <p align="center">
-  <img src="screenshots/network-diagnosis.png" alt="Internet diagnosis chain from the VPN tunnel down to the switches, with the 30-day outage log" width="560">
-  <br><sub><b>Internet diagnosis</b> — the chain from the VPN tunnel down to the switches, and the 30-day outage log with the exact order devices dropped and came back. Here, a firewall reboot after an update: the log names the firewall as the cause, not the switches it hides.</sub>
+  <img src="screenshots/network-diagnosis.png" alt="Network page in the Neon style: topology from the internet to the VLANs, Uptime Kuma ping and availability, WAN traffic, security, Internet diagnosis and recent outages" width="100%">
+  <br><sub><b>Network and Internet diagnosis</b> — the topology from the internet down to each VLAN, the ping of the key links, and the 30-day outage log with the exact order devices dropped and came back. The diagnosis names the lowest failing link as the cause, not the devices it hides.</sub>
 </p>
 
 <p align="center">
@@ -128,8 +140,8 @@ way to adapt it is with Claude, step by step — see `2_PROMPT_FOR_CLAUDE.txt`.
 </p>
 
 <p align="center">
-  <img src="screenshots/firewall-snort.png" alt="Firewall and Snort page: IPs to watch with AbuseIPDB links, WAN blocks, SYN scans, Snort alerts, targeted ports and blocks per interface" width="100%">
-  <br><sub><b>Firewall &amp; Snort (24 h)</b> — external IPs to watch, checked on AbuseIPDB, plus blocks, SYN scans, Snort alerts and the most targeted ports, read from Loki.</sub>
+  <img src="screenshots/firewall-snort.png" alt="pfSense page in the Neon style: system rings, interfaces, firewall and Snort over 24 h with the IPs to watch, gateways, services and most targeted IPs" width="100%">
+  <br><sub><b>pfSense, firewall &amp; Snort (24 h)</b> — external IPs to watch, checked on AbuseIPDB, plus blocks, SYN scans, Snort alerts and the most targeted IPs and ports, read from Loki.</sub>
 </p>
 
 <p align="center">
@@ -148,7 +160,17 @@ way to adapt it is with Claude, step by step — see `2_PROMPT_FOR_CLAUDE.txt`.
   <br><sub><b>Admin ports (24 h)</b> — every IP that tried SSH, Telnet, RDP or another admin port, even once, with the ports hit, its type and when it last tried. The threat map screenshots use sample data (documentation IP ranges, invented providers).</sub>
 </p>
 
-<sub>Screenshots come from the original dashboard, which is in French; the pages in this kit are translated to English. External and private IP addresses are blurred. The original may show a few cards that are newer than this kit.</sub>
+<p align="center">
+  <img src="screenshots/blocking.png" alt="Blocking page in the Neon style: refusals inside the house, network tree with pfSense and the VLANs, port check, most refused devices, refusal log and most refused ports" width="100%">
+  <br><sub><b>Blocking</b> — what pfSense refuses inside the house, device by device.</sub>
+</p>
+
+<p align="center">
+  <img src="screenshots/blocking-card.png" alt="Device card on the Blocking page: blocked ports with a verdict, when it blocks, the advice and the pfSense rule to copy" width="100%">
+  <br><sub><b>Device card</b> — each blocked port with its verdict (fixed rules, never the AI), the advice, and the pfSense rule to copy only when it is needed.</sub>
+</p>
+
+<sub>Screenshots are taken from the pages of this kit with sample data, except the outage tests (original dashboard, addresses blurred).</sub>
 
 ## What's in the package
 
@@ -157,14 +179,17 @@ README.md                      this page
 INSTALL_EN.txt                 full installation guide (start here)
 1_FILL_IN_FIRST.txt            questions about your setup, to fill in
 2_PROMPT_FOR_CLAUDE.txt         instructions to paste into a Claude Project
-dashboard/                     the 8 dashboard web pages (HTML/CSS/JS), in English
-   *-aurora.html, *-light.html     the same 8 pages in the Aurora and Light styles (built, don't edit)
+dashboard/                     the 9 dashboard web pages (HTML/CSS/JS), in English
+   *-neon.html                     the same 9 pages in the Neon style (made by hand; the journal is built)
+   *-aurora.html, *-light.html     the same 9 pages in the Aurora and Light styles (built, don't edit)
+   blocage.html                    the Blocking page (refusals inside the house)
    menaces.html                    the threat map (js/lib/ and data/world-110m.json go with it)
-   css/aurora.css, css/light.css   the two extra styles (js/aurora.js, js/light.js go with them)
+   css/neon.css, css/aurora.css, css/light.css   the three extra styles (js/neon.js, js/aurora.js, js/light.js go with them)
+   js/electricite.js, js/piles.js, js/ups-etat.js  Power, Batteries and UPS cards (optional)
    scripts/make_style.py           rebuilds the Aurora and Light pages after you change a classic page
    README_DASHBOARD.txt            what each page shows, the relays, the styles, what to change first
    nginx-example/default.conf      example Nginx config with all the relays (no keys)
-n8n/                           the 10 n8n workflows, cleaned
+n8n/                           the 12 n8n workflows, cleaned
    Verifier_system.json            the morning report (36 nodes)
    Journal_des_pannes.json         outage log, 30 days
    Kuma_Statut_resume.json         Uptime Kuma summary
@@ -175,6 +200,8 @@ n8n/                           the 10 n8n workflows, cleaned
    Erreurs_des_workflows.json      phone notification when a workflow fails
    Carte_des_menaces.json          threat map data (Loki + MaxMind GeoLite)
    Trafic_WAN.json                 WAN traffic history (pfSense API), for the threat page
+   Electricite.json                power of the UPS, one reading per hour, for the Power card (optional)
+   Blocage.json                    Blocking page data: device types and verdicts (Loki + pfSense API)
 tools/n8n-version.py           small service for the n8n version check of the morning report (+ .service file)
 android/                       optional Android app (WebView) — see android/README.md
 UPDATE.txt                     how to update an installed kit without losing your work

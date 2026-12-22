@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- reseau-neon.html : v2026.12.22-2 : "Blocking" tab in the menu ; v2026.12.22-1 : Network page in the Neon style (hand-made page): topology Internet -> pfSense -> 2 switches -> VLANs (state from Uptime Kuma, devices per VLAN from the pfSense DHCP leases), WAN traffic (n8n workflow Trafic WAN), security gauges (pfSense API), Kuma ping lines (1 h, 24 h, 7 d, 30 d), Internet diagnosis and recent outages (n8n workflow Journal des pannes). Kuma monitors are found by name in the status page "homelab": "Google", "pfSense", names with "Pro Max-1" / "Pro Max-2", "modem", "ISP", "NordVPN". Edit the VLAN boxes (labels and the VLANS list in the script) to match your network. Written by Claude (Anthropic) for the MY HOMELAB project - December 2026 -->
+<!-- reseau-neon.html : v2026.12.22-3 : "unreadable" in English ; v2026.12.22-2 : "Blocking" tab in the menu ; v2026.12.22-1 : Network page in the Neon style (hand-made page): topology Internet -> pfSense -> 2 switches -> VLANs (state from Uptime Kuma, devices per VLAN from the pfSense DHCP leases), WAN traffic (n8n workflow Trafic WAN), security gauges (pfSense API), Kuma ping lines (1 h, 24 h, 7 d, 30 d), Internet diagnosis and recent outages (n8n workflow Journal des pannes). Kuma monitors are found by name in the status page "homelab": "Google", "pfSense", names with "Pro Max-1" / "Pro Max-2", "modem", "ISP", "NordVPN". Edit the VLAN boxes (labels and the VLANS list in the script) to match your network. Written by Claude (Anthropic) for the MY HOMELAB project - December 2026 -->
 
 <html lang="en">
 <head>
@@ -950,7 +950,7 @@ async function pfs(path) {
 function jauge(nom, icone, couleur, liste, bon, nomDe) {
   if (!liste) return {
     nom: nom,
-    html: '<div class="jg"><div class="jr" style="--c:#8a9bb0;--p:0"><div><i class="fa-solid fa-question"></i><b>--</b></div></div><span>' + nom + '</span><small>illisible</small></div>'
+    html: '<div class="jg"><div class="jr" style="--c:#8a9bb0;--p:0"><div><i class="fa-solid fa-question"></i><b>--</b></div></div><span>' + nom + '</span><small>unreadable</small></div>'
   };
   const mauvais = liste.filter(x => !bon(x)), n = liste.length, okN = n - mauvais.length;
   const c = mauvais.length ? '#ffb020' : couleur;

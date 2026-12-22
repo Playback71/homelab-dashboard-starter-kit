@@ -1,6 +1,6 @@
 MY HOMELAB - STARTER KIT : INSTALLATION GUIDE
 ==============================================
-Version: v2026.12.20-1
+Version: v2026.12.22-3
 
 This kit comes from a working homelab: a home-made dashboard plus a morning report written
 by a local AI that diagnoses problems and proposes fixes with copy-paste commands.
@@ -13,7 +13,7 @@ WHAT IS IN THE PACKAGE
   INSTALL_EN.txt                 this guide
   1_FILL_IN_FIRST.txt            questions about your setup, to fill in
   2_PROMPT_FOR_CLAUDE.txt        instructions for Claude (paste them in a Claude Project)
-  n8n/                           the 10 n8n workflows of the original homelab, cleaned
+  n8n/                           the 12 n8n workflows of the original homelab, cleaned
      Verifier_system.json            the morning report (36 nodes)
      Kuma_Statut_resume.json         Uptime Kuma summary, called by Verifier system
      Journal_des_pannes.json         outage log, 30 days
@@ -24,7 +24,10 @@ WHAT IS IN THE PACKAGE
      Erreurs_des_workflows.json      phone notification when a workflow fails, optional
      Carte_des_menaces.json          threat map data (Loki + MaxMind GeoLite), optional
      Trafic_WAN.json                 WAN traffic history (pfSense API) for the threat page, optional
-  dashboard/                     the 8 dashboard web pages of the original homelab, in English
+     Electricite.json                power of the UPS (UniFi), one reading per hour, for the Power card, optional
+     Blocage.json                    data of the Blocking page (Loki + pfSense API), optional
+  dashboard/                     the 9 dashboard web pages of the original homelab, in English, each one
+                                 in 4 styles: classic, Neon (*-neon.html), Aurora and Light
      README_DASHBOARD.txt            what each page shows, the relays, what to change first
      nginx-example/default.conf      example Nginx config with all the relays (no keys)
 
@@ -231,6 +234,24 @@ Optional - the threat map (menaces.html), workflow Carte_des_menaces.json:
     key in the "Mesurer trafic" node (PFSENSE_KEY, the same read-only key as check_tunnels_vpn) and
     set PFSENSE, then Publish; add the /trafic-wan/ relay (see the Nginx example). It measures the
     WAN every 5 minutes and keeps 30 days; without it the panel says it is unavailable.
+
+Optional - the Blocking page (blocage.html), workflow Blocage.json:
+  - needs Loki with the pfSense firewall logs (the same as the pfSense page) and the pfSense REST API;
+  - import Blocage.json; in the "Collecter blocage" node, set LOKI, PFSENSE and WAN, and paste your
+    pfSense API key in PFSENSE_KEY (the same read-only key as check_pfsense_logs); Publish;
+  - add the /blocage-data/ relay (see the Nginx example);
+  - at the top of the page script, set WAN, NOMS (names of your devices) and VLAN_DEFAUT (your VLAN
+    interfaces). The page still works without the workflow (verdicts read directly from Loki), with
+    fewer details.
+
+Optional - Power, Batteries and UPS (Neon pages), workflow Electricite.json:
+  - Power card: import Electricite.json, paste the key of the check_unifi node in the "Relever
+    électricité" node (CLE_API), set URL_CLOUDKEY, Publish, add the /electricite/ relay (see the
+    Nginx example); set TARIF (your price per kWh) at the top of dashboard/js/electricite.js;
+  - Batteries card: reads the battery of every Zigbee device in Home Assistant (address and token
+    in the Configuration window of the Supervision page); the history needs the WebSocket lines of
+    the /ha-api/ relay (see the Nginx example);
+  - UPS card of the Neon home page: reads the UPS in UniFi through the same Electricite workflow.
 
 Optional - phone alerts, workflows Erreurs_des_workflows.json and Alertes_connexions.json:
   - both send their notification through the Home Assistant app on your phone, like

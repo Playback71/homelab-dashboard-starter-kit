@@ -1,5 +1,14 @@
 VERSIONS.txt : log of every change to the dashboard (example)
 
+2026-12-22  v2026.12.22-3
+-------------------------
+Docs: README.md and INSTALL_EN.txt v2026.12.22-3 present the Neon style (4 styles), the Power, Batteries and UPS
+cards, the Blocking page and the 12 workflows. Screenshots redone in the Neon style with sample data (example
+addresses, documentation IP ranges): dashboard, styles, supervision, network, pfSense, threat map and its 3
+windows; new: style-neon.png, blocking.png, blocking-card.png.
+Small fixes: supervision-neon.html v2026.12.22-3 (English day names in the Zigbee window; Home Assistant disk
+sensors read in English or French), reseau-neon.html and menaces-neon.html v2026.12.22-3 (last French words).
+
 2026-12-22  v2026.12.22-2
 -------------------------
 New page "Blocking" (blocage.html): what pfSense refuses inside the house (between VLANs, to pfSense, out to the
