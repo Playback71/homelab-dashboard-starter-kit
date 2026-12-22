@@ -1,6 +1,6 @@
-<!-- journal.html : v2026.12.03-6 : "Threats" tab in the menu (threat map) ; v2026.11.28-14 : new menu order ; Aurora / Light style buttons in the top bar ; v2026.11.17-4 : English version (MY HOMELAB starter kit). Morning report (n8n), recent activity, Kuma events, Synology containers -->
+<!-- journal.html : v2026.12.22-1 : Neon style (journal-neon.html only): the morning report is restyled like index-neon.html (band of numbers with icons, systems as a list, "To watch" as lines with a status icon, glowing ring "Where the work went") ; the classic, Aurora and Light styles do not change ; v2026.12.03-6 : "Threats" tab in the menu (threat map) ; v2026.11.28-14 : new menu order ; Aurora / Light style buttons in the top bar ; v2026.11.17-4 : English version (MY HOMELAB starter kit). Morning report (n8n), recent activity, Kuma events, Synology containers -->
 <!DOCTYPE html>
-<!-- journal-aurora.html : v2026.12.03-6 : Aurora version of journal.html (v2026.12.03-6), built automatically by scripts/make_style.py: same content, style css/aurora.css and js/aurora.js -->
+<!-- journal-aurora.html : v2026.12.22-1 : Aurora version of journal.html (v2026.12.22-1), built automatically by scripts/make_style.py: same content, style css/aurora.css and js/aurora.js -->
 <html lang="en" class="aurora">
 
 <head>
@@ -48,8 +48,8 @@ main{padding:32px;}
 <style id="zoom-mobile">@media (max-width:900px){html{zoom:0.9}}</style>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="./css/aurora.css?v=v2026.12.03-6">
-<script src="./js/aurora.js?v=v2026.12.03-6"></script>
+<link rel="stylesheet" href="./css/aurora.css?v=v2026.12.22-1">
+<script src="./js/aurora.js?v=v2026.12.22-1"></script>
 </head>
 
 
@@ -619,8 +619,225 @@ h2{margin:22px 0 12px !important;}
         } catch (e) { /* the report still shows, without the summary */ }
     }
 
+    // ---------- Neon style: only in journal-neon.html (<html class="neon">) ----------
+    // The report comes from n8n and does not change: the page restyles it before showing it (no script in the report).
+    const NEON = document.documentElement.classList.contains('neon');
+    const N_OK = '#00ff88', N_WARN = '#3b9eff', N_CRIT = '#e5534b';
+    const NEON_THEME = `
+html,body{font-family:'Barlow Semi Condensed',sans-serif !important;font-size:16.5px !important;line-height:1.45 !important;color:#f2f6ff !important;}
+body.neon .date{color:#c9d5f2 !important;font-size:15px !important;margin:0 0 12px !important;}
+body.neon h2{font-family:'Barlow Semi Condensed',sans-serif !important;color:#f2f6ff !important;font-size:22px !important;font-weight:700 !important;text-shadow:none !important;
+  display:flex;align-items:center;gap:12px;margin:26px 0 12px !important;}
+body.neon h2::before{content:"";width:12px;height:12px;border-radius:50%;background:#3fd8ff;box-shadow:0 0 10px #3fd8ff;}
+body.neon .nverre{background:linear-gradient(180deg,rgba(22,38,86,.55),rgba(16,28,66,.62));border:1px solid rgba(90,170,255,.28);border-radius:16px;
+  box-shadow:0 0 0 1px rgba(80,190,255,.10),0 0 22px rgba(40,140,255,.18),inset 0 1px 0 rgba(255,255,255,.08);}
+body.neon .ok-c{color:#00ff88 !important;}body.neon .warn-c{color:#3b9eff !important;}body.neon .crit-c{color:#e5534b !important;}
+/* Band of the report numbers */
+body.neon .nstats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin:0 0 14px;}
+body.neon .nst{position:relative;display:flex;align-items:center;gap:12px;padding:12px 14px;min-width:0;}
+body.neon .nst+.nst::before{content:"";position:absolute;left:0;top:20%;height:60%;width:1px;background:linear-gradient(180deg,transparent,rgba(90,180,255,.55),transparent);}
+body.neon .nst i{flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;border-radius:13px;font-size:20px;border:1px solid currentColor;
+  box-shadow:0 0 14px -2px currentColor;text-shadow:0 0 10px currentColor;background:rgba(255,255,255,.04);}
+body.neon .nst b{display:block;font-size:24px;font-weight:700;color:#fff;line-height:1.1;white-space:nowrap;}
+body.neon .nst span{font-size:14.5px;color:#c9d5f2;}
+/* Systems as a list */
+body.neon .nsvc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 18px;padding:12px 14px;margin:0 0 6px;}
+body.neon .nsv{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 8px 6px 10px;background:rgba(255,255,255,.035);border:1px solid rgba(90,170,255,.16);border-radius:10px;font-size:16px;}
+body.neon .nsv i{font-size:19px;filter:drop-shadow(0 0 5px currentColor);}
+body.neon .nsv b{font-size:14px;font-weight:700;padding:2px 9px;border-radius:99px;border:1px solid currentColor;background:rgba(255,255,255,.05);min-width:50px;text-align:center;}
+/* To watch: one line per problem */
+body.neon .ncartes{padding:4px 16px;}
+body.neon .card,body.neon .hprob{background:transparent !important;border:0 !important;border-bottom:1px solid rgba(90,170,255,.18) !important;border-radius:0 !important;
+  box-shadow:none !important;position:relative;padding:14px 4px 16px 40px !important;margin:0 !important;}
+body.neon .ncartes .card:last-child{border-bottom:0 !important;}
+body.neon .card::before,body.neon .hprob::before{content:"!";position:absolute;left:4px;top:14px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;color:#06121c;background:#3b9eff;box-shadow:0 0 10px #3b9eff;}
+body.neon .card[style*="#e5534b"]::before,body.neon .hprob[style*="#e5534b"]::before{content:"✕";background:#e5534b;box-shadow:0 0 10px #e5534b;}
+body.neon .card[style*="#3fb27f"]::before,body.neon .hprob[style*="#3fb27f"]::before{content:"✓";background:#00ff88;box-shadow:0 0 10px #00ff88;}
+body.neon .card-head,body.neon .hprob-tete{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:19px;}
+body.neon .card-head strong,body.neon .hprob-tete strong{font-family:'Barlow Semi Condensed',sans-serif !important;font-size:19px !important;font-weight:700;color:#fff;}
+body.neon .card-head strong::after,body.neon .hprob-tete strong::after{content:" :";color:#c9d5f2;font-weight:400;}
+body.neon .pill{background:none !important;padding:0 !important;font-weight:700;font-size:18px !important;letter-spacing:.03em;color:#3b9eff !important;
+  font-family:'Barlow Semi Condensed',sans-serif !important;text-transform:none !important;}
+body.neon .pill[style*="#e5534b"]{color:#e5534b !important;}body.neon .pill[style*="#3fb27f"]{color:#00ff88 !important;}
+body.neon .hheure{margin-left:auto;color:#c9d5f2;font-size:15px;}
+body.neon .block{background:rgba(255,255,255,.035) !important;border:1px solid rgba(90,170,255,.18) !important;border-radius:12px !important;padding:10px 14px !important;margin-top:10px !important;}
+body.neon .block-title{color:#3fd8ff !important;font-weight:700;font-size:16px;letter-spacing:.03em;}
+body.neon .label{color:#3fd8ff !important;font-weight:600;margin-top:8px;}
+body.neon .step{border-left:2px solid rgba(90,170,255,.35) !important;padding-left:10px !important;margin:8px 0 !important;}
+body.neon .note{color:#c9d5f2 !important;}
+body.neon .etape{color:#fff;}
+body.neon strong,body.neon .etape,body.neon b{font-family:'Barlow Semi Condensed',sans-serif !important;font-size:inherit;}
+/* Historique : un petit cercle par jour, avec ✓ ! ✕ */
+body.neon .histo{background:linear-gradient(180deg,rgba(22,38,86,.55),rgba(16,28,66,.62)) !important;border:1px solid rgba(90,170,255,.28) !important;border-radius:16px !important;
+  box-shadow:0 0 22px rgba(40,140,255,.18) !important;padding:12px 16px !important;}
+body.neon .histo > summary{font-size:19px !important;font-weight:700;color:#fff !important;background:none !important;border:0 !important;padding:2px 0 !important;}
+body.neon .hligne{gap:10px !important;margin:3px 0 !important;font-size:15.5px;}
+body.neon .hnom{width:220px !important;color:#f2f6ff;}
+body.neon .hcases{gap:4px !important;}
+body.neon .hcase{width:15px !important;height:15px !important;border-radius:50% !important;display:inline-block !important;flex-shrink:0;box-sizing:border-box;
+  border:2px solid #6b7a99;background:transparent !important;}
+body.neon .hcase[style*="#3fb27f"]{border-color:#00d873;background:#00d873 !important;box-shadow:0 0 6px rgba(0,255,136,.45);}
+body.neon .hcase[style*="#e3a73a"]{border-color:#3b9eff;background:#3b9eff !important;box-shadow:0 0 8px rgba(59,158,255,.8);}
+body.neon .hcase[style*="#e5534b"]{border-color:#e5534b;background:#e5534b !important;box-shadow:0 0 8px rgba(229,83,75,.8);}
+body.neon .hcase[style*="#333"]{border-color:rgba(107,122,153,.45);border-style:dashed;}
+body.neon .hcompte{color:#c9d5f2;font-weight:600 !important;}
+body.neon .hlegende{color:#c9d5f2;font-size:15px;margin-top:10px !important;gap:6px !important;}
+body.neon .hlegende b{color:#3fd8ff !important;}
+body.neon .hdetails summary,body.neon .hplus summary,body.neon .hjour summary{color:#3fd8ff !important;}
+/* "Where the work went" ring */
+body.neon .hgrille{display:flex;align-items:flex-start;gap:22px;flex-wrap:wrap;}
+body.neon .hanneau{flex:1 1 300px;max-width:440px;padding:14px 16px;}
+body.neon .hanneau .ctitre{font-size:18px;font-weight:700;color:#3fd8ff;}
+body.neon .hanneau .csous{font-size:15px;color:#c9d5f2;margin:2px 0 8px;}
+body.neon .hanneau .dw{position:relative;display:flex;justify-content:center;}
+body.neon .hanneau .dc{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;line-height:1.1;}
+body.neon .hanneau .dc b{display:block;font-size:34px;color:#fff;}body.neon .hanneau .dc span{font-size:14px;color:#c9d5f2;}
+body.neon .hanneau svg circle.seg{transition:stroke-width .2s;}
+body.neon .hanneau svg circle.seg:hover{stroke-width:26;}
+body.neon .hanneau .lg{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 2px;border-bottom:1px solid rgba(90,170,255,.12);font-size:15.5px;}
+body.neon .hanneau .lg i{width:12px;height:12px;border-radius:50%;}
+body.neon .hanneau .lg b{white-space:nowrap;}
+/* Journal technique */
+body.neon summary{color:#3fd8ff !important;background:rgba(22,38,86,.55) !important;border:1px solid rgba(90,170,255,.28) !important;}
+body.neon code.cmd{font-size:.95em;}
+@media(min-width:901px){html,body{font-size:16px !important;}}
+@media(max-width:1300px){body.neon .nstats{grid-template-columns:repeat(3,minmax(0,1fr));}body.neon .nsvc{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:900px){
+  body.neon .nstats,body.neon .nsvc{grid-template-columns:repeat(2,minmax(0,1fr));}
+  body.neon .nst:nth-child(odd)::before{display:none;}
+  body.neon .nst i{flex-basis:34px;width:34px;height:34px;font-size:15px;}body.neon .nst b{font-size:19px;}
+  body.neon .hnom{width:130px !important;}body.neon .hcase{width:10px !important;height:10px !important;border-width:1.5px;}body.neon .hcases{gap:2px !important;}
+  body.neon .card,body.neon .hprob{padding:12px 2px 14px 34px !important;}
+}
+`;
+    const N_ICONES = { '⏱': ['fa-stopwatch', '#3fd8ff'], '🧠': ['fa-brain', '#9b7bff'], '📥': ['fa-download', '#3b8bff'], '📤': ['fa-upload', '#35f08a'], 'Σ': ['fa-calculator', '#3fd8ff'], '⚡': ['fa-bolt', '#ffc107'] };
+    function niveauDe(style) {
+        style = style || '';
+        if (style.includes('#e5534b')) return 'crit';
+        if (style.includes('#e3a73a')) return 'warn';
+        if (style.includes('#3fb27f')) return 'ok';
+        return null;
+    }
+    function neonRapport(html) {
+        if (!NEON) return html;
+        try {
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            // Fonts and icons in the report
+            ['https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&display=swap',
+             'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css'].forEach(h => {
+                const l = doc.createElement('link'); l.rel = 'stylesheet'; l.href = h; doc.head.appendChild(l);
+            });
+            doc.body.classList.add('neon');
+            // 1. Bande des chiffres
+            const stats = doc.querySelector('.stats');
+            if (stats) {
+                const bande = doc.createElement('div');
+                bande.className = 'nstats nverre';
+                Array.from(stats.children).forEach(sp => {
+                    const txt = sp.textContent.replace(/\u00a0/g, ' ').trim();
+                    const b = sp.querySelector('b');
+                    const val = b ? b.textContent.replace(/\u00a0/g, ' ').trim() : '';
+                    const em = Object.keys(N_ICONES).find(k => txt.startsWith(k));
+                    let lib = txt.replace(em || '', '').replace(val, '').replace(/\s+/g, ' ').replace(/\s*:\s*/, ' ').trim().replace(/\s+en$/, '');
+                    if (em === 'Σ' && /^jetons$/.test(lib)) lib = 'jetons en tout';
+                    const ic = N_ICONES[em] || ['fa-circle-info', '#3fd8ff'];
+                    const d = doc.createElement('div'); d.className = 'nst';
+                    const i = doc.createElement('i'); i.className = 'fa-solid ' + ic[0]; i.style.color = ic[1];
+                    const t = doc.createElement('div');
+                    const bb = doc.createElement('b'); bb.textContent = val;
+                    const ss = doc.createElement('span'); ss.textContent = lib;
+                    t.append(bb, ss); d.append(i, t); bande.appendChild(d);
+                });
+                stats.replaceWith(bande);
+            }
+            // 2. Systems as a list
+            const g = doc.querySelector('.glance');
+            if (g) {
+                const liste = doc.createElement('div');
+                liste.className = 'nsvc nverre';
+                Array.from(g.children).forEach(x => {
+                    const sp = x.querySelector('span');
+                    const niv = niveauDe(sp ? sp.getAttribute('style') : '') || 'ok';
+                    const d = doc.createElement('div'); d.className = 'nsv';
+                    const i = doc.createElement('i');
+                    i.className = (niv === 'ok' ? 'fa-regular fa-circle-check' : niv === 'warn' ? 'fa-solid fa-circle-exclamation' : 'fa-regular fa-circle-xmark') + ' ' + niv + '-c';
+                    const n = doc.createElement('span'); n.textContent = x.textContent.trim();
+                    const b = doc.createElement('b'); b.className = niv + '-c'; b.textContent = niv.toUpperCase();
+                    d.append(i, n, b); liste.appendChild(d);
+                });
+                g.replaceWith(liste);
+            }
+            // 3. "To watch" cards grouped in one frame
+            const cartes = Array.from(doc.querySelectorAll('body > .card'));
+            if (cartes.length) {
+                const cadre = doc.createElement('div');
+                cadre.className = 'ncartes nverre';
+                cartes[0].parentNode.insertBefore(cadre, cartes[0]);
+                cartes.forEach(c => cadre.appendChild(c));
+            }
+            return '<!DOCTYPE html>' + doc.documentElement.outerHTML;
+        } catch (e) {
+            return html;   // on a problem, the report shows with the base style
+        }
+    }
+
+    // Glowing ring of the days with a problem per system (Neon style)
+    const ANNEAU_COULEURS = ['#3fd8ff', '#3b8bff', '#35f08a', '#ffc107', '#ff6b9d', '#9b7bff', '#ff8a3d', '#7cf2c4'];
+    function ajouterAnneau(html) {
+        try {
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const histo = doc.querySelector('details.histo');
+            const lignes = histo ? Array.from(histo.querySelectorAll(':scope > .hligne')) : [];
+            if (!lignes.length || histo.querySelector('.hgrille')) return html;
+            const sys = lignes.map(l => ({
+                nom: ((l.querySelector('.hnom') || {}).textContent || '').trim(),
+                n: parseInt(((l.querySelector('.hcompte') || {}).textContent || '0'), 10) || 0
+            })).filter(x => x.nom && x.n > 0).sort((a, b) => b.n - a.n);
+            const total = sys.reduce((t, x) => t + x.n, 0);
+            if (!total) return html;
+            const MAX = 7;
+            const parts = sys.slice(0, MAX).map((x, i) => ({ nom: x.nom, n: x.n, c: ANNEAU_COULEURS[i] }));
+            const reste = sys.slice(MAX);
+            if (reste.length) parts.push({ nom: 'Others (' + reste.length + ' systems)', n: reste.reduce((t, x) => t + x.n, 0), c: '#8a9bb0' });
+            const esc2 = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            const pct = n => Math.round(n / total * 100);
+            const R = 78, C = 2 * Math.PI * R;
+            let off = 0, segs = '';
+            parts.forEach(p => {
+                const L = p.n / total * C;
+                const trou = parts.length > 1 ? Math.min(3, L / 3) : 0;
+                segs += '<circle class="seg" cx="100" cy="100" r="' + R + '" fill="none" stroke="' + p.c + '" stroke-width="20" stroke-dasharray="' +
+                    (L - trou).toFixed(1) + ' ' + (C - L + trou).toFixed(1) + '" stroke-dashoffset="' + (-off).toFixed(1) +
+                    '" transform="rotate(-90 100 100)" style="filter:drop-shadow(0 0 6px ' + p.c + ')"><title>' +
+                    esc2(p.nom + ': ' + p.n + ' day(s), ' + pct(p.n) + ' %') + '</title></circle>';
+                off += L;
+            });
+            const nbJours = lignes[0].querySelectorAll('.hcase').length;
+            const boite = doc.createElement('div');
+            boite.className = 'hanneau nverre';
+            boite.innerHTML = '<div class="ctitre">Where the work went</div>' +
+                '<div class="csous">Days with a problem (WARN or CRIT) per system, over ' + nbJours + ' day(s)</div>' +
+                '<div class="dw"><svg width="200" height="200" viewBox="0 0 200 200" role="img" aria-label="Days with a problem per system">' +
+                '<circle cx="100" cy="100" r="' + R + '" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="20"/>' + segs + '</svg>' +
+                '<div class="dc"><b>' + total + '</b><span>days</span></div></div>' +
+                '<div style="margin-top:10px">' + parts.map(p => '<div class="lg"><i style="background:' + p.c + ';box-shadow:0 0 8px ' + p.c + '"></i><span>' +
+                    esc2(p.nom) + '</span><b>' + p.n + ' d · ' + pct(p.n) + ' %</b></div>').join('') + '</div>';
+            const grille = doc.createElement('div');
+            grille.className = 'hgrille';
+            const col = doc.createElement('div');
+            col.className = 'hlignes';
+            lignes[0].parentNode.insertBefore(grille, lignes[0]);
+            lignes.forEach(l => col.appendChild(l));
+            grille.appendChild(col);
+            grille.appendChild(boite);
+            return '<!DOCTYPE html>' + doc.documentElement.outerHTML;
+        } catch (e) {
+            return html;
+        }
+    }
+
     function withTheme(html) {
-        const tag = '<style id="site-theme">' + REPORT_THEME + '</style>';
+        const tag = '<style id="site-theme">' + REPORT_THEME + (NEON ? NEON_THEME : '') + '</style>';
         return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, tag + '</head>') : tag + html;
     }
 
@@ -655,7 +872,7 @@ h2{margin:22px 0 12px !important;}
                 box.innerHTML = '';
                 box.appendChild(frame);
             }
-            frame.srcdoc = withTheme(surlignerCommandes(html));
+            frame.srcdoc = NEON ? withTheme(neonRapport(ajouterAnneau(surlignerCommandes(html)))) : withTheme(surlignerCommandes(html));
             lastReportHtml = html;
             info.textContent = 'Last read: ' + new Date().toLocaleTimeString('en-CA');
         } catch (e) {

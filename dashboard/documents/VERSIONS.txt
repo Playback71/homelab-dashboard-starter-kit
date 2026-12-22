@@ -1,5 +1,28 @@
 VERSIONS.txt : log of every change to the dashboard (example)
 
+2026-12-22  v2026.12.22-1
+-------------------------
+New style "Neon" (the most polished style of the dashboard), and the Power, Batteries and UPS cards.
+Neon pages, made by hand (scripts/make_style.py keeps them as they are):
+       - index-neon.html, reseau-neon.html, supervision-neon.html, proxmox-neon.html, pfsense-neon.html,
+         menaces-neon.html and documentation-neon.html v2026.12.22-1.
+       - journal-neon.html is built by scripts/make_style.py from journal.html v2026.12.22-1: in the Neon style
+         the morning report is restyled (band of numbers with icons, systems as a list, "To watch" lines,
+         glowing ring "Where the work went").
+       - css/neon.css, js/neon.js and js/fit-page-neon.js (new).
+       - Supervision: no miner tile; its space goes to the 5 tiles of the right column (rack temperature, ping
+         Google, ping LAN, Power, Batteries).
+Power, Batteries and UPS (new, optional):
+       - js/electricite.js: Power card and window (power of the UPS, kWh per day, cost: set TARIF, your price
+         per kWh). Data: n8n workflow "Électricité" (n8n/Electricite.json, new) through the relay /electricite/.
+       - js/piles.js: Batteries card and window (Zigbee devices of Home Assistant, history through the
+         Home Assistant WebSocket).
+       - js/ups-etat.js: UPS card of index-neon.html (mains or battery, power, battery level).
+Style links: js/style-switch.js v2026.12.22-1 ("Neon" button on the classic pages), js/aurora.js and
+js/light.js v2026.12.22-1 ("Neon style" link); every Aurora and Light page rebuilt with v2026.12.22-1.
+scripts/make_style.py v2026.12.22-1: neon style, list HAND_MADE (pages never replaced).
+nginx-example/default.conf v2026.12.22-1: relay /electricite/ ; WebSocket headers for /ha-api/.
+
 2026-12-20  v2026.12.20-2
 -------------------------
 Docs: README.md and INSTALL_EN.txt v2026.12.20-1 list the 10 workflows (Trafic_WAN.json added); INSTALL_EN.txt

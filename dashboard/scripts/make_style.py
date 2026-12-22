@@ -1,26 +1,32 @@
-"""make_style.py : v2026.12.03-6 : menaces (threat map) added to PAGES ; v2026.11.28-14 : builds the pages of a style (aurora or light) from the classic pages.
+"""make_style.py : v2026.12.22-1 : neon style added ; the neon pages are made by hand (HAND_MADE): never replaced, only journal-neon.html is built ; v2026.12.03-6 : menaces (threat map) added to PAGES ; v2026.11.28-14 : builds the pages of a style (aurora or light) from the classic pages.
 English version (MY HOMELAB starter kit).
 
 Usage (on the machine that holds the site folder):
   python3 scripts/make_style.py <site folder> aurora vYYYY.MM.DD-N
   python3 scripts/make_style.py <site folder> light  vYYYY.MM.DD-N
+  python3 scripts/make_style.py <site folder> neon   vYYYY.MM.DD-N
   python3 scripts/make_style.py <site folder> all    vYYYY.MM.DD-N
 Example:
   python3 ~/dashboard/site/scripts/make_style.py ~/dashboard/site all v2026.11.28-1
 
 Run it again after every change to a classic page: the style pages are rebuilt from them, so you
 only ever edit the classic page. Each style needs css/<style>.css, js/<style>.js and js/fit-page-<style>.js.
-Pages that are not in the site folder are skipped.
+Pages that are not in the site folder are skipped. Pages listed in HAND_MADE for a style are kept as they are
+(the Neon pages are made by hand, except journal-neon.html: the journal restyles the morning report itself).
 Written by Claude (Anthropic) for the MY HOMELAB project - November 2026"""
 import re, sys, os
 
 PAGES = ["index", "journal", "reseau", "supervision", "proxmox", "pfsense", "menaces", "documentation", "galerie"]
-STYLES = {"aurora": "Aurora", "light": "Light"}
+STYLES = {"aurora": "Aurora", "light": "Light", "neon": "Neon"}
+HAND_MADE = {"neon": ["index", "reseau", "supervision", "proxmox", "pfsense", "menaces", "documentation", "galerie"]}   # never replaced by this script
 
 
 def make(d, style, VER):
     present = [p for p in PAGES if os.path.isfile(os.path.join(d, p + ".html"))]
     for name in present:
+        if name in HAND_MADE.get(style, []):
+            print("kept", "%s-%s.html" % (name, style), "(made by hand)")
+            continue
         s = open(os.path.join(d, name + ".html"), encoding="utf-8").read()
 
         m = re.search(r"<!-- %s\.html : (v\d{4}\.\d\d\.\d\d-\d+)" % name, s)
