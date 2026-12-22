@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<!-- documentation-neon.html : v2026.12.22-2 : "Blocking" tab in the menu ; v2026.12.22-1 : Documentation page in the Neon style (hand-made page, kept as it is by scripts/make_style.py): Neon header ("Documentation · Technical wiki") with the latest version and the number of changes on the right; 2 columns: documents on the left (colour label per type: PDF, TXT..., full name on hover, sub-folders as collapsible sections), version log on the right that scrolls inside its card (filters per system and search). Data: /documents/ (Nginx folder listing) and /documents/VERSIONS.txt. Written by Claude (Anthropic) for the MY HOMELAB project - December 2026 -->
+
+<html lang="en" class="neon">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Documentation HomeLab</title>
+<link rel="stylesheet" href="./css/style.css">
+<link rel="stylesheet"
+href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+<style>
+.activity a{color:#ffffff;font-size:1.4rem;font-weight:bold;text-decoration:underline;text-underline-offset:4px;}
+.activity a:visited{color:#ffffff;}
+.activity a:hover,.activity a:focus{color:#ffe14d;}
+@media(min-width:901px){
+main{padding:32px;}
+.hero{margin-bottom:32px;}
+.hero h1{font-size:34px;}
+.hero p{font-size:16px;margin-top:12px;}
+.panel{padding:24px;border-radius:20px;margin-bottom:28px;}
+.panel h2{font-size:1.2rem;margin-bottom:20px;}
+.activity p{padding:10px;}
+.activity a{font-size:1.15rem;} 
+#docs-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));column-gap:24px;}
+#docs-list p{margin:0;}
+}
+@media(max-width:900px){
+.activity a{font-size:1rem;text-underline-offset:3px;}
+.activity p{padding:8px 4px;}
+}
+.vfiltres{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px;}
+.vchip{background:rgba(255,255,255,.08);border:1px solid rgba(0,238,255,.3);border-radius:14px;color:#fff;
+  font-size:1rem;padding:7px 14px;cursor:pointer;font-family:inherit;}
+.vchip:hover{box-shadow:0 0 12px rgba(0,238,255,.5);}
+.vchip.actif{background:rgba(0,234,255,.22);border-color:#00eaff;color:#00eaff;font-weight:bold;}
+.vchip b{color:#ffe066;margin-left:4px;}
+#vrecherche{background:rgba(0,0,0,.35);border:1px solid rgba(0,238,255,.3);border-radius:14px;color:#fff;
+  font-size:1rem;padding:7px 14px;min-width:240px;font-family:inherit;}
+#vrecherche::placeholder{color:#cfe9f0;}
+#versions-list{max-height:58vh;overflow-y:auto;padding-right:8px;}
+.ventree{background:rgba(255,255,255,.06);border-left:4px solid #00eaff;border-radius:6px 16px 16px 6px;
+  padding:12px 16px;margin-bottom:12px;}
+.ventree h3{margin:0 0 6px 0;font-size:1.05rem;color:#00eaff;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;}
+.ventree h3 .vdate{color:#fff;}
+.vtag{font-size:.85rem;background:rgba(0,234,255,.15);border:1px solid rgba(0,238,255,.4);border-radius:10px;
+  padding:1px 9px;color:#d6f6ff;font-weight:normal;}
+.ventree pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:Consolas,'DejaVu Sans Mono',monospace;
+  font-size:.95rem;line-height:1.5;color:#f2f2f2;}
+.ventree mark{background:#ffe066;color:#000;border-radius:3px;padding:0 2px;}
+#versions-info{color:#d6f6ff;margin:0 0 10px 0;}
+.docs-dossier{grid-column:1/-1;background:rgba(255,255,255,.05);border-left:4px solid #00eaff;
+  border-radius:6px 16px 16px 6px;margin:10px 0;padding:4px 14px;}
+.docs-dossier summary{cursor:pointer;font-size:1.15rem;font-weight:bold;color:#00eaff;padding:8px 0;}
+.docs-dossier summary:hover{color:#ffe14d;}
+.docs-nb{font-size:.9rem;font-weight:normal;color:#d6f6ff;margin-left:8px;}
+.docs-vide{color:#d6f6ff;}
+.docs-dossier .docs-dossier{margin-left:6px;}
+@media(min-width:901px){
+.docs-contenu{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));column-gap:24px;}
+.docs-contenu p{margin:0;}
+}
+@media(max-width:900px){
+.docs-dossier summary{font-size:1.05rem;}
+}
+</style>
+<style id="zoom-mobile">@media (max-width:900px){html{zoom:0.9}}</style>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+<script type="text/plain" src="./js/fit-page-aucun"></script>
+<link rel="stylesheet" href="./css/neon.css?v=v2026.12.22-1">
+<style>
+html.neon .hero.n-hero{display:flex!important;align-items:center;gap:12px;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;min-height:0!important;margin:0!important}
+html.neon .hero.n-hero>h1,html.neon .hero.n-hero>p:not(.a-sur){display:none!important}
+html.neon .hero .n-barre{border-radius:99px!important;padding:10px 22px!important;margin-right:auto;flex:0 0 auto;
+  background:linear-gradient(180deg,rgba(10,22,60,.38),rgba(6,12,36,.48))!important;border:1.5px solid rgba(70,200,255,.75)!important;box-shadow:0 0 16px rgba(40,170,255,.55),inset 0 0 22px rgba(40,140,255,.16)!important}
+html.neon .hero .n-sep,html.neon .hero .n-sous,html.neon .hero .n-desc{display:none}
+html.neon .hero .n-nom{margin-left:6px}
+.n-pill{border-radius:99px;padding:10px 20px;font-size:16px;color:#e8f4ff;display:flex;gap:10px;align-items:center;white-space:nowrap;
+  background:linear-gradient(180deg,rgba(10,22,60,.38),rgba(6,12,36,.48));border:1.5px solid rgba(70,200,255,.75);box-shadow:0 0 16px rgba(40,170,255,.55)}
+.n-pill i{color:#3fd8ff}.n-pill b{color:#3fd8ff}
+html.neon .updated{display:none}
+html.neon body > footer, html.neon footer{display:none!important}
+@media (max-width:900px){html.neon .hero.n-hero{flex-wrap:wrap}.n-pill{white-space:normal}}
+@media (min-width:1101px){
+main.d-grille{display:grid!important;grid-template-columns:380px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:18px!important;height:calc(100vh - 40px);padding:20px 24px!important}
+main.d-grille>.hero{grid-column:1/-1}
+main.d-grille>.panel{min-height:0;display:flex;flex-direction:column;overflow:hidden;margin:0!important}
+#docs-list{overflow:auto;min-height:0}
+#versions-list{flex:1;min-height:0;max-height:none!important}
+}
+#docs-list{display:flex!important;flex-direction:column!important;gap:8px}
+#docs-list>p{margin:0!important;padding:0!important}
+#docs-list a{display:flex!important;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:rgba(20,50,110,.28);border:1px solid rgba(70,170,255,.35);text-decoration:none!important;font-size:16px!important;color:#eaf4ff!important;min-width:0}
+#docs-list a:hover{border-color:#3fd8ff;box-shadow:0 0 12px rgba(63,216,255,.5)}
+#docs-list a .d-nom{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.d-type{flex:none;width:46px;text-align:center;font-size:12.5px;font-weight:700;border-radius:8px;padding:3px 0;color:#071226;background:#ffd166}
+.d-type.pdf{background:#ff6b7d}.d-type.txt,.d-type.md{background:#5cb8ff}.d-type.json,.d-type.py,.d-type.sh{background:#2ee6a0}
+.docs-dossier{border-radius:12px!important}
+#versions-list{overflow-y:auto;padding-right:6px;scrollbar-width:thin}
+.ventree{border-left:3px solid #3fd8ff!important;border-radius:12px!important;background:rgba(10,30,70,.35)!important}
+.ventree pre{white-space:pre!important;word-break:normal!important;overflow-x:auto;font-size:14px!important;line-height:1.5!important;color:#e2ecff!important;scrollbar-width:thin}
+</style>
+<script src="./js/neon.js?v=v2026.12.22-1"></script>
+</head>
+
+<body>
+<div class="background"></div>
+<div class="overlay"></div>
+<header>
+<div class="logo">
+<i class="fa-solid fa-server"></i>
+MY HOMELAB
+</div>
+<nav>
+<a href="/index-neon.html">
+<i class="fa-solid fa-gauge"></i>
+Dashboard
+</a>
+<a href="/journal-neon.html">
+<i class="fa-solid fa-clock-rotate-left"></i>
+Journal
+</a>
+<a href="/reseau-neon.html">
+<i class="fa-solid fa-network-wired"></i>
+Network
+</a>
+<a href="/supervision-neon.html">
+<i class="fa-solid fa-eye"></i>
+Supervision
+</a>
+<a href="/proxmox-neon.html">
+<i class="fa-solid fa-layer-group"></i>
+Proxmox
+</a>
+<a href="/pfsense-neon.html"><i class="fa-solid fa-shield-halved"></i> pfSense</a>
+<a href="/menaces-neon.html"><i class="fa-solid fa-crosshairs"></i> Threats</a>
+<a href="/blocage-neon.html"><i class="fa-solid fa-ban"></i> Blocking</a>
+<a class="active" href="/documentation-neon.html">
+<i class="fa-solid fa-book"></i>
+Documentation
+</a>
+</nav>
+<div class="time">
+<i class="fa-regular fa-clock"></i>
+<span id="clock">00:00:00</span>
+</div>
+
+</header>
+<main class="d-grille">
+<section class="hero">
+<h1>
+DOCUMENTATION HOMELAB
+</h1>
+<p>
+Technical wiki of the infrastructure
+</p>
+</section>
+<section class="panel">
+<h2>
+<i class="fa-solid fa-file-lines"></i>
+Technical documents
+</h2>
+<div class="activity" id="docs-list">
+<p>
+Loading documents...
+</p>
+</div>
+</section>
+<section class="panel">
+<h2>
+<i class="fa-solid fa-code-branch"></i>
+Version log
+</h2>
+<div class="vfiltres" id="versions-filtres"></div>
+<p id="versions-info">Loading VERSIONS.txt...</p>
+<div id="versions-list"></div>
+</section>
+<div class="n-pill" id="n-pill"><i class="fa-solid fa-code-branch" aria-hidden="true"></i> <span>Reading VERSIONS.txt…</span></div>
+</main>
+<footer>
+MY HOMELAB © 2026
+</footer>
+
+<script>
+const DOCS_URL = '/documents/';
+
+function iconForFile(name) {
+  const ext = name.split('.').pop().toLowerCase();
+  const icons = {
+    pdf: '📄',
+    xlsx: '📊',
+    xls: '📊',
+    csv: '📊',
+    doc: '📝',
+    docx: '📝',
+    txt: '📃',
+    zip: '🗜️',
+    png: '🖼️',
+    jpg: '🖼️',
+    jpeg: '🖼️'
+  };
+  return icons[ext] || '📁';
+}
+
+const DOCS_PROFONDEUR_MAX = 3;
+
+const DOCS_CLE_OUVERTS = 'docs-dossiers-ouverts';
+
+let docsDerniereListe = '';
+
+function cheminUrl(chemin) {
+  return chemin.split('/').map(encodeURIComponent).join('/');
+}
+
+function echapper(t) {
+  return String(t).replace(/[&<>"']/g, c => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[c]));
+}
+
+function lireOuverts() {
+  try {
+    return JSON.parse(localStorage.getItem(DOCS_CLE_OUVERTS) || '[]');
+  } catch (e) {
+    return [];
+  }
+}
+
+function garderOuverts() {
+  try {
+    const ouverts = [ ...document.querySelectorAll('#docs-list details[open]') ].map(d => d.dataset.chemin);
+    localStorage.setItem(DOCS_CLE_OUVERTS, JSON.stringify(ouverts));
+  } catch (e) {}
+}
+
+async function lireDossier(chemin, profondeur) {
+  const res = await fetch(DOCS_URL + (chemin ? cheminUrl(chemin) + '/' : ''), {
+    headers: {
+      'Accept': 'application/json'
+    },
+    cache: 'no-store'
+  });
+  if (!res.ok) throw new Error('Loading error: ' + (chemin || 'documents') + ' (' + res.status + ')');
+  const entrees = await res.json();
+  const fichiers = entrees.filter(f => f.type === 'file').map(f => f.name).sort((a, b) => a.localeCompare(b));
+  const dossiers = [];
+  const noms = entrees.filter(f => f.type === 'directory' && !f.name.startsWith('.')).map(f => f.name).sort((a, b) => a.localeCompare(b));
+  for (const nom of noms) {
+    const sousChemin = chemin ? chemin + '/' + nom : nom;
+    if (profondeur < DOCS_PROFONDEUR_MAX) {
+      try {
+        dossiers.push(await lireDossier(sousChemin, profondeur + 1));
+      } catch (e) {
+        console.error(e);
+        dossiers.push({
+          nom: nom,
+          chemin: sousChemin,
+          fichiers: [],
+          dossiers: [],
+          erreur: true
+        });
+      }
+    } else {
+      dossiers.push({
+        nom: nom,
+        chemin: sousChemin,
+        fichiers: [],
+        dossiers: [],
+        tropProfond: true
+      });
+    }
+  }
+  return {
+    nom: chemin.split('/').pop(),
+    chemin: chemin,
+    fichiers: fichiers,
+    dossiers: dossiers
+  };
+}
+
+function compterFichiers(d) {
+  return d.fichiers.length + d.dossiers.reduce((n, s) => n + compterFichiers(s), 0);
+}
+
+function etiquetteType(nom) {
+  const ext = nom.includes('.') ? nom.split('.').pop().toLowerCase() : '';
+  return '<span class="d-type ' + echapper(ext) + '">' + echapper((ext || 'doc').toUpperCase().slice(0, 4)) + '</span>';
+}
+
+function htmlFichiers(d) {
+  return d.fichiers.map(nom => {
+    const chemin = d.chemin ? d.chemin + '/' + nom : nom;
+    return `\n            <p>\n                <a href="${DOCS_URL}${cheminUrl(chemin)}" target="_blank" title="${echapper(nom)}">\n                    ${etiquetteType(nom)}<span class="d-nom">${echapper(nom)}</span>\n                </a>\n            </p>`;
+  }).join('');
+}
+
+function htmlDossier(d, ouverts) {
+  const n = compterFichiers(d);
+  let contenu = htmlFichiers(d) + d.dossiers.map(s => htmlDossier(s, ouverts)).join('');
+  if (d.erreur) contenu = '<p class="docs-vide">Unable to read this folder (folder permissions?).</p>'; else if (d.tropProfond) contenu = '<p class="docs-vide">Folder too deep: not shown.</p>'; else if (n === 0) contenu = '<p class="docs-vide">Empty folder.</p>';
+  const ouvert = ouverts.includes(d.chemin) ? ' open' : '';
+  return `\n        <details class="docs-dossier" data-chemin="${echapper(d.chemin)}"${ouvert}>\n            <summary>📂 ${echapper(d.nom)} <span class="docs-nb">${n} document${n > 1 ? 's' : ''}</span></summary>\n            <div class="docs-contenu">${contenu}</div>\n        </details>`;
+}
+
+async function loadDocuments() {
+  try {
+    const racine = await lireDossier('', 1);
+    const signature = JSON.stringify(racine);
+    if (signature === docsDerniereListe) return;
+    docsDerniereListe = signature;
+    const container = document.getElementById('docs-list');
+    if (racine.fichiers.length === 0 && racine.dossiers.length === 0) {
+      container.innerHTML = '<p>No document found.</p>';
+      return;
+    }
+    const ouverts = lireOuverts();
+    container.innerHTML = htmlFichiers(racine) + racine.dossiers.map(d => htmlDossier(d, ouverts)).join('');
+    container.querySelectorAll('details').forEach(d => d.addEventListener('toggle', garderOuverts));
+  } catch (err) {
+    docsDerniereListe = '';
+    document.getElementById('docs-list').innerHTML = '<p>Unable to load the document list.</p>';
+    console.error(err);
+  }
+}
+
+loadDocuments();
+
+setInterval(loadDocuments, 15e3);
+
+const VERSIONS_URL = '/documents/VERSIONS.txt';
+
+const SYSTEMES = [ [ 'n8n', /n8n/i ], [ 'Site', /^Site\b|\.html|sante\.js|site-web/im ], [ 'TrueNAS', /truenas/i ], [ 'Synology', /synology/i ], [ 'pfSense', /pfsense/i ], [ 'Proxmox', /proxmox/i ], [ 'UniFi', /unifi/i ], [ 'Home Assistant', /home assistant/i ], [ 'Uptime Kuma', /kuma/i ], [ 'Grafana / Loki', /grafana|loki/i ] ];
+
+let vEntrees = [], vFiltre = 'All', vTexteBrut = '';
+
+const vEsc = s => String(s).replace(/[&<>"']/g, c => ({
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+}[c]));
+
+function vAnalyser(txt) {
+  const lignes = txt.replace(/\r/g, '').split('\n');
+  const entrees = [];
+  let cur = null;
+  for (let i = 0; i < lignes.length; i++) {
+    const m = lignes[i].match(/^(\d{4}-\d{2}-\d{2})\s+(v[\d.]+-\d+)\s*$/);
+    if (m && /^-{5,}\s*$/.test(lignes[i + 1] || '')) {
+      if (cur) entrees.push(cur);
+      cur = {
+        date: m[1],
+        version: m[2],
+        corps: []
+      };
+      i++;
+      continue;
+    }
+    if (cur) cur.corps.push(lignes[i]);
+  }
+  if (cur) entrees.push(cur);
+  entrees.forEach(e => {
+    e.texte = e.corps.join('\n').replace(/\s+$/, '');
+    e.systemes = SYSTEMES.filter(([, re]) => re.test(e.texte)).map(([nom]) => nom);
+  });
+  return entrees;
+}
+
+function vJour(d) {
+  const t = new Date(d + 'T12:00:00');
+  return isNaN(t) ? d : t.toLocaleDateString('en-CA', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  });
+}
+
+function vAfficher() {
+  const q = (document.getElementById('vrecherche') || {}).value || '';
+  const qn = q.trim().toLowerCase();
+  const liste = vEntrees.filter(e => (vFiltre === 'All' || e.systemes.includes(vFiltre)) && (!qn || (e.version + ' ' + e.date + ' ' + e.texte).toLowerCase().includes(qn)));
+  const surligner = s => {
+    let h = vEsc(s);
+    if (qn) {
+      const re = new RegExp(qn.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'), 'gi');
+      h = h.replace(re, x => '<mark>' + x + '</mark>');
+    }
+    return h;
+  };
+  document.getElementById('versions-info').textContent = liste.length + ' change(s) out of ' + vEntrees.length + (vFiltre !== 'All' ? ': ' + vFiltre : '') + (qn ? ': "' + q.trim() + '"' : '');
+  document.getElementById('versions-list').innerHTML = liste.map(e => `\n        <div class="ventree">\n            <h3><span class="vdate">${vEsc(vJour(e.date))}</span> ${surligner(e.version)}\n                ${e.systemes.map(s => '<span class="vtag">' + vEsc(s) + '</span>').join('')}</h3>\n            <pre>${surligner(e.texte)}</pre>\n        </div>`).join('') || '<p>No change matches.</p>';
+}
+
+function vFiltres() {
+  const box = document.getElementById('versions-filtres');
+  const compte = nom => nom === 'All' ? vEntrees.length : vEntrees.filter(e => e.systemes.includes(nom)).length;
+  const noms = [ 'All' ].concat(SYSTEMES.map(([n]) => n).filter(n => compte(n) > 0));
+  if (!noms.includes(vFiltre)) vFiltre = 'All';
+  const ancienne = (document.getElementById('vrecherche') || {}).value || '';
+  box.innerHTML = noms.map(n => `<button class="vchip${n === vFiltre ? ' actif' : ''}" data-sys="${vEsc(n)}">${vEsc(n)}<b>${compte(n)}</b></button>`).join('') + `<input id="vrecherche" type="search" placeholder="Search (node, file, version...)" value="${vEsc(ancienne)}">`;
+  box.querySelectorAll('.vchip').forEach(b => b.addEventListener('click', () => {
+    vFiltre = b.dataset.sys;
+    box.querySelectorAll('.vchip').forEach(x => x.classList.toggle('actif', x === b));
+    vAfficher();
+  }));
+  document.getElementById('vrecherche').addEventListener('input', vAfficher);
+}
+
+async function loadVersions() {
+  try {
+    const r = await fetch(VERSIONS_URL, {
+      cache: 'no-store'
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const txt = await r.text();
+    if (txt === vTexteBrut) return;
+    vTexteBrut = txt;
+    vEntrees = vAnalyser(txt);
+    vFiltres();
+    vAfficher();
+    const p = document.querySelector('#n-pill span');
+    if (p && vEntrees.length) p.innerHTML = 'Latest version <b>' + vEsc(vEntrees[0].version) + '</b> · ' + vEntrees.length + ' changes';
+  } catch (e) {
+    document.getElementById('versions-info').textContent = 'Unable to read VERSIONS.txt (' + e.message + ').';
+    console.error(e);
+  }
+}
+
+loadVersions();
+
+setInterval(loadVersions, 6e4);
+</script>
+<script src="./js/clock.js"></script>
+<script>
+(function() {
+  const poser = () => {
+    const t = document.querySelector('.hero .n-titre'), n = document.querySelector('.hero .n-nom');
+    if (!t || !n) return false;
+    t.textContent = 'Documentation';
+    n.textContent = 'Technical wiki';
+    const p = document.getElementById('n-pill');
+    if (p) document.querySelector('.hero').appendChild(p);
+    return true;
+  };
+  if (!poser()) {
+    const o = new MutationObserver(() => {
+      if (poser()) o.disconnect();
+    });
+    o.observe(document.body, {
+      childList: true,
+      subtree: true
+    });
+  }
+})();
+</script>
+
+</body>
+</html>

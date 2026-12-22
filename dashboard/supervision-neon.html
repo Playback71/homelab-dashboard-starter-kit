@@ -1,0 +1,1547 @@
+<!DOCTYPE html>
+<!-- supervision-neon.html : v2026.12.22-2 : "Blocking" tab in the menu ; v2026.12.22-1 : Supervision page in the Neon style (hand-made page): UniFi CloudKey, UniFi UNVR, Home Assistant and Nextcloud cards, Ollama-Server (GPU, VRAM, temperature, power rings; loaded models; window with the installed models, the GPU detail and the processes), rack temperature (24 h curve; tap for the history), Ping Google, Ping LAN, Power and Batteries tiles (open js/electricite.js and js/piles.js in a window), Zigbee antenna (counters, last messages; window with the antenna, events per day, devices and log). Data: /kuma-api/, /unvr-api/, Home Assistant and Nextcloud (address and token with the Configuration button, kept in the browser), /gpu-api/, /ollama-api/, /loki-api/ ({job="zigbee"}), /electricite/. Put your entities in RACK_CAPTEUR and ZB.entites, and your Kuma monitor ids in LAN_IDS. Written by Claude (Anthropic) for the MY HOMELAB project - December 2026 -->
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Supervision - My HomeLab</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&display=swap">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{
+  --cyan:#3fd8ff; --vert:#35f08a; --rouge:#ff4d5e; --orange:#ffb020; --violet:#b07bff;
+  --texte:#f2f6ff; --doux:#c9d5f2; --bord:rgba(90,170,255,.30);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{font-family:'Barlow Semi Condensed',system-ui,sans-serif;color:var(--texte);background:#030716;overflow-x:hidden;font-size:16px}
+a{color:inherit}
+.fond{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;
+  background:radial-gradient(700px 420px at 12% 18%,rgba(30,120,255,.28),transparent 60%),radial-gradient(800px 500px at 88% 90%,rgba(150,60,255,.30),transparent 60%),
+  radial-gradient(600px 400px at 60% 40%,rgba(20,60,160,.25),transparent 70%),linear-gradient(160deg,#040a24,#030716 50%,#0a0624)}
+.fond i{position:absolute;display:block;height:5px;border-radius:5px;filter:blur(1px)}
+.fond i::after{content:"";position:absolute;inset:-30px 0;background:inherit;filter:blur(26px);opacity:.75}
+.verre{background:linear-gradient(180deg,rgba(10,22,60,.38),rgba(6,12,36,.48));border:1.5px solid rgba(70,200,255,.75);border-radius:18px;
+  box-shadow:0 0 16px rgba(40,170,255,.55),0 0 2px rgba(120,220,255,.9),inset 0 0 22px rgba(40,140,255,.16);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.violet{border-color:rgba(170,110,255,.85);box-shadow:0 0 16px rgba(150,80,255,.6),0 0 2px rgba(200,160,255,.9),inset 0 0 22px rgba(130,80,255,.18)}
+.cadre{display:grid;grid-template-columns:232px minmax(0,1fr);gap:18px;padding:18px;min-height:100vh}
+aside{display:flex;flex-direction:column;gap:12px;padding:16px 12px;position:sticky;top:18px;height:calc(100vh - 36px);overflow-y:auto}
+.logo{display:flex;align-items:center;gap:12px;padding:4px 6px 8px}
+.logo i{width:46px;height:46px;flex:0 0 46px;display:grid;place-items:center;border-radius:14px;font-size:22px;color:#fff;background:linear-gradient(135deg,#29c6ff,#2f6bff);box-shadow:0 0 18px rgba(50,170,255,.6)}
+.logo b{font-size:21px;display:block;letter-spacing:.02em}.logo span{font-size:15px;color:var(--doux)}
+nav{display:flex;flex-direction:column;gap:3px}
+nav a{display:flex;align-items:center;gap:13px;padding:10px 14px;border-radius:12px;text-decoration:none;font-size:18px;font-weight:500;border:1px solid transparent;transition:.2s}
+nav a i{width:22px;text-align:center;font-size:17px;color:var(--doux)}
+nav a:hover{background:rgba(60,140,255,.12);border-color:var(--bord)}
+nav a.active{background:linear-gradient(90deg,rgba(40,170,255,.55),rgba(40,110,255,.35));border-color:rgba(80,200,255,.65);box-shadow:0 0 18px rgba(40,170,255,.45);font-weight:700}
+nav a.active i{color:#fff}
+.horloge{margin-top:auto;text-align:center;padding:14px 8px}
+.horloge #clock{display:block;font-size:34px;font-weight:700}
+.horloge #date{display:block;font-size:16px;color:var(--doux);margin-top:2px}
+.styles{display:flex;flex-direction:column;gap:8px}
+.styles a{display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:12px;text-decoration:none;font-size:16px}
+main{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);grid-template-rows:auto auto 1fr;gap:16px;min-width:0;min-height:calc(100vh - 36px)}
+.haut{grid-column:1/-1;display:flex;justify-content:flex-end;align-items:center;gap:12px;flex-wrap:wrap}
+.pill{display:flex;align-items:center;gap:14px;padding:10px 20px;border-radius:99px;font-size:17px;flex-wrap:wrap}
+.pill .etat{color:var(--vert);font-weight:600;display:flex;align-items:center;gap:8px}
+.pill .etat i{font-size:12px;filter:drop-shadow(0 0 6px currentColor)}
+.pill .sep{width:1px;height:22px;background:var(--bord)}
+.rond{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:21px;color:var(--cyan);cursor:pointer;font-family:inherit}
+.rond[aria-busy="true"] i{animation:tourne 1s linear infinite}
+@keyframes tourne{to{transform:rotate(360deg)}}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+h2{display:flex;align-items:center;gap:12px;font-size:23px;font-weight:700}
+h2>i:first-child{font-size:30px;color:var(--cyan);filter:drop-shadow(0 0 8px currentColor)}
+.ok{color:var(--vert)}.ko{color:var(--rouge)}.att{color:var(--orange)}.gris{color:#8a9bb0}
+.jr{--c:#35f08a;--p:100;width:88px;height:88px;border-radius:50%;display:grid;place-items:center;position:relative;
+  background:conic-gradient(var(--c) calc(var(--p)*1%),rgba(255,255,255,.08) 0);filter:drop-shadow(0 0 8px var(--c))}
+.jr::before{content:"";position:absolute;inset:7px;border-radius:50%;background:#0b1538}
+.jr div{position:relative;line-height:1}.jr i{font-size:20px;color:var(--c)}.jr b{display:block;font-size:16px;margin-top:3px}
+.jg span{font-size:16px;margin-top:5px}
+.jg small{font-size:13.5px;color:var(--doux);min-height:16px}
+main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);grid-template-rows:auto auto 1fr;gap:16px;min-width:0;min-height:calc(100vh - 36px)}
+.haut{grid-column:1/-1;display:flex;align-items:center;gap:12px}
+.titre{display:flex;align-items:center;gap:14px;padding:10px 22px;border-radius:99px;font-size:22px;font-weight:700;margin-right:auto}
+.titre i{color:var(--cyan);filter:drop-shadow(0 0 8px currentColor)}.titre span{font-size:17px;font-weight:500;color:var(--doux)}
+.equip{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.eq{padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.eq-t{display:flex;align-items:center;gap:12px}
+.lg{width:54px;height:54px;flex:0 0 54px;border-radius:50%;display:grid;place-items:center;background:rgba(10,20,50,.8);border:1px solid rgba(90,170,255,.45);box-shadow:0 0 12px rgba(40,140,255,.4)}
+.lg svg{width:30px;height:30px}.lg i{font-size:26px;color:var(--cyan)}
+.eq-t b{font-size:22px;display:block}.eq-t small{font-size:15px;color:var(--doux)}
+.etiq{margin-left:auto;padding:4px 12px;border-radius:99px;font-size:15px;font-weight:600;background:rgba(53,240,138,.12);border:1px solid rgba(53,240,138,.55);color:var(--vert);white-space:nowrap}
+.etiq.att{background:rgba(255,176,32,.12);border-color:rgba(255,176,32,.55);color:var(--orange)}
+.eq-m{display:flex;align-items:center;gap:16px}
+.gros{font-size:38px;font-weight:700;line-height:1}.gros small{font-size:18px;color:var(--doux);font-weight:500;margin-left:4px}
+.eq-m .jr{width:74px;height:74px;margin-left:auto}.eq-m .jr b{font-size:16px;margin:0}
+.lignes{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:16px}
+.lignes span:nth-child(odd){color:var(--doux)}.lignes span:nth-child(even){font-weight:600;text-align:right}
+.barre{height:8px;border-radius:8px;background:rgba(255,255,255,.08);overflow:hidden;grid-column:1/-1;margin-top:2px}
+.barre i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#29c6ff,#35f08a);box-shadow:0 0 10px rgba(53,240,138,.6)}
+.acces{display:flex;gap:8px;flex-wrap:wrap}
+.acces span{padding:3px 10px;border-radius:8px;font-size:14.5px;border:1px solid var(--bord);background:rgba(10,20,50,.5)}
+.acces span i{color:var(--vert);font-size:10px;margin-right:6px;filter:drop-shadow(0 0 4px currentColor)}
+.carte{padding:16px 20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.sous{margin-left:auto;font-size:16px;font-weight:500;color:var(--doux);display:flex;gap:14px}
+.jg{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}
+.jg span{font-size:17px;margin-top:8px;font-weight:600}.jg small{font-size:15px;color:var(--doux)}
+.gpu .jr{width:112px;height:112px}.gpu .jr::before{inset:9px}.gpu .jr i{font-size:26px}.gpu .jr b{font-size:21px}
+details.autres summary{list-style:none}details.autres summary::marker{content:''}
+.gpu{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:center}
+.modeles{display:flex;flex-direction:column;gap:8px}
+.mod{display:grid;grid-template-columns:auto 1fr auto auto;gap:14px;align-items:center;padding:10px 14px;border-radius:12px;background:rgba(10,20,50,.55);border:1px solid rgba(90,170,255,.3);font-size:17px}
+.mod b{font-size:18px}.mod .gris{font-size:15px}
+.trio{display:grid;grid-template-rows:repeat(5,auto);gap:16px}
+.tuile{padding:14px 18px;display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center}
+.tuile .lg{width:58px;height:58px}
+.tuile b{font-size:18px;display:block}.tuile small{font-size:15px;color:var(--doux)}
+.tuile .gros{font-size:40px;text-align:right}
+.spark{grid-column:1/-1;height:42px;position:relative}
+.spark svg{display:block;width:100%;height:100%;overflow:visible}
+.rack-graph{position:relative}
+.rack-graph .pt{transition:opacity .1s}
+.f-corps #panneau-piles .pl-resume{display:inline-flex;align-items:center;gap:10px;padding:8px 18px;border-radius:99px;border:1.5px solid rgba(70,200,255,.75);box-shadow:0 0 12px rgba(40,170,255,.4);font-size:18px;font-weight:600;margin-bottom:14px;color:#f2f6ff}
+.f-corps #panneau-piles .pl-resume::before{content:"\f240";font-family:"Font Awesome 6 Free";font-weight:900;color:var(--cyan);filter:drop-shadow(0 0 6px currentColor)}
+.f-corps #panneau-piles .pl-liste{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.f-corps #panneau-piles .pl-ligne{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:16px 14px;border-radius:16px;
+  background:linear-gradient(180deg,rgba(10,22,60,.55),rgba(6,12,36,.6));border:1.5px solid rgba(70,200,255,.45);box-shadow:0 0 10px rgba(40,170,255,.25),inset 0 0 16px rgba(40,140,255,.1)}
+.f-corps #panneau-piles .pl-ligne.warn{border-color:rgba(255,176,32,.8);box-shadow:0 0 12px rgba(255,176,32,.35),inset 0 0 16px rgba(255,176,32,.08)}
+.f-corps #panneau-piles .pl-ligne.crit{border-color:rgba(255,77,94,.9);box-shadow:0 0 14px rgba(255,77,94,.45),inset 0 0 16px rgba(255,77,94,.1)}
+.f-corps #panneau-piles .pl-cadran{--c:#35f08a;--p:0;width:128px;height:128px;border-radius:50%;display:grid;place-items:center;position:relative;
+  background:conic-gradient(var(--c) calc(var(--p)*1%),rgba(255,255,255,.08) 0);filter:drop-shadow(0 0 8px var(--c))}
+.f-corps #panneau-piles .pl-cadran::before{content:"";position:absolute;inset:10px;border-radius:50%;background:#0b1538}
+.f-corps #panneau-piles .pl-cadran div{position:relative;line-height:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.f-corps #panneau-piles .pl-cadran i{font-size:22px;color:var(--c)}
+.f-corps #panneau-piles .pl-cadran b{font-size:28px;font-weight:700;color:#f2f6ff}
+.f-corps #panneau-piles .pl-barre,.f-corps #panneau-piles .pl-val{display:none}
+.f-corps #panneau-piles .pl-nom{font-size:18px;font-weight:700;color:#f2f6ff;white-space:normal;overflow:visible}
+.f-corps #panneau-piles .pl-lieu{font-size:15px;color:var(--doux)}
+.f-corps #panneau-piles .pl-info{font-size:15.5px;color:#dbe6ff;line-height:1.4}
+.f-corps #panneau-piles .pl-alerte{background:rgba(255,77,94,.16);border-color:var(--rouge);color:#ffb3bc;border-radius:99px;padding:2px 12px;margin-top:4px}
+.f-corps #panneau-piles .pl-plus{margin-top:14px;padding:8px 16px;border-radius:12px;border:1px dashed var(--bord);background:none;color:var(--cyan);font:inherit;font-size:17px}
+.f-corps #panneau-piles .pl-note{color:var(--doux);font-size:15px}
+@media (max-width:1300px){.f-corps #panneau-piles .pl-liste{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:900px){.f-corps #panneau-piles .pl-liste{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.f-corps #panneau-piles .pl-cadran{width:104px;height:104px}.f-corps #panneau-piles .pl-cadran b{font-size:23px}}
+.compteurs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.cpt{padding:10px;border-radius:12px;background:rgba(10,20,50,.55);border:1px solid rgba(90,170,255,.3);text-align:center}
+.cpt i{font-size:22px;color:var(--cyan);filter:drop-shadow(0 0 6px currentColor)}
+.cpt b{display:block;font-size:30px;line-height:1.1;margin-top:4px}.cpt span{font-size:15px;color:var(--doux)}
+.evts{font-size:16px}
+.evts div{display:grid;grid-template-columns:62px 1fr;gap:10px;padding:3px 0;border-bottom:1px solid rgba(90,170,255,.12)}
+.evts .h{color:var(--cyan);font-weight:600}
+
+.ferme{margin-left:auto;font-size:18px;color:var(--doux)}
+.btn{display:flex;align-items:center;gap:10px;padding:10px 18px;border-radius:99px;font-size:17px;color:var(--cyan);font-family:inherit;cursor:pointer}
+.lg.petit{width:46px;height:46px;flex:0 0 46px}.lg.petit svg{width:26px;height:26px}
+.etiq.gris{background:rgba(138,155,176,.12);border-color:rgba(138,155,176,.5);color:#c9d5f2}
+.etiq.ko{background:rgba(255,77,94,.14);border-color:rgba(255,77,94,.6);color:var(--rouge)}
+.pill .etat.att{color:var(--orange)}.pill .etat.ko{color:var(--rouge)}
+.acces span i.ok{color:var(--vert)}.acces span i.att{color:var(--orange)}.acces span i.ko{color:var(--rouge)}.acces span i.gris{color:#8a9bb0}
+.carte h2 .etiq{margin-left:6px;font-size:15px}
+.modeles .vide,.evts .vide{padding:4px 0}
+.ouvrir{align-self:flex-start;display:inline-flex;align-items:center;gap:10px;padding:8px 14px;border-radius:12px;border:1px dashed var(--bord);background:none;color:var(--cyan);font:inherit;font-size:17px;cursor:pointer}
+.ouvrir:hover{background:rgba(60,140,255,.12)}
+.cliquable{cursor:pointer;transition:.2s}.cliquable:hover{border-color:rgba(120,225,255,.95);box-shadow:0 0 22px rgba(40,180,255,.7),inset 0 0 22px rgba(40,140,255,.2)}
+.tuile>div:nth-child(2){min-width:0}.tuile>div:nth-child(2) small{display:block}
+.tuile .gros i{font-size:34px}
+.gros{white-space:nowrap}
+.zb-raison{font-size:16px;margin-top:-4px}.zb-raison:empty{display:none}
+.cpt{cursor:default}
+.evts span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.evts div{min-width:0}
+footer{grid-column:1/-1;text-align:center;color:var(--doux);font-size:14px}
+.btn{border:1.5px solid rgba(70,200,255,.75)}
+.rond{border:1.5px solid rgba(70,200,255,.75)}
+.rond[aria-busy="true"] i{animation:tourne 1s linear infinite}
+main{grid-template-areas:"haut haut" "equip equip" "ollama trio" "zigbee trio";grid-template-rows:auto auto minmax(0,1fr) minmax(0,1fr)}
+.haut{grid-area:haut}.equip{grid-area:equip}#c-ollama{grid-area:ollama}.trio{grid-area:trio}#c-zigbee{grid-area:zigbee}
+footer{grid-column:1/-1}
+.trio{grid-template-rows:minmax(0,1.5fr) repeat(4,minmax(0,1fr))}
+#c-ollama,#c-zigbee,.trio{min-height:0}
+.eq{gap:8px}
+.voile{position:fixed;inset:0;z-index:50;background:rgba(2,6,20,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:24px}
+.voile[hidden]{display:none}
+.fenetre{width:min(1300px,100%);max-height:calc(100vh - 48px);display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(10,22,60,.92),rgba(6,12,36,.95))}
+.f-tete{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--bord)}
+.f-tete h2{font-size:24px}.f-tete .rond{margin-left:auto;width:46px;height:46px}
+.f-corps{padding:16px 20px 20px;overflow-y:auto;font-size:17px}
+body.fige{overflow:hidden}
+.f-corps h3{display:flex;align-items:center;gap:10px;font-size:19px;margin:16px 0 8px;color:var(--cyan)}
+.f-corps h3:first-child{margin-top:0}
+.f-corps .deux{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;font-size:17px}
+.kv span{color:var(--doux)}.kv b{font-weight:600}
+.tbl{width:100%;border-collapse:collapse;font-size:16px}
+.tbl th{text-align:left;color:var(--cyan);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--bord);position:sticky;top:0;background:#0a1640}
+.tbl td{padding:6px 8px;border-bottom:1px solid rgba(90,170,255,.12)}
+.defile{max-height:46vh;overflow:auto}
+.jours{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px}
+.jour{padding:6px;border-radius:10px;border:1px solid var(--bord);font-size:15px;text-align:center;line-height:1.35}
+.jour b{display:block;color:var(--cyan)}.jour.att{border-color:var(--orange)}.jour.ko{border-color:var(--rouge)}
+.zb-log{max-height:40vh;overflow:auto;font-family:ui-monospace,Consolas,monospace;font-size:14.5px;line-height:1.5;padding:8px 10px;border-radius:12px;background:rgba(0,0,0,.25);border:1px solid var(--bord)}
+.zb-log .t{color:var(--cyan)}.zb-log .a{color:var(--violet)}.zb-log .pb{color:var(--orange)}.zb-log .gr{color:var(--rouge)}
+.tbl .ev,.note .ev{color:var(--cyan);margin-right:6px;width:20px;text-align:center;filter:drop-shadow(0 0 4px rgba(63,216,255,.6))}
+.tbl .ev.calme,.note .ev.calme{color:var(--violet);filter:drop-shadow(0 0 4px rgba(176,123,255,.6))}
+.zb-alerte{display:none;padding:10px 14px;border-radius:12px;border:1px solid var(--orange);background:rgba(255,176,32,.1);margin-bottom:12px}
+.filtre{margin-left:auto;padding:4px 12px;border-radius:99px;border:1px solid var(--bord);background:rgba(10,20,50,.5);font:inherit;font-size:15px;color:var(--doux);cursor:pointer}
+.filtre.on{background:linear-gradient(90deg,rgba(255,176,32,.5),rgba(255,120,32,.35));color:#fff;border-color:var(--orange)}
+.rack-graph svg{display:block;width:100%;height:auto}
+.rack-resume{display:flex;gap:24px;flex-wrap:wrap;margin-top:8px;font-size:17px}
+#r-rack .onglets{margin-bottom:10px}
+.champs{display:flex;flex-direction:column;gap:6px}
+.champs label{font-size:15px;color:var(--doux)}
+.champs input{padding:10px 12px;border-radius:10px;border:1px solid var(--bord);background:rgba(0,0,0,.3);color:#fff;font:inherit;font-size:16px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.f-corps .panel{background:none;border:0;box-shadow:none;padding:0;margin:0}
+.f-corps .panel>h2{display:none}
+.f-corps #pl-corps,.f-corps #el-corps,.f-corps #mn-corps{display:block !important;margin-top:0}
+.onglets{display:flex;gap:6px;flex-wrap:wrap}
+.onglets button{padding:5px 14px;border-radius:99px;border:1px solid var(--bord);background:rgba(10,20,50,.5);font:inherit;font-size:16px;color:var(--doux);cursor:pointer}
+.onglets button.on{background:linear-gradient(90deg,rgba(40,170,255,.6),rgba(40,110,255,.45));color:#fff;border-color:rgba(80,200,255,.7);box-shadow:0 0 12px rgba(40,170,255,.5)}
+.f-corps .panel>h2{display:none !important}
+@media (max-width:900px){
+  .cadre{grid-template-columns:1fr;padding:10px;gap:12px}
+  aside{position:static;height:auto;padding:10px}
+  nav{flex-direction:row;flex-wrap:wrap;gap:4px}nav a{padding:7px 10px;font-size:15px;gap:7px}
+  .horloge{margin-top:0;padding:8px}.horloge #clock{font-size:26px}
+  .styles{flex-direction:row}.styles a{flex:1;justify-content:center;font-size:14px;padding:8px}
+  .pill{width:100%;justify-content:center}.haut .btn{flex:1;justify-content:center}
+}
+@media (min-width:1501px) and (min-height:900px){main{height:calc(100vh - 36px)}}
+@media (max-height:1000px) and (min-width:1251px){
+  .eq{padding:12px 16px;gap:8px}.gros{font-size:34px}.eq-m .jr{width:66px;height:66px}
+  .gpu .jr{width:100px;height:100px}.carte{padding:12px 18px;gap:10px}.cpt b{font-size:26px}.cpt{padding:6px}
+  .mod{padding:6px 12px}.ouvrir{padding:5px 12px}.evts{font-size:15px}
+  .tuile{padding:10px 16px}.tuile .gros{font-size:34px}.tuile .lg{width:50px;height:50px}.spark{height:32px}
+}
+@media (max-width:1500px){
+  .equip{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .gpu .jr{width:96px;height:96px}
+}
+@media (max-width:1250px){
+  main{grid-template-columns:minmax(0,1fr);grid-template-areas:"haut" "equip" "ollama" "trio" "zigbee";grid-template-rows:none}
+  .titre span{display:none}
+}
+@media (max-width:900px){
+  .haut{flex-wrap:wrap}.titre{margin-right:0;width:100%}
+  .equip{grid-template-columns:1fr}
+  .gpu{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .compteurs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mod{grid-template-columns:auto 1fr;}.mod>span{grid-column:2}
+  .f-corps .deux{grid-template-columns:1fr}
+  .voile{padding:8px}.fenetre{max-height:calc(100vh - 16px)}
+  .carte h2{flex-wrap:wrap}.sous{margin-left:0;width:100%}
+}
+</style>
+</head>
+<body>
+<div class="fond">
+  <i style="width:900px;left:-120px;top:150px;transform:rotate(-24deg);background:linear-gradient(90deg,transparent,#2aa8ff,#7fdcff,transparent)"></i>
+  <i style="width:700px;left:150px;top:40px;transform:rotate(-30deg);background:linear-gradient(90deg,transparent,#1f6bff,transparent);opacity:.6"></i>
+  <i style="width:1100px;left:900px;top:820px;transform:rotate(-28deg);background:linear-gradient(90deg,transparent,#b05cff,#e3a0ff,transparent)"></i>
+  <i style="width:800px;left:1250px;top:300px;transform:rotate(-58deg);background:linear-gradient(90deg,transparent,#8a4dff,transparent);opacity:.7"></i>
+  <i style="width:600px;left:-80px;top:960px;transform:rotate(-12deg);background:linear-gradient(90deg,transparent,#2a7dff,transparent);opacity:.6"></i>
+</div>
+
+<div class="cadre">
+<aside class="verre">
+  <div class="logo"><i class="fa-solid fa-server"></i><div><b>MY HOMELAB</b><span>Supervision</span></div></div>
+  <nav>
+    <a href="index-neon.html"><i class="fa-solid fa-house"></i> Dashboard</a>
+    <a href="journal-neon.html"><i class="fa-solid fa-list"></i> Journal</a>
+    <a href="reseau-neon.html"><i class="fa-solid fa-network-wired"></i> Network</a>
+    <a class="active" href="supervision-neon.html"><i class="fa-solid fa-eye"></i> Supervision</a>
+    <a href="proxmox-neon.html"><i class="fa-solid fa-cube"></i> Proxmox</a>
+    <a href="pfsense-neon.html"><i class="fa-solid fa-shield-halved"></i> pfSense</a>
+    <a href="menaces-neon.html"><i class="fa-solid fa-crosshairs"></i> Threats</a>
+    <a href="blocage-neon.html"><i class="fa-solid fa-ban"></i> Blocking</a>
+    <a href="documentation-neon.html"><i class="fa-solid fa-book"></i> Documentation</a>
+  </nav>
+  <div class="horloge verre"><span id="clock">00:00:00</span><span id="date"></span></div>
+  <div class="styles">
+    <a class="verre" href="supervision-aurora.html"><i class="fa-solid fa-palette"></i> Aurora style</a>
+    <a class="verre" href="supervision.html"><i class="fa-solid fa-display"></i> Classic style</a>
+    <a class="verre" href="supervision-light.html"><i class="fa-solid fa-sun"></i> Light style</a>
+  </div>
+</aside>
+
+<main>
+  <div class="haut">
+    <div class="titre verre"><i class="fa-solid fa-eye"></i> Supervision <span>Real-time monitoring of the equipment</span></div>
+    <div class="pill verre"><span class="etat" id="etat-global"><i class="fa-solid fa-circle"></i> <span id="etat-global-texte">Reading…</span></span><span class="sep"></span><span id="maj">Updated --:--:--</span></div>
+    <button type="button" class="btn verre" id="b-config"><i class="fa-solid fa-gear"></i> Configuration</button>
+    <button type="button" class="rond verre" id="b-relire" title="Read again now" aria-label="Read again now"><i class="fa-solid fa-rotate"></i></button>
+  </div>
+
+  <div class="equip">
+    <div class="eq verre" id="c-ck">
+      <div class="eq-t"><div class="lg"><svg viewBox="0 0 24 24" fill="#3fd8ff" aria-hidden="true"><path d="M23.1627 0h-1.4882v1.4882h1.4882zm-5.2072 10.4226V7.4409l.0007.001h2.9755v2.9762h2.9756v.9433c0 1.0906-.0927 2.3827-.306 3.3973-.1194.5672-.3004 1.1308-.5127 1.672-.2175.5537-.468 1.0841-.7408 1.5595a11.6795 11.6795 0 0 1-1.2456 1.7762l-.0253.0294-.0417.0488c-.1148.1347-.2283.2679-.3531.398a11.7612 11.7612 0 0 1-.4494.4492c-1.9046 1.8343-4.3861 2.98-6.9808 3.243-.3122.032-.939.0652-1.2519.0652-.3139-.001-.9397-.0331-1.252-.0651-2.5946-.263-5.0761-1.4097-6.9806-3.243a11.75 11.75 0 0 1-.4495-.4494c-.131-.1356-.249-.2748-.3683-.4154l-.0006-.0004-.0512-.0603a11.6576 11.6576 0 0 1-1.2456-1.7762c-.2727-.4763-.5233-1.0058-.7408-1.5595-.2123-.5414-.3933-1.1048-.5128-1.6718C.1854 13.743.0927 12.452.0927 11.3616V.1864h5.9518v10.2362s0 .7847.0099 1.0415l.0022.0599v.0004c.0127.332.0247.6575.0594.9812.098.919.3014 1.7913.7203 2.5288.1213.213.2443.42.3915.616.8953 1.1939 2.2577 2.0901 3.9573 2.3398.2022.0294.6108.0552.8149.0552.204 0 .6125-.0258.8149-.0552 1.6996-.2497 3.062-1.146 3.9573-2.3398.148-.196.2701-.403.3914-.616.419-.7375.6224-1.6095.7204-2.5288.0346-.3243.047-.6503.0594-.9831l.0022-.0584c.0099-.2568.0099-1.0415.0099-1.0415zm.7427-8.19h2.2326v2.2319h2.9764v2.9764h-2.9764V4.4654h-2.2326V2.2328Z"/></svg></div><div><b>Unifi CloudKey</b><small>UniFi controller</small></div><span class="etiq gris" id="ck-etiq">Reading…</span></div>
+      <div class="eq-m"><div class="gros" id="ck-ping">--<small>ms</small></div><div class="jr" id="ck-ring" style="--p:0"><div><b id="ck-pct">--</b></div></div></div>
+      <div class="lignes"><span id="ck-up-l">Availability</span><span id="ck-up">--</span><span>Kuma monitor</span><span>no. 4</span></div>
+    </div>
+    <div class="eq verre" id="c-unvr">
+      <div class="eq-t"><div class="lg"><svg viewBox="0 0 24 24" fill="#3fd8ff" aria-hidden="true"><path d="M23.1627 0h-1.4882v1.4882h1.4882zm-5.2072 10.4226V7.4409l.0007.001h2.9755v2.9762h2.9756v.9433c0 1.0906-.0927 2.3827-.306 3.3973-.1194.5672-.3004 1.1308-.5127 1.672-.2175.5537-.468 1.0841-.7408 1.5595a11.6795 11.6795 0 0 1-1.2456 1.7762l-.0253.0294-.0417.0488c-.1148.1347-.2283.2679-.3531.398a11.7612 11.7612 0 0 1-.4494.4492c-1.9046 1.8343-4.3861 2.98-6.9808 3.243-.3122.032-.939.0652-1.2519.0652-.3139-.001-.9397-.0331-1.252-.0651-2.5946-.263-5.0761-1.4097-6.9806-3.243a11.75 11.75 0 0 1-.4495-.4494c-.131-.1356-.249-.2748-.3683-.4154l-.0006-.0004-.0512-.0603a11.6576 11.6576 0 0 1-1.2456-1.7762c-.2727-.4763-.5233-1.0058-.7408-1.5595-.2123-.5414-.3933-1.1048-.5128-1.6718C.1854 13.743.0927 12.452.0927 11.3616V.1864h5.9518v10.2362s0 .7847.0099 1.0415l.0022.0599v.0004c.0127.332.0247.6575.0594.9812.098.919.3014 1.7913.7203 2.5288.1213.213.2443.42.3915.616.8953 1.1939 2.2577 2.0901 3.9573 2.3398.2022.0294.6108.0552.8149.0552.204 0 .6125-.0258.8149-.0552 1.6996-.2497 3.062-1.146 3.9573-2.3398.148-.196.2701-.403.3914-.616.419-.7375.6224-1.6095.7204-2.5288.0346-.3243.047-.6503.0594-.9831l.0022-.0584c.0099-.2568.0099-1.0415.0099-1.0415zm.7427-8.19h2.2326v2.2319h2.9764v2.9764h-2.9764V4.4654h-2.2326V2.2328Z"/></svg></div><div><b>Unifi UNVR</b><small>Video recorder</small></div><span class="etiq gris" id="unvr-etiq">Reading…</span></div>
+      <div class="eq-m"><div class="gros" id="unvr-ping">--<small>ms</small></div><div class="jr" id="unvr-ring" style="--p:0"><div><b id="unvr-pct">--</b></div></div></div>
+      <div class="lignes"><span>Cameras</span><span id="unvr-cams">--</span><span>Alarm</span><span id="unvr-alarm">--</span></div>
+    </div>
+    <div class="eq verre" id="c-ha">
+      <div class="eq-t"><div class="lg"><svg viewBox="0 0 24 24" fill="#41bdf5" aria-hidden="true"><path d="M22.939 10.627 13.061.749a1.505 1.505 0 0 0-2.121 0l-9.879 9.878C.478 11.21 0 12.363 0 13.187v9c0 .826.675 1.5 1.5 1.5h9.227l-4.063-4.062a2.034 2.034 0 0 1-.664.113c-1.13 0-2.05-.92-2.05-2.05s.92-2.05 2.05-2.05 2.05.92 2.05 2.05c0 .233-.041.456-.113.665l3.163 3.163V9.928a2.05 2.05 0 0 1-1.15-1.84c0-1.13.92-2.05 2.05-2.05s2.05.92 2.05 2.05a2.05 2.05 0 0 1-1.15 1.84v8.127l3.146-3.146A2.051 2.051 0 0 1 18 12.239c1.13 0 2.05.92 2.05 2.05s-.92 2.05-2.05 2.05c-.25 0-.488-.047-.709-.13L12.9 20.602v3.088h9.6c.825 0 1.5-.675 1.5-1.5v-9c0-.825-.477-1.977-1.061-2.561z"/></svg></div><div><b>Home Assistant</b><small id="ha-entities">--</small></div><span class="etiq gris" id="ha-etiq">Reading…</span></div>
+      <div class="acces"><span><i class="fa-solid fa-circle gris" id="ha-acces-local"></i>Local</span><span><i class="fa-solid fa-circle gris" id="ha-acces-domaine"></i>Domain</span></div>
+      <div class="lignes"><span>Unavailable entities</span><span id="ha-unavailable">--</span><span>Disk</span><span id="ha-disk">--</span><div class="barre"><i id="ha-disk-bar" style="width:0%"></i></div></div>
+    </div>
+    <div class="eq verre" id="c-nc">
+      <div class="eq-t"><div class="lg"><svg viewBox="0 0 24 24" fill="#3fd8ff" aria-hidden="true"><path d="M12.018 6.537c-2.5 0-4.6 1.712-5.241 4.015-.56-1.232-1.793-2.105-3.225-2.105A3.569 3.569 0 0 0 0 12a3.569 3.569 0 0 0 3.552 3.553c1.432 0 2.664-.874 3.224-2.106.641 2.304 2.742 4.016 5.242 4.016 2.487 0 4.576-1.693 5.231-3.977.569 1.21 1.783 2.067 3.198 2.067A3.568 3.568 0 0 0 24 12a3.569 3.569 0 0 0-3.553-3.553c-1.416 0-2.63.858-3.199 2.067-.654-2.284-2.743-3.978-5.23-3.977zm0 2.085c1.878 0 3.378 1.5 3.378 3.378 0 1.878-1.5 3.378-3.378 3.378A3.362 3.362 0 0 1 8.641 12c0-1.878 1.5-3.378 3.377-3.378zm-8.466 1.91c.822 0 1.467.645 1.467 1.468s-.644 1.467-1.467 1.468A1.452 1.452 0 0 1 2.085 12c0-.823.644-1.467 1.467-1.467zm16.895 0c.823 0 1.468.645 1.468 1.468s-.645 1.468-1.468 1.468A1.452 1.452 0 0 1 18.98 12c0-.823.644-1.467 1.467-1.467z"/></svg></div><div><b>Nextcloud</b><small id="nc-version">--</small></div><span class="etiq gris" id="nc-etiq">Reading…</span></div>
+      <div class="acces"><span><i class="fa-solid fa-circle gris" id="nc-acces-local"></i>Local</span><span><i class="fa-solid fa-circle gris" id="nc-acces-domaine"></i>Domain</span></div>
+      <div class="lignes"><span>Active users (24 h)</span><span id="nc-users">--</span><span>Free space</span><span id="nc-storage">--</span></div>
+    </div>
+  </div>
+
+  <div class="carte verre violet" id="c-ollama">
+    <h2><span class="lg petit"><svg viewBox="0 0 24 24" fill="#e9dcff" aria-hidden="true"><path d="M16.361 10.26a.894.894 0 0 0-.558.47l-.072.148.001.207c0 .193.004.217.059.353.076.193.152.312.291.448.24.238.51.3.872.205a.86.86 0 0 0 .517-.436.752.752 0 0 0 .08-.498c-.064-.453-.33-.782-.724-.897a1.06 1.06 0 0 0-.466 0zm-9.203.005c-.305.096-.533.32-.65.639a1.187 1.187 0 0 0-.06.52c.057.309.31.59.598.667.362.095.632.033.872-.205.14-.136.215-.255.291-.448.055-.136.059-.16.059-.353l.001-.207-.072-.148a.894.894 0 0 0-.565-.472 1.02 1.02 0 0 0-.474.007Zm4.184 2c-.131.071-.223.25-.195.383.031.143.157.288.353.407.105.063.112.072.117.136.004.038-.01.146-.029.243-.02.094-.036.194-.036.222.002.074.07.195.143.253.064.052.076.054.255.059.164.005.198.001.264-.03.169-.082.212-.234.15-.525-.052-.243-.042-.28.087-.355.137-.08.281-.219.324-.314a.365.365 0 0 0-.175-.48.394.394 0 0 0-.181-.033c-.126 0-.207.03-.355.124l-.085.053-.053-.032c-.219-.13-.259-.145-.391-.143a.396.396 0 0 0-.193.032zm.39-2.195c-.373.036-.475.05-.654.086-.291.06-.68.195-.951.328-.94.46-1.589 1.226-1.787 2.114-.04.176-.045.234-.045.53 0 .294.005.357.043.524.264 1.16 1.332 2.017 2.714 2.173.3.033 1.596.033 1.896 0 1.11-.125 2.064-.727 2.493-1.571.114-.226.169-.372.22-.602.039-.167.044-.23.044-.523 0-.297-.005-.355-.045-.531-.288-1.29-1.539-2.304-3.072-2.497a6.873 6.873 0 0 0-.855-.031zm.645.937a3.283 3.283 0 0 1 1.44.514c.223.148.537.458.671.662.166.251.26.508.303.82.02.143.01.251-.043.482-.08.345-.332.705-.672.957a3.115 3.115 0 0 1-.689.348c-.382.122-.632.144-1.525.138-.582-.006-.686-.01-.853-.042-.57-.107-1.022-.334-1.35-.68-.264-.28-.385-.535-.45-.946-.03-.192.025-.509.137-.776.136-.326.488-.73.836-.963.403-.269.934-.46 1.422-.512.187-.02.586-.02.773-.002zm-5.503-11a1.653 1.653 0 0 0-.683.298C5.617.74 5.173 1.666 4.985 2.819c-.07.436-.119 1.04-.119 1.503 0 .544.064 1.24.155 1.721.02.107.031.202.023.208a8.12 8.12 0 0 1-.187.152 5.324 5.324 0 0 0-.949 1.02 5.49 5.49 0 0 0-.94 2.339 6.625 6.625 0 0 0-.023 1.357c.091.78.325 1.438.727 2.04l.13.195-.037.064c-.269.452-.498 1.105-.605 1.732-.084.496-.095.629-.095 1.294 0 .67.009.803.088 1.266.095.555.288 1.143.503 1.534.071.128.243.393.264.407.007.003-.014.067-.046.141a7.405 7.405 0 0 0-.548 1.873c-.062.417-.071.552-.071.991 0 .56.031.832.148 1.279L3.42 24h1.478l-.05-.091c-.297-.552-.325-1.575-.068-2.597.117-.472.25-.819.498-1.296l.148-.29v-.177c0-.165-.003-.184-.057-.293a.915.915 0 0 0-.194-.25 1.74 1.74 0 0 1-.385-.543c-.424-.92-.506-2.286-.208-3.451.124-.486.329-.918.544-1.154a.787.787 0 0 0 .223-.531c0-.195-.07-.355-.224-.522a3.136 3.136 0 0 1-.817-1.729c-.14-.96.114-2.005.69-2.834.563-.814 1.353-1.336 2.237-1.475.199-.033.57-.028.776.01.226.04.367.028.512-.041.179-.085.268-.19.374-.431.093-.215.165-.333.36-.576.234-.29.46-.489.822-.729.413-.27.884-.467 1.352-.561.17-.035.25-.04.569-.04.319 0 .398.005.569.04a4.07 4.07 0 0 1 1.914.997c.117.109.398.457.488.602.034.057.095.177.132.267.105.241.195.346.374.43.14.068.286.082.503.045.343-.058.607-.053.943.016 1.144.23 2.14 1.173 2.581 2.437.385 1.108.276 2.267-.296 3.153-.097.15-.193.27-.333.419-.301.322-.301.722-.001 1.053.493.539.801 1.866.708 3.036-.062.772-.26 1.463-.533 1.854a2.096 2.096 0 0 1-.224.258.916.916 0 0 0-.194.25c-.054.109-.057.128-.057.293v.178l.148.29c.248.476.38.823.498 1.295.253 1.008.231 2.01-.059 2.581a.845.845 0 0 0-.044.098c0 .006.329.009.732.009h.73l.02-.074.036-.134c.019-.076.057-.3.088-.516.029-.217.029-1.016 0-1.258-.11-.875-.295-1.57-.597-2.226-.032-.074-.053-.138-.046-.141.008-.005.057-.074.108-.152.376-.569.607-1.284.724-2.228.031-.26.031-1.378 0-1.628-.083-.645-.182-1.082-.348-1.525a6.083 6.083 0 0 0-.329-.7l-.038-.064.131-.194c.402-.604.636-1.262.727-2.04a6.625 6.625 0 0 0-.024-1.358 5.512 5.512 0 0 0-.939-2.339 5.325 5.325 0 0 0-.95-1.02 8.097 8.097 0 0 1-.186-.152.692.692 0 0 1 .023-.208c.208-1.087.201-2.443-.017-3.503-.19-.924-.535-1.658-.98-2.082-.354-.338-.716-.482-1.15-.455-.996.059-1.8 1.205-2.116 3.01a6.805 6.805 0 0 0-.097.726c0 .036-.007.066-.015.066a.96.96 0 0 1-.149-.078A4.857 4.857 0 0 0 12 3.03c-.832 0-1.687.243-2.456.698a.958.958 0 0 1-.148.078c-.008 0-.015-.03-.015-.066a6.71 6.71 0 0 0-.097-.725C8.997 1.392 8.337.319 7.46.048a2.096 2.096 0 0 0-.585-.041Zm.293 1.402c.248.197.523.759.682 1.388.03.113.06.244.069.292.007.047.026.152.041.233.067.365.098.76.102 1.24l.002.475-.12.175-.118.178h-.278c-.324 0-.646.041-.954.124l-.238.06c-.033.007-.038-.003-.057-.144a8.438 8.438 0 0 1 .016-2.323c.124-.788.413-1.501.696-1.711.067-.05.079-.049.157.013zm9.825-.012c.17.126.358.46.498.888.28.854.36 2.028.212 3.145-.019.14-.024.151-.057.144l-.238-.06a3.693 3.693 0 0 0-.954-.124h-.278l-.119-.178-.119-.175.002-.474c.004-.669.066-1.19.214-1.772.157-.623.434-1.185.68-1.382.078-.062.09-.063.159-.012z"/></svg></span> Ollama-Server <span class="etiq gris" id="ol-etiq">Reading…</span><span class="sous"><span id="ol-version">Ollama --</span><span id="ol-driver">NVIDIA driver --</span></span></h2>
+    <div class="gpu">
+      <div class="jg"><div class="jr" id="g-util" style="--p:0;--c:#3fd8ff"><div><i class="fa-solid fa-microchip"></i><b>--</b></div></div><span>GPU</span><small id="g-nom">--</small></div>
+      <div class="jg"><div class="jr" id="g-vram" style="--p:0;--c:#b07bff"><div><i class="fa-solid fa-memory"></i><b>--</b></div></div><span>VRAM</span><small id="g-vram-t">--</small></div>
+      <div class="jg"><div class="jr" id="g-temp" style="--p:0;--c:#35f08a"><div><i class="fa-solid fa-temperature-half"></i><b>--</b></div></div><span>Temperature</span><small id="g-temp-t">--</small></div>
+      <div class="jg"><div class="jr" id="g-pow" style="--p:0;--c:#ffb020"><div><i class="fa-solid fa-bolt"></i><b>--</b></div></div><span>Power</span><small id="g-pow-t">--</small></div>
+    </div>
+    <div class="modeles" id="ol-ps"><p class="vide">Reading…</p></div>
+    <button type="button" class="ouvrir" data-ouvre="r-ollama"><i class="fa-solid fa-up-right-from-square"></i> <span id="ol-nb">Installed models and GPU processes</span></button>
+  </div>
+
+  <div class="trio">
+    <div class="tuile verre cliquable" id="t-rack" role="button" tabindex="0" title="Tap for the history">
+      <div class="lg"><i class="fa-solid fa-temperature-half"></i></div><div><b>Rack temperature</b><small id="rack-temp-status">Waiting for Home Assistant</small></div><div class="gros" id="rack-temp">--<small>°C</small></div>
+      <div class="spark" id="rack-spark"></div>
+    </div>
+    <div class="tuile verre"><div class="lg"><i class="fa-brands fa-google"></i></div><div><b>Ping Google</b><small id="ping-google">Waiting for Kuma</small></div><div class="gros" id="ping-google-value">--<small>ms</small></div></div>
+    <div class="tuile verre"><div class="lg"><i class="fa-solid fa-network-wired"></i></div><div><b>Ping LAN</b><small id="ping-lan">Waiting for Kuma</small></div><div class="gros" id="ping-lan-value">--<small>ms</small></div></div>
+    <div class="tuile verre cliquable" role="button" tabindex="0" data-ouvre="panneau-electricite"><div class="lg"><i class="fa-solid fa-bolt" style="color:var(--orange)"></i></div><div><b>Power</b><small id="tl-el-t">Reading…</small></div><div class="gros" id="tl-el">--</div></div>
+    <div class="tuile verre cliquable" role="button" tabindex="0" data-ouvre="panneau-piles"><div class="lg"><i class="fa-solid fa-battery-three-quarters"></i></div><div><b>Batteries</b><small id="tl-pl-t">Reading…</small></div><div class="gros" id="tl-pl">--</div></div>
+  </div>
+
+  <div class="carte verre" id="c-zigbee">
+    <h2><i class="fa-solid fa-tower-broadcast"></i> Zigbee antenna SLZB-06 <span class="etiq gris" id="zb-etiq">Reading…</span><span class="sous"><span id="zb-z2m">Zigbee2MQTT --</span><span id="zb-mode">Connection --</span></span></h2>
+    <div class="zb-raison" id="zb-raison"></div>
+    <div class="compteurs">
+      <div class="cpt"><i class="fa-solid fa-diagram-project"></i><b id="zc-tous">--</b><span>devices</span></div>
+      <div class="cpt"><i class="fa-solid fa-plug-circle-xmark" id="zc-hors-i"></i><b id="zc-hors">--</b><span>offline</span></div>
+      <div class="cpt"><i class="fa-solid fa-battery-quarter" id="zc-piles-i"></i><b id="zc-piles">--</b><span>low batteries</span></div>
+      <div class="cpt"><i class="fa-solid fa-moon" id="zc-sil-i"></i><b id="zc-sil">--</b><span>silent</span></div>
+    </div>
+    <div class="evts" id="zb-derniers"><p class="vide">Reading…</p></div>
+    <button type="button" class="ouvrir" data-ouvre="r-zigbee"><i class="fa-solid fa-up-right-from-square"></i> Zigbee devices, antenna and log (24 h)</button>
+  </div>
+
+</main>
+</div>
+
+<div class="voile" id="voile" hidden>
+  <div class="fenetre verre" role="dialog" aria-modal="true" aria-labelledby="f-titre">
+    <div class="f-tete"><h2 id="f-titre">Details</h2><button type="button" class="rond verre" id="f-fermer" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="f-corps" id="f-corps"></div>
+  </div>
+</div>
+
+<div id="reserve" hidden>
+  <section class="panel" id="zb-panel"><h2>Zigbee (anchor for piles.js and electricite.js)</h2></section>
+
+  <div id="r-rack" data-titre="Rack temperature">
+    <div class="onglets" id="rack-boutons"><button type="button" data-jours="1">1 day</button><button type="button" data-jours="3" class="on">3 days</button><button type="button" data-jours="7">7 days</button></div>
+    <div class="rack-graph" id="rack-graph">Loading the history…</div>
+    <div class="note" id="rack-info"></div>
+    <div class="rack-resume" id="rack-resume"></div>
+  </div>
+
+  <div id="r-ollama" data-titre="Ollama-Server: models and GPU">
+    <h3><i class="fa-solid fa-list"></i> Installed models (ollama list)</h3>
+    <div id="ol-list" class="defile"><p class="vide">Reading…</p></div>
+    <h3><i class="fa-solid fa-microchip"></i> GPU (nvidia-smi)</h3>
+    <div id="ol-gpu-detail" class="kv"></div>
+    <h3><i class="fa-solid fa-gears"></i> Processes on the GPU</h3>
+    <div id="ol-proc"><p class="vide">Reading…</p></div>
+  </div>
+
+  <div id="r-zigbee" data-titre="Zigbee antenna SLZB-06">
+    <div class="zb-alerte" id="zb-alerte"></div>
+    <div class="deux">
+      <div><h3><i class="fa-solid fa-microchip"></i> Antenna (Home Assistant)</h3><div id="zb-antenne"><p class="vide">Reading…</p></div></div>
+      <div><h3><i class="fa-solid fa-wave-square"></i> Events (syslog)</h3><div id="zb-evenements"><p class="vide">Reading…</p></div></div>
+    </div>
+    <h3><i class="fa-solid fa-diagram-project"></i> Zigbee devices</h3>
+    <div id="zb-appareils"><p class="vide">Reading…</p></div>
+    <h3><i class="fa-solid fa-scroll"></i> Antenna log (24 h) <button type="button" class="filtre" id="zb-filtre">Problems only</button></h3>
+    <div id="zb-journal" class="zb-log"><p class="vide">Reading…</p></div>
+    <p class="note">Sources: Home Assistant (SMLIGHT and Zigbee2MQTT integrations) and the antenna syslog in Loki ({job="zigbee"}), refreshed every minute.</p>
+  </div>
+
+  <div id="r-config" data-titre="Home Assistant and Nextcloud configuration">
+    <p class="note">This information stays only in this browser (localStorage). It is only sent to your own servers.</p>
+    <div class="deux">
+      <div class="champs"><h3>Home Assistant</h3>
+        <label for="ha-url-input">Address (e.g. http://192.168.x.x:8123)</label><input type="text" id="ha-url-input" placeholder="http://192.168.x.x:8123">
+        <label for="ha-token-input">Token (Long-Lived Access Token)</label><input type="password" id="ha-token-input" placeholder="ey...">
+      </div>
+      <div class="champs"><h3>Nextcloud</h3>
+        <label for="nc-url-input">Address (e.g. https://cloud.yourdomain.com)</label><input type="text" id="nc-url-input" placeholder="https://cloud.yourdomain.com">
+        <label for="nc-token-input">Token (serverinfo)</label><input type="password" id="nc-token-input" placeholder="token...">
+      </div>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn verre" id="save-config-btn"><i class="fa-solid fa-floppy-disk"></i> Save</button>
+      <button type="button" class="btn verre" id="export-config-btn"><i class="fa-solid fa-download"></i> Export</button>
+      <button type="button" class="btn verre" id="import-config-btn"><i class="fa-solid fa-upload"></i> Import</button>
+      <input type="file" id="import-config-file" accept=".json" hidden>
+      <span id="config-saved-msg" class="ok" style="opacity:0;transition:opacity .3s">Saved</span>
+    </div>
+  </div>
+</div>
+
+<script src="./js/piles.js?v=v2026.12.22-1"></script>
+<script src="./js/electricite.js?v=v2026.12.22-1"></script>
+<script>
+'use strict';
+
+const $ = id => document.getElementById(id);
+
+const esc = x => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+}[c]));
+
+const deux = n => String(n).padStart(2, '0');
+
+const num = (v, d) => v === null || v === undefined || isNaN(v) ? '--' : Number(v).toFixed(d || 0);
+
+const lireLS = k => {
+  try {
+    return localStorage.getItem(k) || '';
+  } catch (e) {
+    return '';
+  }
+};
+
+const ecrireLS = (k, v) => {
+  try {
+    localStorage.setItem(k, v);
+  } catch (e) {}
+};
+
+const COUL = {
+  ok: '#35f08a',
+  att: '#ffb020',
+  ko: '#ff4d5e',
+  bleu: '#3fd8ff',
+  gris: '#8a9bb0'
+};
+
+const ETATS = {};
+
+function etiq(id, niveau, texte) {
+  const el = $(id);
+  if (!el) return;
+  el.className = 'etiq ' + niveau;
+  el.textContent = (niveau === 'gris' ? '' : '● ') + texte;
+  ETATS[id] = niveau;
+  global();
+}
+
+function global() {
+  const v = Object.values(ETATS);
+  const ko = v.filter(x => x === 'ko').length, att = v.filter(x => x === 'att').length;
+  const el = $('etat-global'), t = $('etat-global-texte');
+  if (!v.length) return;
+  if (ko) {
+    el.className = 'etat ko';
+    t.textContent = ko + ' problem' + (ko > 1 ? 's' : '') + (att ? ' · ' + att + ' to watch' : '');
+  } else if (att) {
+    el.className = 'etat att';
+    t.textContent = att + ' point' + (att > 1 ? 's' : '') + ' to watch';
+  } else {
+    el.className = 'etat ok';
+    t.textContent = 'All services available';
+  }
+}
+
+function marquerMaj() {
+  const n = new Date;
+  $('maj').textContent = 'Updated ' + deux(n.getHours()) + ':' + deux(n.getMinutes()) + ':' + deux(n.getSeconds());
+}
+
+function gros(id, valeur, unite, couleur) {
+  const el = $(id);
+  if (!el) return;
+  el.innerHTML = esc(valeur) + (unite ? '<small>' + esc(unite) + '</small>' : '');
+  el.style.color = couleur || '';
+}
+
+function petit(id, texte, couleur) {
+  const el = $(id);
+  if (el) {
+    el.textContent = texte;
+    el.style.color = couleur || '';
+  }
+}
+
+function anneau(id, pct, texte, couleur) {
+  const el = $(id);
+  if (!el) return;
+  el.style.setProperty('--p', Math.max(0, Math.min(100, pct || 0)));
+  if (couleur) el.style.setProperty('--c', couleur);
+  const b = el.querySelector('b');
+  if (b) b.textContent = texte;
+}
+
+function horloge() {
+  const n = new Date;
+  $('clock').textContent = deux(n.getHours()) + ':' + deux(n.getMinutes()) + ':' + deux(n.getSeconds());
+  let d = '';
+  try {
+    d = n.toLocaleDateString('en-CA', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    });
+  } catch (e) {}
+  $('date').textContent = d.charAt(0).toUpperCase() + d.slice(1);
+}
+
+horloge();
+
+setInterval(horloge, 1e3);
+
+let blocOuvert = null, auFermer = null;
+
+function ouvrir(id, titre, apres) {
+  fermer();
+  const bloc = $(id);
+  if (!bloc) return;
+  blocOuvert = bloc;
+  $('f-titre').textContent = titre || bloc.dataset.titre || 'Details';
+  $('f-corps').appendChild(bloc);
+  $('voile').hidden = false;
+  document.body.classList.add('fige');
+  auFermer = null;
+  if (apres) auFermer = apres();
+}
+
+function fermer() {
+  if (!blocOuvert) return;
+  $('reserve').appendChild(blocOuvert);
+  blocOuvert = null;
+  $('voile').hidden = true;
+  document.body.classList.remove('fige');
+  if (typeof auFermer === 'function') auFermer();
+  auFermer = null;
+}
+
+$('f-fermer').addEventListener('click', fermer);
+
+$('voile').addEventListener('click', ev => {
+  if (ev.target === $('voile')) fermer();
+});
+
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Escape') fermer();
+});
+
+const TITRES = {
+  'panneau-electricite': 'Power',
+  'panneau-piles': 'Batteries of the house'
+};
+
+document.querySelectorAll('[data-ouvre]').forEach(el => {
+  const go = () => ouvrir(el.dataset.ouvre, TITRES[el.dataset.ouvre]);
+  el.addEventListener('click', go);
+  el.addEventListener('keydown', ev => {
+    if (ev.key === 'Enter' || ev.key === ' ') {
+      ev.preventDefault();
+      go();
+    }
+  });
+});
+
+$('b-config').addEventListener('click', () => ouvrir('r-config'));
+
+const champs = {
+  ha_url: 'ha-url-input',
+  ha_token: 'ha-token-input',
+  nc_url: 'nc-url-input',
+  nc_token: 'nc-token-input'
+};
+
+Object.keys(champs).forEach(k => {
+  $(champs[k]).value = lireLS(k);
+});
+
+function confirmer() {
+  const m = $('config-saved-msg');
+  m.style.opacity = 1;
+  setTimeout(() => {
+    m.style.opacity = 0;
+  }, 2e3);
+}
+
+$('save-config-btn').addEventListener('click', () => {
+  Object.keys(champs).forEach(k => ecrireLS(k, $(champs[k]).value.trim()));
+  confirmer();
+  lireHA();
+  lireNextcloud();
+  lireZigbee();
+});
+
+$('export-config-btn').addEventListener('click', () => {
+  const config = {};
+  Object.keys(champs).forEach(k => {
+    config[k] = lireLS(k);
+  });
+  const url = URL.createObjectURL(new Blob([ JSON.stringify(config, null, 2) ], {
+    type: 'application/json'
+  }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'homelab-config.json';
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+$('import-config-btn').addEventListener('click', () => $('import-config-file').click());
+
+$('import-config-file').addEventListener('change', ev => {
+  const f = ev.target.files[0];
+  if (!f) return;
+  const r = new FileReader;
+  r.onload = e => {
+    try {
+      const c = JSON.parse(e.target.result);
+      Object.keys(champs).forEach(k => {
+        $(champs[k]).value = c[k] || '';
+        ecrireLS(k, c[k] || '');
+      });
+      confirmer();
+      lireHA();
+      lireNextcloud();
+      lireZigbee();
+    } catch (err) {
+      $('config-saved-msg').textContent = 'Invalid file';
+      confirmer();
+    }
+  };
+  r.readAsText(f);
+});
+
+const LAN_IDS = [ '3', '4', '5', '6', '7', '16', '17', '18' ];
+
+async function lireKuma() {
+  try {
+    const [hr, pr] = await Promise.all([ fetch('/kuma-api/api/status-page/heartbeat/homelab', {
+      cache: 'no-store'
+    }), fetch('/kuma-api/api/status-page/homelab', {
+      cache: 'no-store'
+    }) ]);
+    if (!hr.ok) throw new Error('HTTP ' + hr.status);
+    const data = await hr.json();
+    const hb = data.heartbeatList || {}, upl = data.uptimeList || {};
+    const noms = {};
+    if (pr.ok) ((await pr.json()).publicGroupList || []).forEach(g => (g.monitorList || []).forEach(m => {
+      noms[m.id] = m.name;
+    }));
+    const dernier = id => {
+      const l = hb[id] || [];
+      return l[l.length - 1];
+    };
+    [ [ '4', 'ck' ], [ '5', 'unvr' ] ].forEach(([id, p]) => {
+      const l = hb[id] || [], d = dernier(id);
+      if (!d) {
+        etiq(p + '-etiq', 'att', 'No data');
+        gros(p + '-ping', '--', 'ms');
+        anneau(p + '-ring', 0, '--');
+        return;
+      }
+      const ok = d.status === 1;
+      etiq(p + '-etiq', ok ? 'ok' : 'ko', ok ? 'Online' : 'Offline');
+      gros(p + '-ping', d.ping != null ? Number(d.ping).toFixed(2) : '--', 'ms');
+      let pct = upl[id + '_24'], lab = 'Availability 24 h';
+      if (pct === undefined) {
+        pct = l.filter(x => x.status === 1).length / l.length;
+        lab = 'Recent availability';
+      }
+      const p100 = Math.round(Number(pct) * 1e3) / 10;
+      anneau(p + '-ring', p100, p100 + ' %', p100 >= 99 ? COUL.ok : p100 >= 95 ? COUL.att : COUL.ko);
+      if (p === 'ck') {
+        $('ck-up-l').textContent = lab;
+        petit('ck-up', p100 + ' %');
+      }
+    });
+    [ [ '32', 'ha-acces-local' ], [ '9', 'ha-acces-domaine' ], [ '33', 'nc-acces-local' ], [ '8', 'nc-acces-domaine' ] ].forEach(([id, el]) => {
+      const d = dernier(id), i = $(el);
+      i.className = 'fa-solid fa-circle ' + (!d ? 'att' : d.status === 1 ? 'ok' : 'ko');
+      i.parentElement.title = !d ? 'No Kuma data' : d.status === 1 ? 'Online' : 'Offline';
+    });
+    const g = dernier('2');
+    if (!g || g.status !== 1 || g.ping == null) {
+      gros('ping-google-value', '--', 'ms');
+      petit('ping-google', 'Google offline', COUL.ko);
+    } else {
+      const ms = Math.round(Number(g.ping));
+      const [lab, c] = ms >= 100 ? [ 'Very slow', COUL.ko ] : ms >= 50 ? [ 'Slow', COUL.att ] : [ 'Normal', COUL.ok ];
+      gros('ping-google-value', ms, 'ms');
+      petit('ping-google', lab + ' (google.com)', c);
+    }
+    const bas = Object.keys(hb).filter(id => {
+      const d = dernier(id);
+      return d && d.status !== 1 && d.status !== 3;
+    }).map(id => noms[id] || 'Monitor ' + id);
+    const vals = LAN_IDS.map(dernier).filter(d => d && d.status === 1 && d.ping != null).map(d => Number(d.ping));
+    const moy = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : NaN;
+    gros('ping-lan-value', isNaN(moy) ? '--' : moy.toFixed(1), 'ms');
+    if (bas.length) petit('ping-lan', 'Offline: ' + bas.slice(0, 3).join(', ') + (bas.length > 3 ? '…' : ''), COUL.ko); else if (isNaN(moy)) petit('ping-lan', 'LAN unavailable', COUL.ko); else {
+      const [lab, c] = moy >= 20 ? [ 'Very slow', COUL.ko ] : moy >= 5 ? [ 'Slow', COUL.att ] : [ 'Normal', COUL.ok ];
+      petit('ping-lan', lab + ' · ' + vals.length + ' / ' + LAN_IDS.length + ' devices', c);
+    }
+    marquerMaj();
+  } catch (e) {
+    console.error('Kuma:', e);
+    [ 'ck-etiq', 'unvr-etiq' ].forEach(id => etiq(id, 'att', 'Kuma unavailable'));
+    petit('ping-google', 'Kuma unavailable', COUL.ko);
+    petit('ping-lan', 'Kuma unavailable', COUL.ko);
+  }
+}
+
+async function lireUnvr() {
+  try {
+    const [cr, nr] = await Promise.all([ fetch('/unvr-api/cameras'), fetch('/unvr-api/nvrs') ]);
+    if (!cr.ok || !nr.ok) throw new Error('HTTP ' + cr.status + '/' + nr.status);
+    const cams = await cr.json(), nvrs = await nr.json();
+    const down = cams.filter(c => String(c.state).toUpperCase() !== 'CONNECTED');
+    petit('unvr-cams', cams.length - down.length + ' / ' + cams.length, down.length ? COUL.ko : COUL.ok);
+    $('unvr-cams').title = down.length ? 'Disconnected: ' + down.map(c => c.name).join(', ') : 'All connected';
+    const nvr = Array.isArray(nvrs) ? nvrs[0] : nvrs;
+    const st = nvr && nvr.armMode && nvr.armMode.status ? String(nvr.armMode.status).toLowerCase() : '';
+    const lab = {
+      disarmed: 'Disarmed',
+      armed: 'Armed',
+      arming: 'Arming',
+      disabled: 'Disabled',
+      breach: 'Intrusion detected'
+    };
+    petit('unvr-alarm', lab[st] || st || 'inconnue', st === 'breach' ? COUL.ko : st === 'armed' ? COUL.ok : '');
+  } catch (e) {
+    console.error('UNVR :', e);
+    petit('unvr-cams', 'indisponible', COUL.ko);
+    petit('unvr-alarm', 'indisponible', COUL.ko);
+  }
+}
+
+const RACK_CAPTEUR = 'sensor.rack_temperature', RACK_ATTENTION = 30, RACK_CRITIQUE = 35;
+
+const rackCouleur = v => v >= RACK_CRITIQUE ? COUL.ko : v >= RACK_ATTENTION ? COUL.att : COUL.ok;
+
+async function lireHA() {
+  const url = lireLS('ha_url'), jeton = lireLS('ha_token');
+  if (!url || !jeton) {
+    etiq('ha-etiq', 'att', 'Not set');
+    petit('ha-entities', 'Configuration button at the top');
+    petit('rack-temp-status', 'Home Assistant not set', COUL.att);
+    return;
+  }
+  try {
+    const r = await fetch(url + '/api/states', {
+      headers: {
+        Authorization: 'Bearer ' + jeton,
+        'Content-Type': 'application/json'
+      }
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const etats = await r.json();
+    const SANS_ETAT = [ 'scene', 'button', 'input_button', 'event', 'tts', 'stt', 'notify', 'ai_task', 'conversation', 'wake_word', 'image', 'update', 'person', 'device_tracker' ];
+    const IGNORER = [];
+    const ind = etats.filter(s => s.state === 'unavailable' && !SANS_ETAT.includes(s.entity_id.split('.')[0]) && !/_(cost|compensation)$/.test(s.entity_id) && !IGNORER.includes(s.entity_id));
+    petit('ha-entities', etats.length + ' entities');
+    etiq('ha-etiq', ind.length ? 'att' : 'ok', 'Online');
+    petit('ha-unavailable', String(ind.length), ind.length ? COUL.att : COUL.ok);
+    $('ha-unavailable').title = ind.length ? ind.slice(0, 12).map(s => s.attributes.friendly_name || s.entity_id).join(', ') + (ind.length > 12 ? '…' : '') : 'All entities answer';
+    const lire = fin => {
+      const e = etats.find(x => x.entity_id.startsWith('sensor.home_assistant_host_') && x.entity_id.endsWith(fin));
+      return e && !isNaN(parseFloat(e.state)) ? parseFloat(e.state) : null;
+    };
+    const total = lire('_taille_total_du_disque'), util = lire('_taille_du_disque_utilise');
+    const bar = $('ha-disk-bar');
+    if (total === null || util === null || total <= 0) {
+      petit('ha-disk', 'sensors disabled');
+      bar.style.width = '0%';
+    } else {
+      const pct = Math.round(util / total * 100);
+      petit('ha-disk', pct + ' %', pct >= 90 ? COUL.ko : pct >= 80 ? COUL.att : '');
+      $('ha-disk').title = util.toFixed(1) + ' / ' + total.toFixed(1) + ' GB';
+      bar.style.width = pct + '%';
+      bar.style.background = pct >= 90 ? COUL.ko : pct >= 80 ? COUL.att : '';
+    }
+    const s = etats.find(x => x.entity_id === RACK_CAPTEUR), v = s ? parseFloat(s.state) : NaN;
+    if (isNaN(v)) {
+      gros('rack-temp', '--', '°C');
+      petit('rack-temp-status', 'Sensor unavailable', COUL.ko);
+    } else {
+      gros('rack-temp', v.toFixed(1), '°C', v >= RACK_ATTENTION ? rackCouleur(v) : '');
+      petit('rack-temp-status', (v >= RACK_CRITIQUE ? 'Critical' : v >= RACK_ATTENTION ? 'Warning' : 'Normal') + ' · 24 h curve', rackCouleur(v));
+    }
+    marquerMaj();
+  } catch (e) {
+    console.error('Home Assistant:', e);
+    etiq('ha-etiq', 'ko', 'Connection error');
+    petit('ha-entities', '--');
+    gros('rack-temp', '--', '°C');
+    petit('rack-temp-status', 'Home Assistant unreadable', COUL.ko);
+  }
+}
+
+let rackJours = 3, rackPoints = [], rackMinuterie = null;
+
+const JOURS_COURTS = [ 'dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam' ];
+
+const fmt1 = v => v.toFixed(1).replace('.', ',');
+
+async function historiqueRack(jours) {
+  const url = lireLS('ha_url'), jeton = lireLS('ha_token');
+  if (!url || !jeton) throw new Error('Home Assistant not set');
+  const fin = new Date, debut = new Date(fin.getTime() - jours * 864e5);
+  debut.setMinutes(0, 0, 0);
+  const r = await fetch(url + '/api/history/period/' + encodeURIComponent(debut.toISOString()) + '?filter_entity_id=' + RACK_CAPTEUR + '&end_time=' + encodeURIComponent(fin.toISOString()) + '&minimal_response&no_attributes', {
+    headers: {
+      Authorization: 'Bearer ' + jeton
+    }
+  });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const data = await r.json();
+  const mes = (Array.isArray(data) && data[0] ? data[0] : []).map(x => ({
+    t: new Date(x.last_changed || x.last_updated).getTime(),
+    v: parseFloat(x.state)
+  })).filter(x => !isNaN(x.v) && !isNaN(x.t)).sort((a, b) => a.t - b.t);
+  const pts = [];
+  let j = 0, der = NaN;
+  for (let h0 = debut.getTime(); h0 <= fin.getTime(); h0 += 36e5) {
+    const vals = [];
+    while (j < mes.length && mes[j].t < h0 + 36e5) {
+      if (mes[j].t >= h0) vals.push(mes[j].v);
+      der = mes[j].v;
+      j++;
+    }
+    if (!vals.length && !isNaN(der)) vals.push(der);
+    if (!vals.length) continue;
+    pts.push({
+      t: h0,
+      moy: vals.reduce((a, b) => a + b, 0) / vals.length,
+      min: Math.min.apply(null, vals),
+      max: Math.max.apply(null, vals)
+    });
+  }
+  return pts;
+}
+
+function courbe(pts) {
+  if (pts.length < 2) return pts.length ? 'M' + pts[0][0] + ',' + pts[0][1] : '';
+  let d = 'M' + pts[0][0].toFixed(1) + ',' + pts[0][1].toFixed(1);
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+    const c1x = p1[0] + (p2[0] - p0[0]) / 6, c1y = p1[1] + (p2[1] - p0[1]) / 6, c2x = p2[0] - (p3[0] - p1[0]) / 6, c2y = p2[1] - (p3[1] - p1[1]) / 6;
+    d += ' C' + c1x.toFixed(1) + ',' + c1y.toFixed(1) + ' ' + c2x.toFixed(1) + ',' + c2y.toFixed(1) + ' ' + p2[0].toFixed(1) + ',' + p2[1].toFixed(1);
+  }
+  return d;
+}
+
+async function sparkRack() {
+  const box = $('rack-spark');
+  try {
+    const p = (await historiqueRack(1)).slice(-24);
+    if (p.length < 2) {
+      box.innerHTML = '';
+      return;
+    }
+    const W = 300, H = 42;
+    const mn = Math.min.apply(null, p.map(x => x.moy)) - .6, mx = Math.max.apply(null, p.map(x => x.moy)) + .6;
+    const pts = p.map((x, i) => [ i / (p.length - 1) * W, 4 + (mx - x.moy) / (mx - mn) * (H - 8) ]);
+    const chaud = p.some(x => x.max >= RACK_ATTENTION), c = chaud ? rackCouleur(Math.max.apply(null, p.map(x => x.max))) : '#3fd8ff';
+    const ligne = courbe(pts), der = pts[pts.length - 1];
+    box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-label="Rack temperature, 24 h">' + '<defs><linearGradient id="spk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c + '" stop-opacity=".45"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></linearGradient></defs>' + '<path d="' + ligne + ' L' + W + ',' + H + ' L0,' + H + ' Z" fill="url(#spk)"/>' + '<path d="' + ligne + '" fill="none" stroke="' + c + '" stroke-width="2.5" vector-effect="non-scaling-stroke" style="filter:drop-shadow(0 0 4px ' + c + ')"/>' + '</svg><i style="position:absolute;right:-4px;top:' + der[1] / H * 100 + '%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;background:' + c + ';box-shadow:0 0 8px ' + c + '"></i>';
+    box.title = 'From ' + fmt1(Math.min.apply(null, p.map(x => x.min))) + ' to ' + fmt1(Math.max.apply(null, p.map(x => x.max))) + ' °C in 24 h';
+  } catch (e) {
+    box.innerHTML = '';
+  }
+}
+
+async function chargerHistoriqueRack() {
+  const graph = $('rack-graph');
+  try {
+    rackPoints = await historiqueRack(rackJours);
+    if (!rackPoints.length) {
+      graph.textContent = 'No measurement in Home Assistant for this period';
+      return;
+    }
+    dessinerHistoriqueRack();
+  } catch (e) {
+    graph.textContent = 'History unavailable (' + (e.message || e) + ')';
+  }
+}
+
+function dessinerHistoriqueRack() {
+  const graph = $('rack-graph'), P = rackPoints;
+  if (!P.length) return;
+  const W = Math.max(300, Math.round(graph.clientWidth || 800)), H = W > 700 ? 340 : 250, G = 42, D = 12, Hh = 14, B = 50;
+  const mins = P.map(p => p.min), maxs = P.map(p => p.max);
+  let yMin = Math.floor(Math.min.apply(null, mins) - 1), yMax = Math.ceil(Math.max.apply(null, maxs) + 1);
+  if (yMax - yMin < 5) yMin = yMax - 5;
+  const t0 = P[0].t, HEURE = 36e5, n = Math.max(1, Math.round((P[P.length - 1].t - t0) / HEURE));
+  const x = t => G + (t - t0) / (n * HEURE) * (W - G - D), y = v => Hh + (yMax - v) / (yMax - yMin) * (H - Hh - B), bas = H - B;
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Rack temperature, curve per hour">' + '<defs><linearGradient id="rk-aire" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fd8ff" stop-opacity=".40"/><stop offset="1" stop-color="#3fd8ff" stop-opacity="0"/></linearGradient>' + '<filter id="rk-lueur" x="-5%" y="-20%" width="110%" height="140%"><feGaussianBlur stdDeviation="3" result="f"/><feMerge><feMergeNode in="f"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
+  const pas = yMax - yMin > 12 ? 4 : yMax - yMin > 6 ? 2 : 1;
+  for (let v = Math.ceil(yMin / pas) * pas; v <= yMax; v += pas) {
+    s += '<line x1="' + G + '" x2="' + (W - D) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="rgba(120,190,255,.14)"/><text x="' + (G - 8) + '" y="' + (y(v) + 5) + '" text-anchor="end" font-size="15" fill="#c9d5f2">' + v + '°</text>';
+  }
+  const iv = rackJours <= 1 ? W < 500 ? 3 : 2 : rackJours <= 3 ? W < 500 ? 12 : 6 : W < 500 ? 24 : 12;
+  const prem = new Date(t0);
+  prem.setMinutes(0, 0, 0);
+  while (prem.getHours() % iv !== 0) prem.setTime(prem.getTime() + HEURE);
+  for (let t = prem.getTime(); t <= t0 + n * HEURE; t += iv * HEURE) {
+    const d = new Date(t);
+    s += '<line x1="' + x(t) + '" x2="' + x(t) + '" y1="' + Hh + '" y2="' + (bas + 5) + '" stroke="' + (d.getHours() === 0 ? 'rgba(63,216,255,.45)' : 'rgba(255,255,255,.07)') + '"/><text x="' + x(t) + '" y="' + (bas + 20) + '" text-anchor="middle" font-size="14" fill="#c9d5f2">' + d.getHours() + ' h</text>';
+  }
+  const j0 = new Date(t0);
+  j0.setHours(0, 0, 0, 0);
+  for (let d = j0.getTime(); d < t0 + n * HEURE; d += 24 * HEURE) {
+    const a = Math.max(d, t0), b = Math.min(d + 24 * HEURE, t0 + n * HEURE);
+    if ((b - a) / HEURE < (W < 500 ? 8 : 5)) continue;
+    const dd = new Date(d);
+    s += '<text x="' + (x(a) + x(b)) / 2 + '" y="' + (bas + 42) + '" text-anchor="middle" font-size="15" font-weight="700" fill="#3fd8ff">' + JOURS_COURTS[dd.getDay()] + ' ' + dd.getDate() + '</text>';
+  }
+  const haut = P.map(p => [ x(p.t), y(p.max) ]), basB = P.map(p => [ x(p.t), y(p.min) ]).reverse();
+  s += '<path d="' + courbe(haut) + ' L' + courbe(basB).slice(1) + ' Z" fill="rgba(63,216,255,.12)"/>';
+  const pts = P.map(p => [ x(p.t), y(p.moy) ]), ligne = courbe(pts);
+  s += '<path d="' + ligne + ' L' + pts[pts.length - 1][0] + ',' + bas + ' L' + pts[0][0] + ',' + bas + ' Z" fill="url(#rk-aire)"/>';
+  [ [ RACK_ATTENTION, COUL.att ], [ RACK_CRITIQUE, COUL.ko ] ].forEach(([v, c]) => {
+    if (v > yMin && v < yMax) s += '<line x1="' + G + '" x2="' + (W - D) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="' + c + '" stroke-dasharray="6 5" stroke-width="1.5"/><text x="' + (W - D) + '" y="' + (y(v) - 5) + '" text-anchor="end" font-size="13" fill="' + c + '">' + v + ' °C</text>';
+  });
+  s += '<path d="' + ligne + '" fill="none" stroke="#3fd8ff" stroke-width="3" stroke-linejoin="round" filter="url(#rk-lueur)"/>';
+  P.forEach((p, i) => {
+    if (p.max >= RACK_ATTENTION) s += '<circle cx="' + pts[i][0] + '" cy="' + pts[i][1] + '" r="4" fill="' + rackCouleur(p.max) + '"/>';
+  });
+  s += '<line x1="' + G + '" x2="' + (W - D) + '" y1="' + bas + '" y2="' + bas + '" stroke="rgba(255,255,255,.35)"/>';
+  s += '<g id="rack-repere" opacity="0"><line y1="' + Hh + '" y2="' + bas + '" stroke="rgba(255,255,255,.5)" stroke-dasharray="3 4"/><circle r="6" fill="#06102c" stroke="#fff" stroke-width="2.5"/></g></svg>';
+  graph.innerHTML = s;
+  const moy = P.reduce((a, p) => a + p.moy, 0) / P.length, vmin = Math.min.apply(null, mins), vmax = Math.max.apply(null, maxs);
+  const hAtt = P.filter(p => p.max >= RACK_ATTENTION).length;
+  $('rack-resume').innerHTML = '<span>Min <b>' + fmt1(vmin) + ' °C</b></span><span>Average <b>' + fmt1(moy) + ' °C</b></span><span>Max <b style="color:' + rackCouleur(vmax) + '">' + fmt1(vmax) + ' °C</b></span><span>Hours at ' + RACK_ATTENTION + ' °C or more: <b style="color:' + (hAtt ? COUL.att : COUL.ok) + '">' + hAtt + '</b></span>';
+  $('rack-info').textContent = 'Slide over the curve to read an hour (the pale band shows the minimum and maximum of each hour)';
+  const svg = graph.querySelector('svg'), rep = svg.querySelector('#rack-repere'), rl = rep.querySelector('line'), rc = rep.querySelector('circle');
+  const montrer = ev => {
+    const r = svg.getBoundingClientRect(), cx = ((ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left) / r.width * W;
+    let k = 0, dist = Infinity;
+    pts.forEach((q, i) => {
+      const d = Math.abs(q[0] - cx);
+      if (d < dist) {
+        dist = d;
+        k = i;
+      }
+    });
+    const best = P[k];
+    rl.setAttribute('x1', pts[k][0]);
+    rl.setAttribute('x2', pts[k][0]);
+    rc.setAttribute('cx', pts[k][0]);
+    rc.setAttribute('cy', pts[k][1]);
+    rc.setAttribute('stroke', best.max >= RACK_ATTENTION ? rackCouleur(best.max) : '#fff');
+    rep.setAttribute('opacity', '1');
+    const d = new Date(best.t);
+    $('rack-info').innerHTML = JOURS_COURTS[d.getDay()] + ' ' + d.getDate() + ', ' + deux(d.getHours()) + ':00 to ' + deux((d.getHours() + 1) % 24) + ':00: <b style="color:' + rackCouleur(best.max) + '">' + fmt1(best.moy) + ' °C</b>' + (best.max - best.min >= .1 ? ' (from ' + fmt1(best.min) + ' to ' + fmt1(best.max) + ')' : '');
+  };
+  svg.addEventListener('mousemove', montrer);
+  svg.addEventListener('touchstart', montrer, {
+    passive: true
+  });
+  svg.addEventListener('touchmove', montrer, {
+    passive: true
+  });
+}
+
+function ouvrirRack() {
+  ouvrir('r-rack', 'Rack temperature', () => {
+    $('rack-graph').textContent = 'Loading the history…';
+    chargerHistoriqueRack();
+    rackMinuterie = setInterval(() => {
+      if (!document.hidden) chargerHistoriqueRack();
+    }, 10 * 6e4);
+    return () => clearInterval(rackMinuterie);
+  });
+}
+
+$('t-rack').addEventListener('click', ouvrirRack);
+
+$('t-rack').addEventListener('keydown', ev => {
+  if (ev.key === 'Enter' || ev.key === ' ') {
+    ev.preventDefault();
+    ouvrirRack();
+  }
+});
+
+$('rack-boutons').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+  rackJours = Number(b.dataset.jours);
+  $('rack-boutons').querySelectorAll('button').forEach(o => o.classList.toggle('on', o === b));
+  $('rack-graph').textContent = 'Loading the history…';
+  chargerHistoriqueRack();
+}));
+
+window.addEventListener('resize', () => {
+  if (blocOuvert && blocOuvert.id === 'r-rack' && rackPoints.length) dessinerHistoriqueRack();
+});
+
+async function lireNextcloud() {
+  const url = lireLS('nc_url'), jeton = lireLS('nc_token');
+  if (!url || !jeton) {
+    etiq('nc-etiq', 'att', 'Not set');
+    petit('nc-version', 'Configuration button at the top');
+    return;
+  }
+  try {
+    const r = await fetch(url + '/ocs/v2.php/apps/serverinfo/api/v1/info?format=json', {
+      headers: {
+        'OCS-APIRequest': 'true',
+        'NC-Token': jeton
+      }
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const info = (await r.json()).ocs.data;
+    petit('nc-version', 'Version ' + info.nextcloud.system.version);
+    etiq('nc-etiq', 'ok', 'Online');
+    const libre = info.nextcloud.system.freespace;
+    petit('nc-storage', libre ? Math.round(libre / 1024 ** 3) + ' GB' : '--');
+    petit('nc-users', info.activeUsers ? String(info.activeUsers.last24hours) : '--');
+  } catch (e) {
+    console.error('Nextcloud :', e);
+    etiq('nc-etiq', 'ko', 'Connection error');
+    petit('nc-version', '--');
+  }
+}
+
+const octets = b => b == null ? '--' : b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : b >= 1e6 ? Math.round(b / 1e6) + ' MB' : Math.round(b / 1e3) + ' KB';
+
+function depuis(iso) {
+  const d = new Date(iso);
+  if (isNaN(d)) return '--';
+  const m = Math.floor((Date.now() - d.getTime()) / 6e4);
+  if (m < 1) return 'just now';
+  if (m < 60) return m + ' min ago';
+  const h = Math.floor(m / 60);
+  if (h < 24) return h + ' h ago';
+  const j = Math.floor(h / 24);
+  return j < 60 ? j + ' d ago' : Math.floor(j / 30) + ' months ago';
+}
+
+function jusqua(iso) {
+  const d = new Date(iso);
+  if (isNaN(d)) return '--';
+  const m = Math.round((d.getTime() - Date.now()) / 6e4);
+  if (m > 525600) return 'stays loaded';
+  if (m < 1) return 'expires in less than 1 min';
+  return m < 60 ? 'expires in ' + m + ' min' : 'expires in ' + Math.floor(m / 60) + ' h ' + deux(m % 60);
+}
+
+const niv = (p, w, c) => p >= c ? COUL.ko : p >= w ? COUL.att : null;
+
+async function lireGpu() {
+  try {
+    const r = await fetch('/gpu-api/', {
+      cache: 'no-store'
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    if (!d.ok || !d.gpus || !d.gpus.length) throw new Error(d.error || 'no GPU');
+    $('ol-driver').textContent = 'NVIDIA driver ' + (d.driver || '--');
+    const g = d.gpus[0];
+    const mem = g.mem_total ? g.mem_used / g.mem_total * 100 : 0, pow = g.power_limit ? g.power / g.power_limit * 100 : 0;
+    anneau('g-util', g.util_gpu, num(g.util_gpu) + ' %', niv(g.util_gpu, 90, 101) || '#3fd8ff');
+    petit('g-nom', String(g.name || '--').replace(/^NVIDIA (GeForce )?/i, ''));
+    anneau('g-vram', mem, (g.mem_used / 1024).toFixed(1) + ' GB', niv(mem, 85, 95) || '#b07bff');
+    petit('g-vram-t', 'of ' + Math.round(g.mem_total / 1024) + ' GB');
+    anneau('g-temp', g.temp, num(g.temp) + ' °C', niv(g.temp, 75, 85) || '#35f08a');
+    petit('g-temp-t', g.temp >= 85 ? 'too hot' : g.temp >= 75 ? 'hot' : 'normal', niv(g.temp, 75, 85) || '');
+    anneau('g-pow', pow, num(g.power) + ' W', '#ffb020');
+    petit('g-pow-t', 'of ' + num(g.power_limit) + ' W');
+    $('ol-gpu-detail').innerHTML = d.gpus.map(x => '<span>GPU ' + esc(x.index) + '</span><b>' + esc(x.name) + '</b><span>Fan</span><b>' + num(x.fan) + ' %</b>' + '<span>State (P-state)</span><b>' + esc(x.pstate || '--') + '</b><span>Clock</span><b>' + num(x.clock_sm) + ' / ' + num(x.clock_sm_max) + ' MHz</b>' + '<span>VRAM</span><b>' + num(x.mem_used) + ' / ' + num(x.mem_total) + ' MiB</b>').join('');
+    $('ol-proc').innerHTML = d.processes && d.processes.length ? '<table class="tbl"><thead><tr><th>PID</th><th>Process</th><th>VRAM</th></tr></thead><tbody>' + d.processes.map(p => '<tr><td>' + esc(p.pid) + '</td><td>' + esc(p.name) + '</td><td>' + num(p.mem) + ' MiB</td></tr>').join('') + '</tbody></table>' : '<p class="vide">No process on the GPU (model unloaded)</p>';
+  } catch (e) {
+    console.error('GPU :', e);
+    [ 'g-util', 'g-vram', 'g-temp', 'g-pow' ].forEach(id => anneau(id, 0, '--'));
+    petit('g-nom', 'GPU unreadable', COUL.ko);
+    $('ol-gpu-detail').innerHTML = '<span class="ko">GPU statistics unavailable (' + esc(e.message) + '). Check the gpu-stats service on the Ollama server and the relay /gpu-api/.</span>';
+  }
+}
+
+async function lireOllama() {
+  try {
+    const [tr, pr, vr] = await Promise.all([ fetch('/ollama-api/tags', {
+      cache: 'no-store'
+    }), fetch('/ollama-api/ps', {
+      cache: 'no-store'
+    }), fetch('/ollama-api/version', {
+      cache: 'no-store'
+    }).catch(() => null) ]);
+    if (!tr.ok) throw new Error('HTTP ' + tr.status);
+    const tags = (await tr.json()).models || [], ps = pr.ok ? (await pr.json()).models || [] : [];
+    if (vr && vr.ok) $('ol-version').textContent = 'Ollama ' + ((await vr.json()).version || '--');
+    etiq('ol-etiq', 'ok', 'Online');
+    $('ol-nb').textContent = 'Installed models (' + tags.length + ') and GPU processes';
+    $('ol-ps').innerHTML = ps.length ? ps.map(m => {
+      const gp = m.size ? Math.round(m.size_vram / m.size * 100) : 0;
+      const proc = gp >= 100 ? '100 % GPU' : gp <= 0 ? '100 % CPU' : 100 - gp + ' % CPU / ' + gp + ' % GPU';
+      return '<div class="mod"><i class="fa-solid fa-bolt ' + (gp >= 100 ? 'ok' : 'att') + '"></i><div><b>' + esc(m.name) + '</b> <span class="gris">loaded · ' + proc + (m.context_length ? ' · context ' + esc(m.context_length) : '') + '</span></div><span>' + octets(m.size) + '</span><span class="gris">' + jusqua(m.expires_at) + '</span></div>';
+    }).join('') : '<div class="mod"><i class="fa-solid fa-moon gris"></i><div><b>No model in memory</b> <span class="gris">it loads again on the next request</span></div><span></span><span></span></div>';
+    tags.sort((a, b) => new Date(b.modified_at) - new Date(a.modified_at));
+    $('ol-list').innerHTML = tags.length ? '<table class="tbl"><thead><tr><th>Name</th><th>ID</th><th>Size</th><th>Parameters</th><th>Quantization</th><th>Modified</th></tr></thead><tbody>' + tags.map(m => {
+      const d = m.details || {};
+      return '<tr><td>' + esc(m.name) + '</td><td>' + esc((m.digest || '').slice(0, 12)) + '</td><td>' + octets(m.size) + '</td><td>' + esc(d.parameter_size || '--') + '</td><td>' + esc(d.quantization_level || '--') + '</td><td>' + depuis(m.modified_at) + '</td></tr>';
+    }).join('') + '</tbody></table>' : '<p class="vide">No model installed</p>';
+  } catch (e) {
+    console.error('Ollama :', e);
+    etiq('ol-etiq', 'ko', 'Unreachable');
+    $('ol-ps').innerHTML = '<p class="ko">Ollama unreachable (' + esc(e.message) + '). Check the relay /ollama-api/ in Nginx.</p>';
+    $('ol-list').innerHTML = '<p class="ko">Unavailable.</p>';
+  }
+}
+
+const ZB = {
+  entites: {
+    ethernet: 'binary_sensor.slzb_06_ethernet',            // <- your SMLIGHT antenna entities (Settings, Devices)
+    internet: 'binary_sensor.slzb_06_internet',
+    mode: 'sensor.slzb_06_connection_mode',
+    canal: 'sensor.slzb_06_firmware_channel',
+    tempCoeur: 'sensor.slzb_06_core_chip_temp',
+    tempZigbee: 'sensor.slzb_06_zigbee_chip_temp',
+    fwCoeur: 'update.slzb_06_core_firmware',
+    fwZigbee: 'update.slzb_06_zigbee_firmware',
+    z2m: 'binary_sensor.zigbee2mqtt_bridge_connection_state',
+    z2mVersion: 'sensor.zigbee2mqtt_bridge_version'
+  },
+  TEMP_ATTENTION: 70,
+  TEMP_CRITIQUE: 80,
+  SILENCE_H: 26,
+  SILENCE_EV_H: 7 * 24,
+  PILE_FAIBLE: 20,
+  IGNORER_SILENCE: [],
+  BOOT: 'Web services init done',
+  CLIENT: 'New client',
+  DECONNEXION: '(?i)(client.{0,40}(disconnect|closed|lost|removed|timeout)|disconnected)',
+  PROBLEME: '(?i)(error|fail|timeout|lost|disconnect|watchdog|panic|crash|overflow|unable|not respond|no response|reset)',
+  BRUIT: '^(Heap: [0-9]+|Statistics sent)$'
+};
+
+let zbProblemesSeulement = false, zbJournal = [];
+
+function zbDepuis(iso) {
+  if (!iso) return '--';
+  const ms = Date.now() - new Date(iso).getTime();
+  if (!isFinite(ms)) return '--';
+  const m = Math.round(ms / 6e4);
+  if (m < 1) return 'just now';
+  if (m < 60) return m + ' min ago';
+  const h = Math.floor(m / 60);
+  return h < 48 ? h + ' h ' + deux(m % 60) + ' ago' : Math.floor(h / 24) + ' d ago';
+}
+
+function zbHeure(ns, court) {
+  const d = new Date(Number(String(ns).slice(0, 13)));
+  if (court) return deux(d.getHours()) + ':' + deux(d.getMinutes());
+  const mois = [ 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec' ];
+  return mois[d.getMonth()] + ' ' + d.getDate() + ' ' + deux(d.getHours()) + ':' + deux(d.getMinutes()) + ':' + deux(d.getSeconds());
+}
+
+const zbTempCl = v => v >= ZB.TEMP_CRITIQUE ? 'ko' : v >= ZB.TEMP_ATTENTION ? 'att' : 'ok';
+
+async function zbHa(chemin, options) {
+  const url = lireLS('ha_url'), jeton = lireLS('ha_token');
+  if (!url || !jeton) throw new Error('Home Assistant not set (Configuration button at the top)');
+  const r = await fetch(url + chemin, Object.assign({
+    headers: {
+      Authorization: 'Bearer ' + jeton,
+      'Content-Type': 'application/json'
+    },
+    cache: 'no-store'
+  }, options || {}));
+  if (!r.ok) throw new Error('Home Assistant: HTTP ' + r.status);
+  return r;
+}
+
+const ZB_GABARIT = `{%- set ns = namespace(out=[]) -%}\n{%- for d in integration_entities('mqtt') | map('device_id') | reject('none') | unique | list -%}\n{%- set ident = ((device_attr(d, 'identifiers') | list | first) | default(['', ''])) | list -%}\n{%- if (ident[1] | default('') | string) is match('zigbee2mqtt_0x') -%}\n{%- set st = expand(device_entities(d)) -%}\n{%- set lr = st | map(attribute='last_reported', default=none) | reject('none') | list -%}\n{%- set lu = st | map(attribute='last_updated') | list -%}\n{%- set t = (lr | max) if lr else ((lu | max) if lu else none) -%}\n{%- set bat = st | selectattr('entity_id', 'search', '_battery$') | map(attribute='state') | first | default('') -%}\n{%- set ev = (st | selectattr('domain', 'eq', 'event') | list | count > 0) or (st | selectattr('entity_id', 'search', '(_action|_water_leak)$') | list | count > 0) or (st | selectattr('domain', 'eq', 'binary_sensor') | selectattr('attributes.device_class', 'defined') | selectattr('attributes.device_class', 'eq', 'moisture') | list | count > 0) or ((device_attr(d, 'model') or '') is search('button|remote', ignorecase=True)) -%}\n{%- set lum = (st | selectattr('domain', 'eq', 'light') | list | count > 0) and (st | selectattr('entity_id', 'search', '_battery$') | list | count == 0) -%}\n{%- set ns.out = ns.out + [{'n': device_attr(d, 'name_by_user') or device_attr(d, 'name'), 'm': device_attr(d, 'model') or '', 'e': st | count, 'u': st | selectattr('state', 'eq', 'unavailable') | list | count, 'b': bat, 'ev': ev, 'lum': lum, 'cl': st | map(attribute='attributes.device_class', default='') | reject('eq', '') | reject('none') | map('string') | unique | list, 'dom': st | map(attribute='domain') | unique | list, 't': (t.isoformat() if t else '')}] -%}\n{%- endif -%}\n{%- endfor -%}\n{{ ns.out | tojson }}`;
+
+async function zbLireHa() {
+  const etats = await (await zbHa('/api/states')).json();
+  const parId = {};
+  etats.forEach(e => {
+    parId[e.entity_id] = e;
+  });
+  let appareils = null, erreurAppareils = '';
+  try {
+    appareils = JSON.parse(await (await zbHa('/api/template', {
+      method: 'POST',
+      body: JSON.stringify({
+        template: ZB_GABARIT
+      })
+    })).text());
+  } catch (e) {
+    erreurAppareils = e.message;
+  }
+  return {
+    parId: parId,
+    appareils: appareils,
+    erreurAppareils: erreurAppareils
+  };
+}
+
+async function zbLoki(chemin, params) {
+  const r = await fetch('/loki-api/loki/api/v1/' + chemin + '?' + new URLSearchParams(params).toString(), {
+    cache: 'no-store'
+  });
+  if (!r.ok) throw new Error('Loki : HTTP ' + r.status);
+  const j = await r.json();
+  if (j.status !== 'success') throw new Error('Loki: unexpected answer');
+  return j.data;
+}
+
+async function zbCompte(filtre, plage) {
+  const d = await zbLoki('query', {
+    query: 'sum(count_over_time({job="zigbee"} ' + filtre + ' [' + plage + ']))'
+  });
+  return d.result && d.result[0] ? Number(d.result[0].value[1]) : 0;
+}
+
+async function zbParJour(filtre) {
+  const fin = new Date;
+  fin.setHours(24, 0, 0, 0);
+  const debut = new Date(fin.getTime() - 7 * 864e5);
+  const d = await zbLoki('query_range', {
+    query: 'sum(count_over_time({job="zigbee"} ' + filtre + ' [1d]))',
+    start: String(debut.getTime() + 864e5) + '000000',
+    end: String(fin.getTime()) + '000000',
+    step: '86400'
+  });
+  const out = new Array(7).fill(0);
+  (d.result && d.result[0] ? d.result[0].values : []).forEach(([ts, v]) => {
+    const i = Math.round((ts * 1e3 - debut.getTime()) / 864e5) - 1;
+    if (i >= 0 && i < 7) out[i] = Number(v);
+  });
+  return {
+    debut: debut,
+    out: out
+  };
+}
+
+async function zbLireLoki() {
+  const lf = s => '|~ `' + s + '`';
+  const [boot24, boot7, cli24, deco24, pb24, jBoot, jDeco, jPb, lignes, dernier] = await Promise.all([ zbCompte('|= `' + ZB.BOOT + '`', '24h'), zbCompte('|= `' + ZB.BOOT + '`', '7d'), zbCompte('|= `' + ZB.CLIENT + '`', '24h'), zbCompte(lf(ZB.DECONNEXION), '24h'), zbCompte(lf(ZB.PROBLEME), '24h'), zbParJour('|= `' + ZB.BOOT + '`'), zbParJour(lf(ZB.DECONNEXION)), zbParJour(lf(ZB.PROBLEME)), zbLoki('query_range', {
+    query: '{job="zigbee"} !~ `' + ZB.BRUIT + '`',
+    since: '24h',
+    limit: '400',
+    direction: 'backward'
+  }), zbLoki('query_range', {
+    query: '{job="zigbee"}',
+    since: '168h',
+    limit: '1',
+    direction: 'backward'
+  }) ]);
+  const journal = [];
+  (lignes.result || []).forEach(st => (st.values || []).forEach(([ts, txt]) => journal.push({
+    ts: ts,
+    txt: txt,
+    app: st.stream.app || '',
+    sev: st.stream.severity || ''
+  })));
+  journal.sort((a, b) => a.ts < b.ts ? 1 : -1);
+  let dernierTs = null;
+  (dernier.result || []).forEach(st => (st.values || []).forEach(([ts]) => {
+    if (!dernierTs || ts > dernierTs) dernierTs = ts;
+  }));
+  return {
+    boot24: boot24,
+    boot7: boot7,
+    cli24: cli24,
+    deco24: deco24,
+    pb24: pb24,
+    jBoot: jBoot,
+    jDeco: jDeco,
+    jPb: jPb,
+    journal: journal,
+    dernierTs: dernierTs
+  };
+}
+
+const reProb = new RegExp(ZB.PROBLEME.replace('(?i)', ''), 'i');
+
+const zbGrave = l => /^(err|error|crit|critical|alert|emerg|emergency)$/i.test(l.sev);
+
+const zbPb = l => zbGrave(l) || /^warn/i.test(l.sev) || reProb.test(l.txt);
+
+function zbAfficherJournal() {
+  const liste = zbProblemesSeulement ? zbJournal.filter(zbPb) : zbJournal;
+  $('zb-journal').innerHTML = liste.length ? liste.slice(0, 150).map(l => '<div' + (zbGrave(l) ? ' class="gr"' : zbPb(l) ? ' class="pb"' : '') + '><span class="t">' + esc(zbHeure(l.ts)) + '</span> <span class="a">' + esc(l.app) + '</span> ' + esc(l.txt) + '</div>').join('') : '<p class="' + (zbProblemesSeulement ? 'ok' : 'vide') + '">' + (zbProblemesSeulement ? 'No problem in the last 24 h.' : 'No message received in the last 24 h.') + '</p>';
+  $('zb-derniers').innerHTML = zbJournal.length ? zbJournal.slice(0, 3).map(l => '<div><span class="h">' + esc(zbHeure(l.ts, true)) + '</span><span class="' + (zbGrave(l) ? 'ko' : zbPb(l) ? 'att' : '') + '">' + esc(l.txt) + '</span></div>').join('') : '<p class="vide">No message from the antenna in the last 24 h</p>';
+}
+
+$('zb-filtre').addEventListener('click', e => {
+  zbProblemesSeulement = !zbProblemesSeulement;
+  e.currentTarget.classList.toggle('on', zbProblemesSeulement);
+  zbAfficherJournal();
+});
+
+function compteur(id, n, niveau) {
+  const b = $(id);
+  b.textContent = n;
+  b.className = n > 0 ? niveau : '';
+  const i = $(id + '-i');
+  if (i) i.style.color = n > 0 ? COUL[niveau] : '';
+}
+
+function zbType(a) {
+  const m = String(a.m || '').toLowerCase(), cl = a.cl || [], dom = a.dom || [], a_ = x => cl.includes(x);
+  if (a.lum) return [ 'fa-lightbulb', 'Mains-powered light: talks only when turned on or off, never counted as silent' ];
+  if (a.ev && (a_('moisture') || /leak|water/.test(m))) return [ 'fa-droplet', 'Water leak sensor: talks only when something happens, silent after 7 days' ];
+  if (a.ev) return [ 'fa-hand-pointer', 'Button or remote: talks only when used, silent after 7 days' ];
+  if (/soil/.test(m)) return [ 'fa-seedling', 'Soil sensor' ];
+  if (a_('occupancy') || a_('motion') || /motion|occupancy|presence/.test(m)) return [ 'fa-person-walking', 'Motion sensor' ];
+  if (a_('door') || a_('window') || a_('opening') || /door|window|contact/.test(m)) return [ 'fa-door-open', 'Door or window sensor' ];
+  if (/energy meter|clamp/.test(m)) return [ 'fa-gauge-high', 'Energy meter' ];
+  if (/plug|socket|outlet/.test(m)) return [ 'fa-plug', 'Smart plug' ];
+  if (dom.includes('switch') && /switch/.test(m)) return [ 'fa-toggle-on', 'Switch' ];
+  if (a_('temperature') || a_('humidity')) return [ 'fa-temperature-half', 'Temperature and humidity sensor' ];
+  return [ 'fa-microchip', 'Zigbee device' ];
+}
+
+async function lireZigbee() {
+  let niveau = 0;
+  const raisons = [], alertes = [];
+  const monte = (n, r) => {
+    niveau = Math.max(niveau, n);
+    if (r) raisons.push(r);
+  };
+  let ha = null, erreurHa = '';
+  try {
+    ha = await zbLireHa();
+  } catch (e) {
+    erreurHa = e.message;
+  }
+  if (ha) {
+    const g = id => ha.parId[id], val = id => g(id) ? g(id).state : null;
+    const eth = val(ZB.entites.ethernet), net = val(ZB.entites.internet);
+    const tc = parseFloat(val(ZB.entites.tempCoeur)), tz = parseFloat(val(ZB.entites.tempZigbee));
+    const z2m = g(ZB.entites.z2m);
+    if (eth === 'off' || eth === 'unavailable') monte(2, 'antenna off the network');
+    if (z2m && z2m.state !== 'on') monte(2, 'Zigbee2MQTT disconnected');
+    if (tc >= ZB.TEMP_CRITIQUE || tz >= ZB.TEMP_CRITIQUE) monte(2, 'antenna too hot'); else if (tc >= ZB.TEMP_ATTENTION || tz >= ZB.TEMP_ATTENTION) monte(1, 'antenna hot');
+    const verLigne = (u, nom) => {
+      if (!u) return '<span>' + nom + '</span><b>--</b>';
+      const a = u.attributes || {}, inst = a.installed_version || '?', der = a.latest_version || '?';
+      let etat = '<span class="ok">up to date</span>';
+      if (u.state === 'on') etat = '<span class="att">update ' + esc(der) + ' available</span>';
+      if (/^\d{8}$/.test(inst) && /^\d{8}$/.test(der) && inst > der) {
+        etat = '<span class="att">development version</span>';
+        alertes.push('Zigbee radio on a development version: <b>' + esc(inst) + '</b>, installed ' + esc(zbDepuis(u.last_changed)) + '. Latest stable version: <b>' + esc(der) + '</b>. Development versions are often less stable.');
+        monte(1, 'radio on a development version');
+      }
+      return '<span>' + nom + '</span><b>' + esc(inst) + ' · ' + etat + '</b>';
+    };
+    const onOff = v => v === 'on' ? '<span class="ok">connected</span>' : v === 'off' ? '<span class="ko">disconnected</span>' : '<span class="att">' + esc(v || '--') + '</span>';
+    $('zb-antenne').innerHTML = '<div class="kv"><span>Ethernet</span><b>' + onOff(eth) + '</b><span>Internet</span><b>' + onOff(net) + '</b>' + '<span>Core chip</span><b class="' + (isFinite(tc) ? zbTempCl(tc) : '') + '">' + (isFinite(tc) ? tc.toFixed(1) + ' °C' : '--') + '</b>' + '<span>Zigbee chip</span><b class="' + (isFinite(tz) ? zbTempCl(tz) : '') + '">' + (isFinite(tz) ? tz.toFixed(1) + ' °C' : '--') + '</b>' + verLigne(g(ZB.entites.fwCoeur), 'Core firmware') + verLigne(g(ZB.entites.fwZigbee), 'Zigbee radio firmware') + '<span>Channel (core)</span><b>' + esc(val(ZB.entites.canal) || '--') + '</b></div>';
+    petit('zb-mode', val(ZB.entites.mode) === 'eth' ? 'Ethernet' : 'Connection ' + (val(ZB.entites.mode) || '--'));
+    $('zb-z2m').innerHTML = z2m ? 'Zigbee2MQTT ' + esc(val(ZB.entites.z2mVersion) || '') + ' ' + (z2m.state === 'on' ? '<span class="ok">OK</span>' : '<span class="ko">disconnected</span>') : 'Zigbee2MQTT --';
+    if (ha.appareils) {
+      const now = Date.now();
+      const ap = ha.appareils.map(a => {
+        const age = a.t ? (now - new Date(a.t).getTime()) / 36e5 : Infinity, pile = parseFloat(a.b);
+        return Object.assign({}, a, {
+          age: age,
+          pile: pile,
+          horsLigne: a.e > 0 && a.u === a.e,
+          silencieux: !a.lum && !ZB.IGNORER_SILENCE.includes(a.n) && age > (a.ev ? ZB.SILENCE_EV_H : ZB.SILENCE_H)
+        });
+      }).sort((x, y) => y.horsLigne - x.horsLigne || y.age - x.age);
+      const hors = ap.filter(a => a.horsLigne), sil = ap.filter(a => !a.horsLigne && a.silencieux), piles = ap.filter(a => isFinite(a.pile) && a.pile <= ZB.PILE_FAIBLE);
+      if (hors.length) monte(2, hors.length + ' device(s) offline');
+      if (sil.length) monte(1, sil.length + ' appareil(s) silencieux');
+      if (piles.length) monte(1, piles.length + ' low batter' + (piles.length > 1 ? 'ies' : 'y'));
+      $('zc-tous').textContent = ap.length;
+      compteur('zc-hors', hors.length, 'ko');
+      compteur('zc-piles', piles.length, 'att');
+      compteur('zc-sil', sil.length, 'att');
+      $('zc-hors').parentElement.title = hors.map(a => a.n).join(', ');
+      $('zc-piles').parentElement.title = piles.map(a => a.n + ' ' + Math.round(a.pile) + ' %').join(', ');
+      $('zc-sil').parentElement.title = 'No news for more than 26 h (7 days for buttons, remotes and water leak sensors; never for lights)' + (sil.length ? ': ' + sil.map(a => a.n).join(', ') : '');
+      const ligne = a => {
+        let etat = '<span class="ok">OK</span>';
+        if (a.horsLigne) etat = '<span class="ko">offline</span>'; else if (a.silencieux) etat = '<span class="att">silent (over ' + (a.ev ? '7 days' : '26 h') + ')</span>'; else if (a.u > 0) etat = '<span class="att">' + a.u + ' unavailable entit' + (a.u > 1 ? 'ies' : 'y') + '</span>';
+        const pile = isFinite(a.pile) ? '<span class="' + (a.pile <= ZB.PILE_FAIBLE ? 'att' : '') + '">' + Math.round(a.pile) + ' %</span>' : '—';
+        const ty = zbType(a);
+        return '<tr><td><i class="fa-solid ' + ty[0] + ' ev' + (a.ev || a.lum ? ' calme' : '') + '" title="' + esc(ty[1]) + '"></i> ' + esc(a.n) + '</td><td>' + esc(a.m) + '</td><td>' + etat + '</td><td>' + pile + '</td><td>' + esc(a.t ? zbDepuis(a.t) : '--') + '</td></tr>';
+      };
+      $('zb-appareils').innerHTML = '<p class="note"><i class="fa-solid fa-droplet ev calme"></i><i class="fa-solid fa-hand-pointer ev calme"></i> Water leak sensors, buttons and remotes: they talk only when something happens, so they become silent after 7 days instead of 26 h. <i class="fa-solid fa-lightbulb ev calme"></i> Mains-powered lights: they talk only when turned on or off, they are never counted as silent (only offline). Tap an icon to see the type.</p><div class="defile"><table class="tbl"><thead><tr><th>Device</th><th>Model</th><th>State</th><th>Battery</th><th>Last contact</th></tr></thead><tbody>' + ap.map(ligne).join('') + '</tbody></table></div>';
+    } else {
+      $('zb-appareils').innerHTML = '<p class="att">Device list unavailable: ' + esc(ha.erreurAppareils) + '</p>';
+      [ 'zc-tous', 'zc-hors', 'zc-piles', 'zc-sil' ].forEach(id => {
+        $(id).textContent = '--';
+      });
+    }
+  } else {
+    $('zb-antenne').innerHTML = $('zb-appareils').innerHTML = '<p class="ko">' + esc(erreurHa) + '</p>';
+    [ 'zc-tous', 'zc-hors', 'zc-piles', 'zc-sil' ].forEach(id => {
+      $(id).textContent = '--';
+    });
+    monte(1, 'Home Assistant unreadable');
+  }
+  $('zb-alerte').innerHTML = alertes.join('<br>');
+  $('zb-alerte').style.display = alertes.length ? 'block' : 'none';
+  try {
+    const lk = await zbLireLoki();
+    zbJournal = lk.journal;
+    zbAfficherJournal();
+    if (lk.deco24 > 0) monte(1, lk.deco24 + ' disconnection(s) in 24 h');
+    if (lk.boot24 > 1) monte(1, lk.boot24 + ' restarts in 24 h');
+    if (lk.pb24 > 0) monte(1, lk.pb24 + ' problem line(s) in 24 h');
+    const cases = lk.jBoot.out.map((b, i) => {
+      const d = new Date(lk.jBoot.debut.getTime() + i * 864e5), dc = lk.jDeco.out[i], pb = lk.jPb.out[i];
+      return '<div class="jour' + (dc > 0 || b > 1 ? ' ko' : pb > 0 ? ' att' : '') + '"><b>' + JOURS_COURTS[d.getDay()] + ' ' + d.getDate() + '</b>↻ ' + b + '<br>⇄ ' + dc + '<br>⚠ ' + pb + '</div>';
+    }).join('');
+    const n = (v, w) => '<b class="' + (v > w ? 'att' : 'ok') + '">' + v + '</b>';
+    $('zb-evenements').innerHTML = '<div class="kv"><span>Last message</span><b>' + (lk.dernierTs ? esc(zbDepuis(new Date(Number(String(lk.dernierTs).slice(0, 13))).toISOString())) : '<span class="att">none in 7 days</span>') + '</b>' + '<span>Restarts (24 h)</span>' + n(lk.boot24, 1) + '<span>Restarts (7 d)</span><b>' + lk.boot7 + '</b>' + '<span>Zigbee2MQTT connections (24 h)</span>' + n(lk.cli24, 2) + '<span>Disconnections (24 h)</span>' + n(lk.deco24, 0) + '<span>Problem lines (24 h)</span>' + n(lk.pb24, 0) + '</div><div class="jours">' + cases + '</div>' + '<p class="note">Per day: ↻ antenna starts · ⇄ Zigbee2MQTT disconnections · ⚠ problem lines</p>';
+  } catch (e) {
+    $('zb-evenements').innerHTML = '<p class="ko">Syslog unreadable: ' + esc(e.message) + '. Check the relay /loki-api/ and the Alloy container.</p>';
+    $('zb-journal').innerHTML = '<p class="ko">Unavailable.</p>';
+    $('zb-derniers').innerHTML = '<p class="att">Antenna syslog unreadable (Loki)</p>';
+    monte(1, 'syslog unreadable');
+  }
+  etiq('zb-etiq', niveau === 2 ? 'ko' : niveau === 1 ? 'att' : 'ok', niveau === 0 ? 'Connected' : niveau === 2 ? 'Problem' : 'To watch');
+  $('zb-raison').textContent = raisons.slice(0, 3).join(' · ');
+  $('zb-raison').className = 'zb-raison ' + (niveau === 2 ? 'ko' : 'att');
+}
+
+function tuiles() {
+  const lire = id => {
+    const e = $(id);
+    return e ? e.textContent.trim() : '';
+  };
+  const el = lire('el-etat');
+  if (el) {
+    const m = el.match(/^(?:on battery · )?(\d[\d\s,]*)\s*W/);
+    gros('tl-el', m ? m[1].replace(/\s/g, '') : '--', m ? 'W' : '');
+    petit('tl-el-t', el.replace(/^(\d[\d\s,]*)\s*W\s*·?\s*/, '').replace(/^~/, '≈ ') || el, /battery/.test(el) ? COUL.ko : /unavailable|unreadable/.test(el) ? COUL.att : '');
+    if (/battery/.test(el)) $('tl-el').style.color = COUL.ko;
+  }
+  const pl = lire('pl-etat');
+  if (pl) {
+    const c = pl.match(/(\d+) to replace/), s = pl.match(/(\d+) to watch/);
+    if (c) {
+      gros('tl-pl', c[1], '', COUL.ko);
+      petit('tl-pl-t', 'to replace' + (s ? ' · ' + s[1] + ' to watch' : ''));
+    } else if (s) {
+      gros('tl-pl', s[1], '', COUL.att);
+      petit('tl-pl-t', 'to watch');
+    } else if (/OK/.test(pl)) {
+      $('tl-pl').innerHTML = '<i class="fa-solid fa-check"></i>';
+      $('tl-pl').style.color = COUL.ok;
+      petit('tl-pl-t', 'All batteries are OK');
+    } else {
+      gros('tl-pl', '--');
+      petit('tl-pl-t', pl, COUL.att);
+    }
+  }
+}
+
+function cadransPiles() {
+  document.querySelectorAll('#panneau-piles .pl-ligne').forEach(l => {
+    if (l.querySelector('.pl-cadran')) return;
+    const val = l.querySelector('.pl-val');
+    if (!val) return;
+    const v = parseFloat(val.textContent), c = val.style.color || '#35f08a';
+    const ic = v <= 15 ? 'fa-battery-empty' : v <= 30 ? 'fa-battery-quarter' : v <= 60 ? 'fa-battery-half' : v <= 85 ? 'fa-battery-three-quarters' : 'fa-battery-full';
+    const d = document.createElement('div');
+    d.className = 'pl-cadran';
+    d.style.setProperty('--p', isFinite(v) ? Math.max(0, Math.min(100, v)) : 0);
+    d.style.setProperty('--c', c);
+    d.innerHTML = '<div><i class="fa-solid ' + ic + '"></i><b>' + (isFinite(v) ? Math.round(v) + ' %' : '--') + '</b></div>';
+    l.insertBefore(d, l.firstChild);
+  });
+}
+
+setInterval(tuiles, 2e3);
+
+new MutationObserver(cadransPiles).observe($('reserve'), {
+  subtree: true,
+  childList: true
+});
+
+new MutationObserver(cadransPiles).observe($('f-corps'), {
+  subtree: true,
+  childList: true
+});
+
+new MutationObserver(tuiles).observe($('reserve'), {
+  subtree: true,
+  childList: true,
+  characterData: true
+});
+
+function toutLire() {
+  lireKuma();
+  lireUnvr();
+  lireHA();
+  lireNextcloud();
+  lireGpu();
+  lireOllama();
+  lireZigbee();
+  sparkRack();
+}
+
+$('b-relire').addEventListener('click', async () => {
+  const b = $('b-relire');
+  b.setAttribute('aria-busy', 'true');
+  toutLire();
+  setTimeout(() => b.removeAttribute('aria-busy'), 1200);
+});
+
+toutLire();
+
+setInterval(() => {
+  if (!document.hidden) lireKuma();
+}, 3e4);
+
+setInterval(() => {
+  if (!document.hidden) lireUnvr();
+}, 3e4);
+
+setInterval(() => {
+  if (!document.hidden) lireHA();
+}, 15e3);
+
+setInterval(() => {
+  if (!document.hidden) lireNextcloud();
+}, 3e4);
+
+setInterval(() => {
+  if (!document.hidden) lireGpu();
+}, 5e3);
+
+setInterval(() => {
+  if (!document.hidden) lireOllama();
+}, 15e3);
+
+setInterval(() => {
+  if (!document.hidden) lireZigbee();
+}, 6e4);
+
+setInterval(() => {
+  if (!document.hidden) sparkRack();
+}, 10 * 6e4);
+</script>
+</body>
+</html>

@@ -1,0 +1,2473 @@
+<!DOCTYPE html>
+<!-- blocage-neon.html : v2026.12.22-2 : Blocking page in the Neon style, made by hand from blocage.html (v2026.12.22-2), kept as it is by scripts/make_style.py: Neon header ("Blocking · Refusals inside the house"), glowing panels, solid green Scan button, fits a 1920x1080 screen (the log and the port list scroll inside their card) -->
+<!-- Written by Claude (Anthropic) for the MY HOMELAB project - December 2026 -->
+<!-- blocage.html : v2026.12.22-2 : "Blocking" page: what pfSense refuses INSIDE the house (between VLANs, to pfSense, out to the internet): network tree with the refused connections, port check, refusal log, most refused ports and devices; device card with its blocked ports, a verdict for each one (fixed rules, never the AI), the advice and the pfSense rule to copy, and a 3-minute recording for "something does not work". Data: /loki-api/ (pfSense firewall log in Loki), /pfs-api/ (pfSense REST API: interfaces, DHCP leases) and /blocage-data/ (n8n workflow "Blocage": device types, verdicts, pfSense rules). Edit WAN (WAN interface in the pfSense log), NOMS (names of your devices) and VLAN_DEFAUT (your VLAN interfaces) for your setup. Written by Claude (Anthropic) for the MY HOMELAB project - December 2026 -->
+
+<html lang="en" class="neon">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blocking HomeLab</title>
+<link rel="stylesheet" href="./css/style.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&amp;display=swap">
+<style>
+.online.degraded{color:#ffc107;border-color:#ffc107;background:rgba(255,193,7,.12);}
+.online.down{color:#ff4d4d;border-color:#ff4d4d;background:rgba(255,77,77,.12);}
+#bloc-hote{display:block;margin-top:6px;}
+.updated{text-align:center;font-size:1rem;margin:18px 0;}
+</style>
+
+<style id="style-bloc" media="not all">
+:host{display:block;font-family:'Barlow Semi Condensed',system-ui,sans-serif;color:#eaf2ff;--cy:#2fd6ff;--or:#ff9f1c;--ro:#ff3b5c;--vi:#a66bff;--ve:#2ee6a0;--bl:#5cb8ff;}
+*{box-sizing:border-box;}
+button{font:inherit;color:inherit;}
+.bloc{position:relative;display:flex;flex-direction:column;gap:16px;padding:16px;border-radius:22px;border:1px solid rgba(70,150,255,.35);overflow:hidden;
+  background:radial-gradient(1100px 650px at 50% 40%,rgba(30,95,220,.30),rgba(30,95,220,0) 62%),radial-gradient(700px 500px at 0% 0%,rgba(120,60,230,.20),rgba(120,60,230,0) 60%),radial-gradient(800px 500px at 100% 100%,rgba(20,160,255,.14),rgba(20,160,255,0) 60%),linear-gradient(180deg,#040c22,#030817);
+  box-shadow:0 0 30px rgba(30,110,255,.18);}
+.bloc::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(rgba(90,150,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(90,150,255,.07) 1px,transparent 1px);background-size:38px 38px;
+  mask-image:radial-gradient(ellipse at 50% 35%,#000 30%,transparent 75%);-webkit-mask-image:radial-gradient(ellipse at 50% 35%,#000 30%,transparent 75%);}
+.bloc>*{position:relative;}
+.pan{border-radius:16px;border:1px solid rgba(70,150,255,.42);background:linear-gradient(160deg,rgba(12,28,68,.86),rgba(5,13,34,.9));box-shadow:0 0 18px rgba(30,120,255,.2),inset 0 0 26px rgba(40,120,255,.07);}
+:focus-visible{outline:2px solid #a8dcff;outline-offset:2px;}
+.btete{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 18px;padding:12px 16px;}
+.btitre{display:flex;align-items:center;gap:14px;}
+.btitre .bouclier{font-size:34px;color:var(--cy);filter:drop-shadow(0 0 10px rgba(47,214,255,.9));animation:battre 3s ease-in-out infinite;}
+@keyframes battre{50%{filter:drop-shadow(0 0 3px rgba(47,214,255,.5));}}
+.btitre b{display:block;font-size:24px;letter-spacing:1.6px;}
+.btitre span{color:#b9cdf0;font-size:16px;}
+.bcmd{display:flex;flex-wrap:wrap;align-items:center;gap:10px;}
+.pil{min-height:44px;padding:8px 18px;border-radius:12px;font-size:18px;font-weight:500;color:#fff;cursor:pointer;background:rgba(12,28,66,.7);border:1px solid rgba(80,140,255,.35);white-space:nowrap;}
+.pil.scan{border-color:rgba(46,230,160,.55);color:#bff7e0;min-width:150px;font-variant-numeric:tabular-nums;}
+.pil.scan:hover{box-shadow:0 0 14px rgba(46,230,160,.45);}
+.pil.scan[aria-busy="true"] i{animation:tourne 1s linear infinite;}
+@keyframes tourne{to{transform:rotate(360deg);}}
+.pil.actif{background:linear-gradient(180deg,rgba(50,140,255,.6),rgba(30,90,220,.35));border-color:#5cb8ff;box-shadow:0 0 16px rgba(60,160,255,.55);}
+.bascule{display:flex;align-items:center;gap:12px;padding:6px 10px 6px 16px;}
+.rail{position:relative;display:block;width:52px;height:28px;border-radius:999px;background:rgba(70,100,150,.7);flex:none;transition:background .2s;}
+.rail .bt{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 0 8px rgba(160,220,255,.9);transition:transform .2s;}
+.bascule[aria-pressed="true"] .rail{background:#1f8bff;box-shadow:0 0 12px rgba(40,150,255,.8);}
+.bascule[aria-pressed="true"] .rail .bt{transform:translateX(24px);}
+.alerte{padding:12px 16px;border-radius:12px;border:1px solid #ffc107;background:rgba(80,60,0,.4);color:#ffe08a;font-size:17px;}
+.alerte.mal{border-color:#ff4d5e;background:rgba(90,10,20,.5);color:#ffc2c8;}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;}
+@media (max-width:700px){.kpis{grid-template-columns:1fr 1fr;}.kpi{min-height:112px;}.kpi .v{font-size:28px;}.kpi.k0{grid-column:1/-1;}}
+.defile{overflow-x:auto;}
+@media (max-width:900px){#arb{min-width:880px;}}
+.kpi{position:relative;display:flex;flex-direction:column;gap:2px;padding:14px 16px 0;min-height:128px;overflow:hidden;border-color:var(--kc);box-shadow:0 0 18px color-mix(in srgb,var(--kc) 35%,transparent),inset 0 0 22px color-mix(in srgb,var(--kc) 10%,transparent);}
+.kpi .l1{display:flex;align-items:center;gap:10px;}
+.kpi i{font-size:28px;color:var(--kc);filter:drop-shadow(0 0 6px var(--kc));width:36px;text-align:center;}
+.kpi .v{font-size:34px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 0 14px color-mix(in srgb,var(--kc) 70%,transparent);}
+.kpi .t{font-size:16px;color:#c3d6f7;}
+.kpi svg{position:absolute;left:0;right:0;bottom:0;width:100%;height:46px;}
+.milieu{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;}
+@media (max-width:1180px){.milieu{grid-template-columns:minmax(0,1fr);}}
+.ptete{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:12px 16px 4px;}
+.ptete h2{margin:0;font-size:21px;font-weight:600;}
+.sous{color:#b9cdf0;font-size:15px;}
+.arbre{position:relative;overflow:hidden;}
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;padding:0 16px 6px;font-size:15px;color:#c3d6f7;}
+.leg i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px;box-shadow:0 0 8px currentColor;}
+#arb{display:block;width:100%;height:auto;}
+#arb text{font-family:'Barlow Semi Condensed',system-ui,sans-serif;}
+.flux{stroke-dasharray:3 11;animation:flux 1.6s linear infinite;}
+@keyframes flux{to{stroke-dashoffset:-28;}}
+.hote{cursor:pointer;}
+#arb .scan{animation:scan 1.4s ease-in-out infinite;}   
+@keyframes scan{50%{opacity:.25;}}
+#balayages{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px;}
+#balayages:not(:empty){padding-bottom:8px;}
+.bal{display:flex;align-items:center;gap:10px;background:rgba(80,10,70,.55);border:1px solid #ff4fd8;box-shadow:0 0 14px rgba(255,79,216,.35);color:#ffe3f8;border-radius:12px;padding:7px 12px;font:inherit;font-size:16px;cursor:pointer;text-align:left;}
+.bal i{color:#ff4fd8;font-size:18px;filter:drop-shadow(0 0 6px #ff4fd8);}
+.bal b{color:#ff8fe6;margin-right:4px;}
+.bal-ligne{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:16px;color:#ffe3f8;}
+.bal-ligne i{color:#ff4fd8;font-size:17px;filter:drop-shadow(0 0 6px #ff4fd8);}
+.bal-ligne b{color:#ff8fe6;margin-right:2px;}
+.bal-puce{background:rgba(80,10,70,.55);border:1px solid rgba(255,79,216,.75);border-radius:999px;padding:3px 11px;color:#ffe3f8;font:inherit;font-size:15px;cursor:pointer;white-space:nowrap;}
+.bal-puce:hover,.bal-puce:focus-visible{border-color:#ff8fe6;box-shadow:0 0 10px rgba(255,79,216,.5);}
+.verdict.balaye{border:1px solid #ff4fd8;background:rgba(80,10,70,.5);}
+.verdict.balaye b{color:#ff8fe6;}
+@media (prefers-reduced-motion: reduce){#arb .scan{animation:none;}}
+.hote:hover rect.fond{stroke:#86ccff;}
+.pfa{animation:pfa 2.6s ease-in-out infinite;transform-origin:center;transform-box:fill-box;}
+@keyframes pfa{50%{opacity:.35;}}
+.outil{display:flex;flex-direction:column;gap:12px;padding:0 16px 16px;}
+.champ{display:flex;gap:8px;}
+.champ input{flex:1;min-width:0;background:rgba(4,14,36,.85);border:1px solid rgba(80,140,255,.45);border-radius:12px;color:#fff;font:inherit;font-size:19px;padding:9px 12px;}
+.champ input:focus{outline:2px solid #86ccff;outline-offset:1px;}
+.puces{display:flex;flex-wrap:wrap;gap:6px;}
+.puce{background:rgba(20,45,100,.55);border:1px solid rgba(70,150,255,.35);color:#cfe0ff;border-radius:999px;padding:4px 11px;font-size:15px;cursor:pointer;}
+.puce:hover{color:#fff;border-color:#86ccff;}
+.verdict{border-radius:12px;padding:10px 12px;font-size:16px;line-height:1.35;}
+.verdict b{display:block;font-size:19px;margin-bottom:2px;}
+.verdict.bloque{background:rgba(255,80,90,.12);border:1px solid rgba(255,90,100,.6);box-shadow:0 0 16px rgba(255,60,90,.25);}
+.verdict.ok{background:rgba(46,230,160,.10);border:1px solid rgba(46,230,160,.55);}
+.ligne{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:15.5px;background:rgba(4,14,36,.6);border:1px solid rgba(70,150,255,.25);border-radius:10px;padding:8px 10px;}
+.ligne .k{color:#a9c1ea;}
+.conseil{font-size:15.5px;color:#d6e8ff;border-left:3px solid var(--cy);padding:6px 10px;background:rgba(47,214,255,.07);}
+.tag{display:inline-block;border-radius:6px;padding:1px 8px;font-size:14px;font-weight:600;white-space:nowrap;}
+.tag.vl{background:rgba(255,159,28,.2);color:#ffc879;}
+.tag.gw{background:rgba(92,184,255,.2);color:#a9dcff;}
+.tag.out{background:rgba(47,214,255,.18);color:#9eeaff;}
+.tag.ail{background:rgba(46,230,160,.18);color:#9ff5d2;}
+.tag.in{background:rgba(166,107,255,.2);color:#d6bcff;}
+.tag.bc{background:rgba(201,214,255,.16);color:#dfe7ff;}
+.bas{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;}
+@media (max-width:1180px){.bas{grid-template-columns:minmax(0,1fr);}}
+.jl{display:grid;grid-template-columns:70px 108px minmax(0,1fr) minmax(0,1fr) minmax(170px,1.2fr);gap:10px;align-items:center;font-size:15.5px;padding:7px 16px;border-bottom:1px solid rgba(70,150,255,.15);}
+.jl.t{color:#a9c1ea;font-size:14px;}
+.jl .fois{color:#fff;font-weight:700}.jl small{display:block;font-size:12.5px;color:#93acd6}
+.tops-app{margin-top:4px;border-top:1px solid rgba(70,150,255,.2);padding-top:10px}
+.tops-app h3{font-size:17px;margin:0 0 6px;display:flex;align-items:center;gap:8px}.tops-app h3 .sous{margin-left:auto}
+.app{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid rgba(70,150,255,.14);padding:6px 2px;color:#eaf2ff;font:inherit;cursor:pointer}
+.app:hover{background:rgba(60,140,255,.1)}
+.app .an{font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.app .an small{font-size:13px;color:#93acd6;font-weight:500;margin-left:8px}
+.app b{font-size:16px;color:#ffb35c}
+.app .av{grid-column:1/-1;font-size:13.5px;color:#b9cdf0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app .ab{grid-column:1/-1;height:5px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden}.app .ab i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#ff9f1c,#ffc14d)}
+.jl .port{font-weight:600;}
+@media (max-width:760px){.jl{grid-template-columns:62px minmax(0,1fr) 120px;}.jl .c3,.jl .c4{display:none;}}
+.vide{color:#a9c1ea;padding:12px 16px;margin:0;}
+.top{padding:4px 16px 14px;display:flex;flex-direction:column;gap:8px;}
+.tp{display:grid;grid-template-columns:minmax(150px,1.1fr) minmax(0,1fr) 64px;gap:10px;align-items:center;font-size:15.5px;cursor:pointer;background:none;border:none;color:#eaf2ff;text-align:left;padding:2px 0;}
+.tp .barre{height:10px;border-radius:999px;background:rgba(90,140,230,.18);overflow:hidden;}
+.tp .barre span{display:block;height:100%;border-radius:999px;}
+.tp .n{text-align:right;font-variant-numeric:tabular-nums;}
+.note{color:#b9cdf0;font-size:15px;padding:0 16px 14px;margin:0;}
+@media (prefers-reduced-motion:reduce){.flux,.pfa,.btitre .bouclier{animation:none;}}
+[hidden]{display:none !important;}
+.pil.retour{min-height:48px;padding:8px 20px;font-size:19px;font-weight:700;background:linear-gradient(180deg,#2f9bff,#1a5fd6);border-color:#8fd0ff;box-shadow:0 0 16px rgba(60,160,255,.7);}
+.pil.retour:hover,.pil.retour:focus-visible{box-shadow:0 0 22px rgba(90,180,255,.95);}
+.vue,#fiche{display:flex;flex-direction:column;gap:16px;}
+.fhaut{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:14px 16px;}
+.fhaut .id{margin-right:auto;}
+.fhaut .id b{display:block;font-size:28px;line-height:1.1;}
+.fhaut .id span{color:#b9cdf0;font-size:17px;}
+.fhaut .tot{color:#c3d6f7;font-size:16px;text-align:right;}
+.fhaut .id .signe{display:block;color:#d6e8ff;font-size:16px;margin-top:2px;}
+.enr{margin:0 0 14px;border:1px dashed #ff9f1c;background:rgba(255,159,28,.05);}
+.enr-tete{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 16px;flex-wrap:wrap;}
+.enr-tete h2{margin:0 0 4px;font-size:21px;font-weight:600;}
+.enr-tete .sous{font-size:16px;color:#d6e8ff;}
+.enr-btns{display:flex;gap:8px;}
+.pil.enr-go{background:#ff9f1c;color:#111;border-color:#ff9f1c;font-weight:700;}
+.enr-point{display:inline-block;width:14px;height:14px;border-radius:50%;background:#ff4b4b;margin-right:8px;vertical-align:-1px;animation:enrp 1s infinite;}
+@keyframes enrp{50%{opacity:.25;}}
+.enr .tf{margin:0 16px 6px;width:calc(100% - 32px);}
+.enr tr.le{cursor:pointer;}
+.enr tr.le:hover td,.enr tr.le.choisie td{background:rgba(92,184,255,.08);}
+.compte{margin:0 16px 6px;font-size:16px;color:#d6e8ff;border-left:3px solid #3fd0c9;padding:3px 10px;background:rgba(63,208,201,.08);}
+.age{display:block;font-size:15px;margin-top:2px;}
+.age.actif{color:#ffb347;font-weight:700;}
+.age.calme,.age.ancien{color:#9fe6c8;}
+tr.lf.ancien td{opacity:.8;}
+.vd.encore{display:inline-block;margin-left:6px;color:#ff9f1c;border-color:#ff9f1c99;background:#ff9f1c1a;}
+.rgl{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid #6f8bbf;background:rgba(40,60,110,.25);font-size:16px;color:#e6efff;}
+.rgl b{display:block;margin-bottom:3px;}
+.rgl.ok{border-color:#b6f36b;background:rgba(182,243,107,.08);}
+.rgl.ok b{color:#b6f36b;}
+.rgl.encore{border-color:#ff9f1c;background:rgba(255,159,28,.10);}
+.rgl.encore b{color:#ff9f1c;}
+.source{margin:8px 2px 12px;font-size:16px;color:#d6e8ff;border-left:3px solid #3fd0c9;padding:4px 10px;background:rgba(63,208,201,.08);}
+.resume{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;}
+.carte{padding:12px 14px;border-color:var(--kc);box-shadow:0 0 16px color-mix(in srgb,var(--kc) 30%,transparent),inset 0 0 20px color-mix(in srgb,var(--kc) 8%,transparent);}
+.carte b{display:block;font-size:32px;line-height:1.1;color:var(--kc);text-shadow:0 0 14px color-mix(in srgb,var(--kc) 60%,transparent);}
+.carte span{font-size:16px;color:#c3d6f7;}
+.temps{padding:0 16px 14px;}
+.barres{display:flex;align-items:flex-end;gap:3px;height:110px;margin-top:6px;border-bottom:1px solid rgba(110,160,240,.4);}
+.barres div{flex:1;border-radius:3px 3px 0 0;}
+.axe{display:flex;justify-content:space-between;color:#b9cdf0;font-size:15px;margin-top:4px;}
+.ports{padding:0 16px 14px;display:flex;flex-direction:column;gap:10px;}
+.case{display:flex;align-items:center;gap:8px;font-size:16px;cursor:pointer;color:#dce9ff;}
+.case input{width:18px;height:18px;}
+.tf{width:100%;border-collapse:collapse;font-size:16.5px;}
+.tf th{text-align:left;color:#a9c1ea;font-weight:500;font-size:15.5px;padding:6px 8px;border-bottom:1px solid rgba(110,160,240,.4);}
+.tf td{padding:9px 8px;border-bottom:1px solid rgba(70,150,255,.18);vertical-align:middle;}
+tr.lf{cursor:pointer;}
+tr.lf:hover td{background:rgba(47,140,255,.10);}
+tr.lf.choisie td{background:rgba(47,140,255,.18);}
+.pnum{font-weight:700;font-size:18px;white-space:nowrap;}
+.vd{display:inline-block;border-radius:999px;padding:2px 11px;font-size:15px;font-weight:700;white-space:nowrap;border:1px solid;}
+.tag.recu{background:rgba(255,209,102,.18);color:#ffe08a;}
+.onglets{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;}
+.onglets .ong b{margin-left:6px;padding:1px 9px;border-radius:99px;background:rgba(255,255,255,.14);font-size:15px;}
+.onglets .ong.actif{background:linear-gradient(180deg,rgba(50,140,255,.6),rgba(30,90,220,.35));border-color:#5cb8ff;box-shadow:0 0 16px rgba(60,160,255,.55);}
+.onglets .sous{font-size:16px;color:#c3d6f7;}
+tr.lg{cursor:pointer;}tr.lg:hover td{background:rgba(47,140,255,.10);}tr.lg.ouvert td{background:rgba(47,140,255,.14);}
+tr.lg .fl-g{color:#8fb6ff;margin-right:8px;font-size:13px;transition:transform .15s;}tr.lg.ouvert .fl-g{transform:rotate(90deg);}
+tr.lg .nb-app{color:#fff;}tr.lg .noms{color:#b9cdf0;font-size:15px;}
+tr.lf.sous td{background:rgba(10,30,70,.35);}tr.lf.sous td:first-child{padding-left:34px;}
+.cache-enr{padding:14px 16px;font-size:16.5px;color:#ffe08a;border-color:rgba(255,159,28,.7)!important;}
+.cache-enr i{color:#ff9f1c;margin-right:8px;}
+tr.df td{background:rgba(4,14,36,.75);padding:12px 14px;}
+.dgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;}
+@media (max-width:900px){.dgrid{grid-template-columns:minmax(0,1fr);}}
+.dgrid .conseil{font-size:16.5px;line-height:1.4;}
+.qrg{margin-top:8px;font-size:16px;}
+.qrg .k{color:#a9c1ea;}
+.regle{font-family:ui-monospace,Consolas,monospace;font-size:15.5px;line-height:1.5;white-space:pre-wrap;color:#eaf2ff;background:#020814;border:1px solid rgba(110,160,240,.45);border-radius:10px;padding:10px 12px;margin:6px 0;user-select:text;-webkit-user-select:text;}
+.attention{font-size:16px;line-height:1.4;color:#ffd38a;border-left:3px solid #ff9f1c;padding:6px 12px;background:rgba(255,159,28,.08);margin-top:8px;}
+details.info{font-size:16px;line-height:1.45;background:rgba(4,14,36,.6);border:1px solid rgba(70,150,255,.3);border-radius:10px;padding:8px 12px;color:#dce9ff;}
+details.info summary{cursor:pointer;font-weight:600;}
+details.info ul{margin:6px 0 2px;padding-left:20px;}
+@media (max-width:760px){
+  .tf,.tf thead,.tf tbody,.tf tr,.tf td{display:block;width:100%;}
+  .tf thead{display:none;}
+  tr.lf{border:1px solid rgba(70,150,255,.3);border-radius:12px;margin-bottom:8px;padding:6px 4px;}
+  tr.lf td{border:0;padding:3px 8px;}
+  .tf td[data-t]::before{content:attr(data-t) " : ";color:#a9c1ea;}
+  tr.df td{border-radius:12px;margin-bottom:10px;}
+  .fhaut .tot{text-align:left;}
+  .resume{grid-template-columns:1fr 1fr;gap:10px;}
+  .carte{padding:10px 12px;}
+  .carte b{font-size:26px;}
+  #fiche .ptete{flex-wrap:wrap;}
+}
+
+/* ===== Neon, made by hand ===== */
+.bloc{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;overflow:visible!important}
+.bloc::before,.bloc::after{display:none!important}
+.pan{background:linear-gradient(180deg,rgba(10,22,60,.38),rgba(6,12,36,.48))!important;border:1.5px solid rgba(70,200,255,.75)!important;border-radius:18px!important;
+  box-shadow:0 0 16px rgba(40,170,255,.55),0 0 2px rgba(120,220,255,.9),inset 0 0 22px rgba(40,140,255,.16)!important;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.kpi.pan{border-color:var(--kc)!important;box-shadow:0 0 16px color-mix(in srgb,var(--kc) 55%,transparent),0 0 2px var(--kc),inset 0 0 22px color-mix(in srgb,var(--kc) 14%,transparent)!important}
+.kpi{min-height:100px!important}
+.kpi svg{height:34px!important}
+/* Title removed (the page header already says it); the explanation and the buttons stay */
+.btitre .bouclier,.btitre b{display:none!important}
+.btitre span{font-size:17px!important;color:#d4e2fb!important}
+.btete{padding:8px 14px!important}
+.pil{border-radius:99px!important}
+.compte{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bas .pan{max-height:none}
+#journal{max-height:none}
+.bas .top{padding-bottom:6px!important}
+.note{padding-bottom:12px!important}
+.outil{gap:10px!important}
+/* Scan button: solid neon green, steady (no blinking); blue while reading */
+.pil.scan{animation:none!important;font-weight:700!important;color:#04261a!important;border:1.5px solid #7dffc9!important;background:linear-gradient(180deg,#5dffc0,#14c98a)!important;box-shadow:0 0 18px rgba(46,230,160,.85),0 0 4px #b8ffe4,inset 0 0 10px rgba(255,255,255,.35)!important}
+.pil.scan i{color:#04261a}
+.pil.scan:hover{box-shadow:0 0 26px rgba(46,230,160,1),0 0 6px #fff!important}
+.pil.scan[aria-busy="true"]{background:linear-gradient(180deg,#8ff0ff,#2fd6ff)!important;border-color:#cff6ff!important;box-shadow:0 0 22px rgba(47,214,255,.95)!important}
+/* Fits a 1920x1080 screen: the log and the port list scroll inside their card */
+@media (min-width:1181px){.bas{height:236px}.bas .pan{display:flex;flex-direction:column;min-height:0;overflow:hidden}#journal,.bas .top{flex:1 1 auto;min-height:0;overflow:auto;scrollbar-width:thin}.bas .note{flex:none}}
+</style>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- Marker for js/neon.js: no 10 % zoom (the page is made to fit the screen); this script is never read -->
+<script type="text/plain" src="./js/fit-page-aucun"></script>
+<link rel="stylesheet" href="./css/neon.css?v=v2026.12.22-2">
+<script src="./js/neon.js?v=v2026.12.22-2"></script>
+<style>
+/* Blocking Neon: header like the other Neon pages */
+html.neon .hero.n-hero{display:flex!important;align-items:center;gap:12px;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;min-height:0!important;margin:0!important}
+html.neon .hero.n-hero>p:not(.a-sur){display:none!important}
+html.neon .hero .n-barre{border-radius:99px!important;padding:10px 22px!important;margin-right:auto;flex:0 0 auto;
+  background:linear-gradient(180deg,rgba(10,22,60,.38),rgba(6,12,36,.48))!important;border:1.5px solid rgba(70,200,255,.75)!important;box-shadow:0 0 16px rgba(40,170,255,.55),inset 0 0 22px rgba(40,140,255,.16)!important}
+html.neon .hero .n-sep{display:none}
+html.neon .hero .n-nom{margin-left:6px}
+html.neon .hero #status{margin:0!important;border-radius:99px!important;padding:10px 20px!important;font-size:16px!important;cursor:help;
+  background:linear-gradient(180deg,rgba(10,22,60,.38),rgba(6,12,36,.48))!important;border:1.5px solid rgba(70,200,255,.75)!important;box-shadow:0 0 16px rgba(40,170,255,.55)!important}
+html.neon .hero #status span{white-space:nowrap}
+html.neon main{gap:16px!important}
+html.neon .updated{display:none}
+html.neon body > footer, html.neon .contenu > footer, html.neon footer{display:none!important}
+@media (max-width:900px){html.neon .hero.n-hero{flex-wrap:wrap}html.neon .hero #status span{white-space:normal}}
+@media (max-height:1000px) and (min-width:901px){html.neon main{gap:10px!important}}
+</style>
+</head>
+
+<body class="compact-cards">
+<div class="background"></div>
+<div class="overlay"></div>
+
+<header>
+<div class="logo"><i class="fa-solid fa-server"></i> MY HOMELAB</div>
+<nav>
+<a href="/index.html"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+<a href="/journal.html"><i class="fa-solid fa-clock-rotate-left"></i> Journal</a>
+<a href="/reseau.html"><i class="fa-solid fa-network-wired"></i> Network</a>
+<a href="/supervision.html"><i class="fa-solid fa-eye"></i> Supervision</a>
+<a href="/proxmox.html"><i class="fa-solid fa-layer-group"></i> Proxmox</a>
+<a href="/pfsense.html"><i class="fa-solid fa-shield-halved"></i> pfSense</a>
+<a href="/menaces.html"><i class="fa-solid fa-crosshairs"></i> Threats</a>
+<a class="active" href="/blocage-neon.html"><i class="fa-solid fa-ban"></i> Blocking</a>
+<a href="/documentation.html"><i class="fa-solid fa-book"></i> Documentation</a>
+</nav>
+<div class="time">
+<i class="fa-regular fa-clock"></i>
+<span id="clock">00:00:00</span>
+</div>
+
+</header>
+
+<main>
+<section class="hero">
+<h1>INTERNAL BLOCKING</h1>
+<p>What pfSense refuses inside the house: which device, to what, and on which port</p>
+<div class="online" id="status"><i class="fa-solid fa-circle"></i> <span>Reading the data...</span></div>
+</section>
+
+<div id="bloc-hote"></div>
+<p class="updated" id="updated"></p>
+</main>
+
+<footer>MY HOMELAB © 2026</footer>
+
+<template id="tpl-bloc">
+<div class="bloc">
+  <div class="pan btete">
+    <div class="btitre"><i class="fa-solid fa-shield-halved bouclier" aria-hidden="true"></i><div><b>PFSENSE REFUSALS</b><span>Real attempts only: a device trying to open a connection</span></div></div>
+    <div class="bcmd">
+      <button type="button" class="pil actif" data-per="1h" aria-pressed="true">1 hour</button>
+      <button type="button" class="pil" data-per="24h" aria-pressed="false">24 hours</button>
+      <button type="button" class="pil scan" id="b-scan" title="Read the refusals from Loki right now"><i class="fa-solid fa-rotate" aria-hidden="true"></i> <span>Scan</span></button>
+      <button type="button" class="pan bascule" id="b-int" aria-pressed="false" title="Also show the refusals coming from the internet on the WAN"><span>Internet too</span><span class="rail"><span class="bt"></span></span></button>
+    </div>
+  </div>
+  <div id="alertes"></div>
+  <div id="fiche" hidden></div>
+  <div id="vue-arbre" class="vue">
+  <div class="kpis" id="kpis"></div>
+  <div class="milieu">
+    <div class="pan arbre">
+      <div class="ptete"><h2>Network tree</h2><span class="sous">Tap a device to open its card</span></div>
+      <div class="compte" id="compte"></div>
+      <div class="leg"><span><i style="color:#ff9f1c;background:#ff9f1c"></i>Between VLANs</span><span><i style="color:#5cb8ff;background:#5cb8ff"></i>To pfSense</span><span><i style="color:#2fd6ff;background:#2fd6ff"></i>Out to the internet</span><span><i style="color:#2ee6a0;background:#2ee6a0"></i>VPN</span><span><i style="color:#a66bff;background:#a66bff"></i>Internet to the house</span><span><i style="color:#c9d6ff;background:#c9d6ff"></i>Broadcast</span><span><i style="color:#2ee6a0;background:#04261a;border:2px solid #2ee6a0;width:13px;height:13px"></i>Green ring: probably legitimate ports (card)</span></div>
+      <div id="balayages"></div>
+      <div class="defile"><svg id="arb" viewBox="0 0 1200 600" role="img" aria-label="Tree: pfSense, the VLANs and their devices, with the refused connections and their ports">
+        <defs>
+          <filter id="lueur" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <filter id="lueur2" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="9"/></filter>
+          <radialGradient id="gpf" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#3a8cff"/><stop offset=".6" stop-color="#1446a8"/><stop offset="1" stop-color="#0a2463"/></radialGradient>
+        </defs>
+        <g id="g-liens"></g><g id="g-traj"></g><g id="g-noeuds"></g><g id="g-tirs"></g><g id="g-vlans"></g>
+      </svg></div>
+    </div>
+    <div class="pan">
+      <div class="ptete"><h2>Check a port</h2></div>
+      <div class="outil">
+        <span class="sous">An app or a game does not work? Search its port. For a device, tap it in the tree: its card opens.</span>
+        <div class="champ"><input id="q" inputmode="numeric" placeholder="ex. 32400, 3074, 445" aria-label="Port number"><button type="button" class="pil" id="go">Search</button></div>
+        <div class="puces" id="puces"></div>
+        <div id="res" aria-live="polite"></div>
+        <div class="tops-app"><h3>Most refused devices <span class="sous" id="app-sous"></span></h3><div id="apps"></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="bas">
+    <div class="pan">
+      <div class="ptete"><h2>Refusal log</h2><span class="sous" id="jl-sous">Last hour, grouped</span></div>
+      <div class="jl t"><span>Times</span><span>Direction</span><span class="c3">From</span><span class="c4">To</span><span>Port</span></div>
+      <div id="journal"><p class="vide">Loading…</p></div>
+    </div>
+    <div class="pan">
+      <div class="ptete"><h2>Most refused ports</h2><span class="sous" id="top-sous"></span></div>
+      <div class="top" id="top"></div>
+      <p class="note" id="hors"></p>
+    </div>
+  </div>
+  </div>
+</div>
+</template>
+
+<script>
+'use strict';
+
+// WAN: name of the WAN interface in the pfSense firewall log (filterlog)
+const WAN = 'igc3';
+
+const PAS_INTERNE = /^ovpn|^wg|^tun|^enc/;
+
+// ---- Settings ----
+// NOMS: names shown for your devices (address: name). Devices not listed get their name from the pfSense DHCP leases.
+// The addresses below are fictional examples: put yours, or leave the list empty.
+const NOMS = {
+  '192.168.100.10': 'TrueNAS',
+  '192.168.100.11': 'Synology',
+  '192.168.100.14': 'n8n',
+  '192.168.100.15': 'Loki',
+  '192.168.100.16': 'Ollama',
+  '192.168.100.17': 'Home Assistant'
+};
+
+// VLAN_DEFAUT: your LAN and VLAN interfaces in the pfSense log (interface: name), used until the pfSense API answers.
+
+const VLAN_DEFAUT = {
+  igc2: 'LAN',
+  'igc2.10': 'VLAN10',
+  'igc2.20': 'VLAN20',
+  'igc2.30': 'VLAN30',
+  'igc2.40': 'VLAN40',
+  'igc2.50': 'VLAN50',
+  'igc2.60': 'VLAN60',
+  'igc2.66': 'VLAN66'
+};
+
+const MAX_HOTES = 6;
+
+const URL_LOKI = '/loki-api/loki/api/v1/';
+
+const URL_N8N = '/blocage-data/';
+
+const PAS_N8N = 5;
+
+const SERVICES = {
+  20: 'FTP',
+  21: 'FTP',
+  22: 'SSH',
+  23: 'Telnet',
+  25: 'SMTP',
+  53: 'DNS',
+  67: 'DHCP',
+  68: 'DHCP',
+  80: 'HTTP',
+  110: 'POP3',
+  123: 'NTP',
+  137: 'NetBIOS',
+  138: 'NetBIOS',
+  139: 'NetBIOS',
+  143: 'IMAP',
+  161: 'SNMP',
+  443: 'HTTPS',
+  445: 'SMB',
+  514: 'Syslog',
+  853: 'DNS over TLS',
+  993: 'IMAPS',
+  1194: 'OpenVPN',
+  1883: 'MQTT',
+  1900: 'UPnP / SSDP',
+  2049: 'NFS',
+  3074: 'Xbox Live',
+  3306: 'MySQL',
+  3389: 'RDP',
+  3478: 'STUN (games, calls)',
+  3479: 'STUN',
+  3480: 'STUN',
+  5e3: 'Synology DSM',
+  5001: 'Synology DSM',
+  5351: 'NAT-PMP',
+  5353: 'mDNS',
+  5355: 'LLMNR',
+  5900: 'VNC',
+  7680: 'Windows Update (sharing)',
+  8006: 'Proxmox',
+  8080: 'HTTP',
+  8123: 'Home Assistant',
+  8443: 'HTTPS',
+  8883: 'MQTT (cloud)',
+  9e3: 'Portainer',
+  25565: 'Minecraft',
+  27015: 'Steam',
+  32400: 'Plex',
+  51820: 'WireGuard'
+};
+
+const TEMPO = 49152;
+
+const nomPort = (pr, p) => pr === 'icmp' ? 'ICMP · ping' : (pr ? pr.toUpperCase() + ' ' : '') + p + (SERVICES[p] ? ' · ' + SERVICES[p] : +p >= TEMPO ? ' · temporary' : '');
+
+const sansPortIcmp = l => {
+  if (l.proto === 'icmp') l.dport = '';
+  return l;
+};
+
+const COUL = {
+  vl: '#ff9f1c',
+  gw: '#5cb8ff',
+  out: '#2fd6ff',
+  ail: '#2ee6a0',
+  in: '#a66bff',
+  bc: '#c9d6ff'
+};
+
+const SENS = {
+  vl: 'Between VLANs',
+  gw: 'To pfSense',
+  out: 'Out',
+  ail: 'VPN',
+  in: 'Incoming',
+  bc: 'Broadcast'
+};
+
+const FL = '{job="syslog", app="filterlog"} |= ",block,"';
+
+const RE = ' | regexp `^(?:[^,]*,){3}(?P<trk>[^,]*),(?P<iface>[^,]*),[^,]*,[^,]*,(?P<dir>[^,]*),4,(?:[^,]*,){7}(?P<proto>[^,]*),[^,]*,(?P<src>[^,]*),(?P<dst>[^,]*),(?P<sport>[^,]*),(?P<dport>[^,]*),?[^,]*,?(?P<flags>[^,]*)`';
+
+const VRAI = ' | flags="S" or proto!="tcp"';
+
+const INT = ' | iface!="' + WAN + '" | iface!~"ovpn.*|wg.*|tun.*|enc.*"';
+
+const PRIVE = '(10|192[.]168|172[.](1[6-9]|2[0-9]|3[01]))[.].*';
+
+const $ = id => OMBRE.getElementById(id);
+
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+}[c]));
+
+const nb = n => Number(n || 0).toLocaleString('en-CA');
+
+const deux = n => String(n).padStart(2, '0');
+
+const hms = t => {
+  const d = new Date(t);
+  return deux(d.getHours()) + ':' + deux(d.getMinutes()) + ':' + deux(d.getSeconds());
+};
+
+const reduit = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const estDiffusion = ip => /^(22[4-9]|23\d)\./.test(ip || '') || /\.255$/.test(ip || '');
+
+const estPrive = ip => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip || '');
+
+async function lireJSON(url, ms) {
+  const c = new AbortController;
+  const tm = setTimeout(() => c.abort(), ms || 2e4);
+  try {
+    const r = await fetch(url, {
+      signal: c.signal,
+      cache: 'no-store',
+      headers: {
+        Accept: 'application/json'
+      }
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.json();
+  } finally {
+    clearTimeout(tm);
+  }
+}
+
+async function loki(q) {
+  const j = await lireJSON(URL_LOKI + 'query?query=' + encodeURIComponent(q), 3e4);
+  if (j.status !== 'success') throw new Error(j.error || 'invalid Loki answer');
+  return j.data.result;
+}
+
+async function lokiPlage(q, debut, fin, pas, lim) {
+  let u = URL_LOKI + 'query_range?query=' + encodeURIComponent(q) + '&start=' + debut * 1e6 + '&end=' + fin * 1e6;
+  if (pas) u += '&step=' + pas;
+  if (lim) u += '&limit=' + lim + '&direction=backward';
+  const j = await lireJSON(u, 3e4);
+  if (j.status !== 'success') throw new Error(j.error || 'invalid Loki answer');
+  return j.data.result;
+}
+
+const HOTE = document.getElementById('bloc-hote');
+
+const OMBRE = HOTE.attachShadow({
+  mode: 'open'
+});
+
+OMBRE.innerHTML = '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"><style>' + document.getElementById('style-bloc').textContent + '</style>';
+
+OMBRE.appendChild(document.getElementById('tpl-bloc').content.cloneNode(true));
+
+let per = '1h', avecInternet = false;
+
+const ETAT = {
+  vlans: {},
+  noms: Object.assign({}, NOMS),
+  ifIp: {},
+  lignes: [],
+  wan: [],
+  hors: {},
+  spark: [],
+  evts: [],
+  erreurs: []
+};
+
+function sens(l) {
+  if (l.iface === WAN) return 'in';
+  if (estDiffusion(l.dst)) return 'bc';
+  if (!estPrive(l.dst)) return 'out';
+  const v = vlanDe(l.dst);
+  if (!v) return 'ail';
+  if (l.dst === ETAT.ifIp[v] || /\.1$/.test(l.dst) && ETAT.vlans[v] && l.dst === ETAT.vlans[v].pre + '1') return 'gw';
+  return 'vl';
+}
+
+function vlanDe(ip) {
+  for (const k in ETAT.vlans) {
+    if (ETAT.vlans[k].pre && ip.startsWith(ETAT.vlans[k].pre)) return k;
+  }
+  return null;
+}
+
+const nomDe = ip => ETAT.noms[ip] || (/^(22[4-9]|23\d)\./.test(ip || '') ? 'Multicast ' + ip : /\.255$/.test(ip || '') ? 'Whole VLAN (broadcast)' : ip);
+
+async function chargerNoms() {
+  Object.keys(VLAN_DEFAUT).forEach(k => {
+    const m = k.match(/^igc2(?:\.(\d+))?$/);
+    ETAT.vlans[k] = {
+      nom: VLAN_DEFAUT[k],
+      pre: m ? '192.168.' + (m[1] || '1') + '.' : ''
+    };
+  });
+  try {
+    const j = await lireJSON('/pfs-api/interfaces', 1e4);
+    (j.data || []).forEach(i => {
+      const hw = i.hwif || i.if || i.ifname || '';
+      if (!hw || hw === WAN || PAS_INTERNE.test(hw)) return;
+      const ip = i.ipaddr || '';
+      const pre = /^\d+\.\d+\.\d+\.\d+$/.test(ip) ? ip.replace(/\d+$/, '') : (ETAT.vlans[hw] || {}).pre || '';
+      ETAT.vlans[hw] = {
+        nom: i.descr || (ETAT.vlans[hw] || {}).nom || hw,
+        pre: pre
+      };
+      if (ip) {
+        ETAT.ifIp[hw] = ip;
+        ETAT.noms[ip] = 'pfSense';
+      }
+    });
+  } catch (e) {
+    ETAT.erreurs.push('pfSense interfaces: ' + e.message);
+  }
+  try {
+    const j = await lireJSON('/pfs-api/dhcp_server/leases', 1e4);
+    (j.data || []).forEach(b => {
+      const ip = b.ip || b.address;
+      const n = b.hostname || b.descr || b.client_hostname;
+      if (ip && n && !NOMS[ip]) ETAT.noms[ip] = String(n).replace(/\.(lan|home|local|localdomain)$/i, '');
+    });
+  } catch (e) {
+    ETAT.erreurs.push('DHCP leases: ' + e.message);
+  }
+}
+
+async function charger() {
+  const P = per === '1h' ? '1h' : '24h';
+  const fin = Date.now(), debut = fin - (per === '1h' ? 36e5 : 864e5);
+  const reqs = [ loki('topk(400, sum by (iface, proto, src, dst, dport) (count_over_time(' + FL + RE + INT + VRAI + ' | dst=~`' + PRIVE + '|2(2[4-9]|3[0-9])[.].*|255[.]255[.]255[.]255` | keep iface, proto, src, dst, dport [' + P + '])))'), loki('topk(300, sum by (iface, proto, src, dport) (count_over_time(' + FL + RE + INT + VRAI + ' | dst!~`' + PRIVE + '|2(2[4-9]|3[0-9])[.].*|255[.]255[.]255[.]255` | keep iface, proto, src, dport [' + P + '])))'), loki('topk(60, sum by (proto, dport) (count_over_time(' + FL + RE + ' | iface="' + WAN + '" | dir="in"' + VRAI + ' | keep proto, dport [' + P + '])))'), loki('sum by (iface) (count_over_time(' + FL + RE + INT + ' | proto="tcp" | flags!="S" | keep iface [' + P + ']))'), lokiPlage('sum(count_over_time(' + FL + RE + INT + VRAI + ' | keep iface [' + (per === '1h' ? '5m' : '1h') + ']))', debut, fin, per === '1h' ? '5m' : '1h') ];
+  const r = await Promise.allSettled(reqs);
+  const err = (i, n) => {
+    if (r[i].status === 'rejected') ETAT.erreurs.push(n + ' : ' + (r[i].reason && r[i].reason.message));
+    return r[i].status === 'fulfilled' ? r[i].value : [];
+  };
+  ETAT.erreurs = ETAT.erreurs.filter(e => /interfaces|baux/.test(e));
+  const lignes = [];
+  err(0, 'internal refusals').forEach(x => lignes.push(Object.assign({}, x.metric, {
+    n: +x.value[1]
+  })));
+  err(1, 'out to the internet').forEach(x => lignes.push(Object.assign({}, x.metric, {
+    dst: 'Internet',
+    n: +x.value[1]
+  })));
+  lignes.forEach(l => {
+    sansPortIcmp(l);
+    l.sens = l.dst === 'Internet' ? 'out' : sens(l);
+  });
+  const fus = {};
+  lignes.forEach(l => {
+    const k = [ l.iface, l.proto, l.src, l.dst, l.dport ].join('|');
+    if (fus[k]) fus[k].n += l.n; else fus[k] = l;
+  });
+  lignes.length = 0;
+  lignes.push(...Object.values(fus));
+  ETAT.lignes = lignes.filter(l => l.src);
+  ETAT.wan = err(2, 'WAN').map(x => sansPortIcmp(Object.assign({}, x.metric, {
+    n: +x.value[1],
+    sens: 'in',
+    src: 'Internet',
+    dst: 'WAN',
+    iface: WAN
+  })));
+  ETAT.hors = {};
+  err(3, 'out of state').forEach(x => {
+    ETAT.hors[x.metric.iface] = +x.value[1];
+  });
+  const sp = err(4, 'curve');
+  ETAT.spark = sp.length ? sp[0].values.map(v => +v[1]) : [];
+}
+
+const ARBRE_5M = 5 * 6e4, PAS_ARBRE = 6e4;
+
+async function chargerArbre5() {
+  const q = (dst, keep, extra) => loki('topk(400, sum by (' + keep + ') (count_over_time(' + FL + RE + INT + VRAI + ' | dst' + dst + '`' + PRIVE + '|2(2[4-9]|3[0-9])[.].*|255[.]255[.]255[.]255` | keep ' + keep + ' [5m])))');
+  const r = await Promise.allSettled([ q('=~', 'iface, proto, src, dst, dport'), q('!~', 'iface, proto, src, dport') ]);
+  const lignes = [];
+  if (r[0].status === 'fulfilled') r[0].value.forEach(x => lignes.push(Object.assign({}, x.metric, {
+    n: +x.value[1]
+  })));
+  if (r[1].status === 'fulfilled') r[1].value.forEach(x => lignes.push(Object.assign({}, x.metric, {
+    dst: 'Internet',
+    n: +x.value[1]
+  })));
+  if (r[0].status === 'rejected' && r[1].status === 'rejected') return false;
+  lignes.forEach(l => {
+    sansPortIcmp(l);
+    l.sens = l.dst === 'Internet' ? 'out' : sens(l);
+  });
+  const fus = {};
+  lignes.forEach(l => {
+    const k = [ l.iface, l.proto, l.src, l.dst, l.dport ].join('|');
+    if (fus[k]) fus[k].n += l.n; else fus[k] = l;
+  });
+  ETAT.lignes5 = Object.values(fus).filter(l => l.src && l.n > 0);
+  ETAT.arbreA = Date.now();
+  return true;
+}
+
+const lignesArbre = () => per === '1h' && ETAT.lignes5 ? ETAT.lignes5 : ETAT.lignes;
+
+async function majArbre() {
+  if (per !== '1h' || document.hidden) return;
+  if (await chargerArbre5() && !FICHE.ip) dessinerArbre();
+}
+
+async function chargerJournal() {
+  const fin = Date.now();
+  try {
+    const res = await lokiPlage(FL + RE + INT + VRAI, fin - 15 * 6e4, fin, null, 300);
+    const rx = /^(?:[^,]*,){3}([^,]*),([^,]*),[^,]*,[^,]*,([^,]*),4,(?:[^,]*,){7}([^,]*),[^,]*,([^,]*),([^,]*),([^,]*),([^,]*)/;
+    const ev = [];
+    res.forEach(s => s.values.forEach(v => {
+      const m = String(v[1]).match(rx);
+      if (!m) return;
+      const l = {
+        t: +v[0] / 1e6,
+        trk: m[1],
+        iface: m[2],
+        proto: m[4],
+        src: m[5],
+        dst: m[6],
+        dport: m[8]
+      };
+      sansPortIcmp(l);
+      l.sens = sens(l);
+      if (l.sens === 'out') l.dstIp = l.dst;
+      ev.push(l);
+    }));
+    ETAT.evts = ev.sort((a, b) => b.t - a.t);
+  } catch (e) {
+    ETAT.erreurs.push('log: ' + e.message);
+  }
+}
+
+const NS = 'http://www.w3.org/2000/svg';
+
+function couper(t, max) {
+  if (t.length <= max) return t;
+  const a = Math.ceil((max - 1) * .55), b = max - 1 - a;
+  return t.slice(0, a) + '…' + (b > 0 ? t.slice(-b) : '');
+}
+
+const BAL_PORTS = 10, BAL_APPAREILS = 8;
+
+let BAL = {};
+
+function trouverBalayages() {
+  const b = {};
+  ETAT.lignes.forEach(l => {
+    const x = b[l.src] = b[l.src] || {
+      ports: new Set,
+      dst: new Set,
+      n: 0
+    };
+    if (l.proto !== 'icmp') x.ports.add(l.proto + l.dport);
+    if (l.sens !== 'bc' && l.sens !== 'out') x.dst.add(l.dst);
+    x.n += l.n;
+  });
+  BAL = {};
+  for (const ip in b) {
+    const x = b[ip];
+    if (x.ports.size >= BAL_PORTS || x.dst.size >= BAL_APPAREILS) BAL[ip] = {
+      ports: x.ports.size,
+      dst: x.dst.size,
+      n: x.n
+    };
+  }
+}
+
+function phraseBalayage(ip) {
+  const x = BAL[ip];
+  if (!x) return '';
+  return nomDe(ip) + ' scanned the network: ' + x.ports + ' port' + (x.ports > 1 ? 's' : '') + ' to ' + x.dst + ' device' + (x.dst > 1 ? 's' : '') + ', ' + nb(x.n) + ' attempts ' + (per === '1h' ? 'in the last hour' : 'in 24 h');
+}
+
+function dessinerBalayages() {
+  const ips = Object.keys(BAL).sort((a, b) => BAL[b].n - BAL[a].n);
+  $('balayages').innerHTML = ips.length ? `<div class="bal-ligne"><i class="fa-solid fa-satellite-dish" aria-hidden="true"></i><b>Scans (${ips.length})</b>${ips.map(ip => {
+    const x = BAL[ip], quoi = x.ports >= BAL_PORTS ? x.ports + ' ports' : x.dst + ' devices';
+    return `<button type="button" class="bal-puce" data-ip="${esc(ip)}" title="${esc(phraseBalayage(ip))}">${esc(couper(nomDe(ip), 18))} · ${quoi}</button>`;
+  }).join('')}</div>` : '';
+  $('balayages').querySelectorAll('.bal-puce').forEach(b => b.onclick = () => chercherAppareil(b.dataset.ip));
+}
+
+function el(t, a, p) {
+  const e = document.createElementNS(NS, t);
+  for (const k in a) e.setAttribute(k, a[k]);
+  if (p) p.appendChild(e);
+  return e;
+}
+
+function txt(p, x, y, s, a) {
+  const t = el('text', Object.assign({
+    x: x,
+    y: y,
+    'dominant-baseline': 'central',
+    'text-anchor': 'middle',
+    fill: '#eaf2ff',
+    'font-size': 17
+  }, a || {}), p);
+  t.textContent = s;
+  return t;
+}
+
+const POS = {};
+
+let GEO = {
+  W: 1200,
+  H: 600
+};
+
+function hotesParVlan() {
+  const k = per === '1h' ? 'n' : 'n';
+  const comptes = {};
+  lignesArbre().forEach(l => {
+    [ [ l.src, 'src' ], [ l.sens === 'vl' && !estDiffusion(l.dst) ? l.dst : null, 'dst' ] ].forEach(([ip]) => {
+      if (!ip) return;
+      const v = vlanDe(ip);
+      if (!v) return;
+      comptes[v] = comptes[v] || {};
+      comptes[v][ip] = (comptes[v][ip] || 0) + l[k];
+    });
+  });
+  return comptes;
+}
+
+function parVlanPeriode() {
+  const m = {};
+  ETAT.lignes.forEach(l => {
+    const v = vlanDe(l.src);
+    if (v) m[v] = (m[v] || 0) + l.n;
+  });
+  return m;
+}
+
+function dessinerArbre() {
+  const svg = $('arb'), L = $('g-liens'), N = $('g-noeuds');
+  L.innerHTML = '';
+  N.innerHTML = '';
+  $('g-traj').innerHTML = '';
+  $('g-tirs').innerHTML = '';
+  $('g-vlans').innerHTML = '';
+  for (const k in POS) delete POS[k];
+  const comptes = hotesParVlan();
+  const vl = Object.keys(ETAT.vlans).filter(k => ETAT.vlans[k].pre && (comptes[k] || [ 'igc2', 'igc2.10', 'igc2.20', 'igc2.40', 'igc2.66' ].includes(k))).sort((a, b) => parseInt(a.split('.')[1] || 0, 10) - parseInt(b.split('.')[1] || 0, 10));
+  const W = 1200, n = Math.max(vl.length, 1), cw = (W - 30) / n, bw = Math.min(cw - 14, 200);
+  const lignesMax = Math.max(1, ...vl.map(k => Math.min(MAX_HOTES, Object.keys(comptes[k] || {}).length)));
+  const H = 330 + lignesMax * 54 + 10;
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  GEO = {
+    W: W,
+    H: H
+  };
+  const nI = el('g', {}, N);
+  el('rect', {
+    x: 440,
+    y: 14,
+    width: 170,
+    height: 46,
+    rx: 14,
+    fill: 'rgba(30,20,70,.85)',
+    stroke: '#a66bff',
+    'stroke-width': 1.6,
+    filter: 'url(#lueur)'
+  }, nI);
+  txt(nI, 525, 37, 'Internet', {
+    'font-size': 20,
+    'font-weight': 700
+  });
+  const nA = el('g', {}, N);
+  el('rect', {
+    x: 640,
+    y: 18,
+    width: 150,
+    height: 38,
+    rx: 12,
+    fill: 'rgba(10,40,40,.85)',
+    stroke: '#2ee6a0',
+    'stroke-width': 1.3
+  }, nA);
+  txt(nA, 715, 37, 'VPN', {
+    'font-size': 18,
+    'font-weight': 700,
+    fill: '#bff7e0'
+  });
+  POS.Internet = {
+    pf: 'M525 60 L525 92 L600 92 L600 112'
+  };
+  POS.Ailleurs = {
+    pf: 'M715 56 L715 92 L600 92 L600 112'
+  };
+  el('path', {
+    d: 'M525 60 L525 92 L715 92 L715 56',
+    fill: 'none',
+    stroke: 'rgba(140,120,255,.45)',
+    'stroke-width': 1.5
+  }, L);
+  el('path', {
+    d: 'M600 92 L600 112',
+    fill: 'none',
+    stroke: 'rgba(140,180,255,.6)',
+    'stroke-width': 1.5
+  }, L);
+  const gp = el('g', {}, N);
+  el('rect', {
+    x: 505,
+    y: 104,
+    width: 190,
+    height: 66,
+    rx: 18,
+    fill: 'none',
+    stroke: '#5cb8ff',
+    'stroke-width': 8,
+    opacity: .45,
+    filter: 'url(#lueur2)',
+    class: 'pfa'
+  }, gp);
+  el('rect', {
+    x: 510,
+    y: 110,
+    width: 180,
+    height: 56,
+    rx: 16,
+    fill: 'url(#gpf)',
+    stroke: '#9fdcff',
+    'stroke-width': 1.8,
+    filter: 'url(#lueur)'
+  }, gp);
+  el('path', {
+    d: 'M548 124 l13 -5 l13 5 v9 c0 8 -6 13 -13 16 c-7 -3 -13 -8 -13 -16z',
+    fill: 'rgba(255,255,255,.15)',
+    stroke: '#e6f6ff',
+    'stroke-width': 1.8
+  }, gp);
+  txt(gp, 628, 138, 'pfSense', {
+    'font-size': 23,
+    'font-weight': 700
+  });
+  POS.pf = {
+    x: 600,
+    y: 138
+  };
+  vl.forEach((k, i) => {
+    const v = ETAT.vlans[k], cx = 15 + cw * i + cw / 2, x = cx - bw / 2;
+    const col = [ '#9fb4d9', '#a66bff', '#2ee6a0', '#ffd166', '#ff8a5c', '#5cb8ff', '#ff7ab8', '#2fd6ff' ][i % 8];
+    el('path', {
+      d: `M600 166 L600 205 L${cx} 205 L${cx} 240`,
+      fill: 'none',
+      stroke: 'rgba(120,170,255,.5)',
+      'stroke-width': 1.5
+    }, L);
+    el('path', {
+      d: `M600 166 L600 205 L${cx} 205 L${cx} 240`,
+      fill: 'none',
+      stroke: col,
+      'stroke-width': 1.5,
+      class: 'flux',
+      opacity: .7
+    }, L);
+    const g = el('g', {}, $('g-vlans'));
+    el('rect', {
+      x: x,
+      y: 240,
+      width: bw,
+      height: 58,
+      rx: 14,
+      fill: 'rgba(10,26,62,.92)',
+      stroke: col,
+      'stroke-width': 1.6,
+      filter: 'url(#lueur)'
+    }, g);
+    txt(g, cx, 259, v.nom, {
+      'font-size': 20,
+      'font-weight': 700,
+      fill: col
+    });
+    const tot = Object.values(comptes[k] || {}).reduce((a, b) => a + b, 0);
+    txt(g, cx, 281, (v.pre ? v.pre + '0/24' : k) + (tot ? ' · ' + nb(tot) : ''), {
+      'font-size': 14.5,
+      fill: '#b9cdf0'
+    });
+    POS[k] = {
+      cx: cx,
+      col: col
+    };
+    const hotes = Object.entries(comptes[k] || {}).sort((a, b) => b[1] - a[1]).slice(0, MAX_HOTES);
+    const rail = x + 14;
+    hotes.forEach(([ip, c], j) => {
+      const y = 334 + j * 54;
+      el('path', {
+        d: `M${rail} 298 L${rail} ${y} L${rail + 10} ${y}`,
+        fill: 'none',
+        stroke: 'rgba(120,170,255,.32)',
+        'stroke-width': 1.2
+      }, L);
+      const gh = el('g', {
+        class: 'hote',
+        tabindex: 0,
+        role: 'button',
+        'aria-label': nomDe(ip) + ', ' + c + ' refusals'
+      }, N);
+      const r = el('rect', {
+        x: rail + 10,
+        y: y - 19,
+        width: bw - 24,
+        height: 38,
+        rx: 10,
+        fill: 'rgba(6,18,44,.94)',
+        stroke: 'rgba(110,160,240,.45)',
+        'stroke-width': 1,
+        class: 'fond'
+      }, gh);
+      const nm = nomDe(ip);
+      const ouv = aOuvrir(ip);
+      const maxc = Math.max(8, Math.floor((bw - (ouv ? 116 : 88)) / 8.2));
+      el('title', {}, gh).textContent = nm + (nm !== ip ? ' (' + ip + ')' : '') + ' · ' + c + ' refusals' + (ouv ? ' · ' + ouv + ' port' + (ouv > 1 ? 's' : '') + ' probably legitimate' + (ouv > 1 ? 's' : '') : '') + (BAL[ip] ? ' · scan' : '');
+      txt(gh, rail + 22, y - (nm !== ip ? 6 : 0), couper(nm, maxc), {
+        'text-anchor': 'start',
+        'font-size': 15
+      });
+      if (nm !== ip) txt(gh, rail + 22, y + 10, ip, {
+        'text-anchor': 'start',
+        'font-size': 12.5,
+        fill: '#93acd6'
+      });
+      if (BAL[ip]) {
+        el('rect', {
+          x: rail + 6,
+          y: y - 23,
+          width: bw - 16,
+          height: 46,
+          rx: 13,
+          fill: 'none',
+          stroke: '#ff4fd8',
+          'stroke-width': 2.4,
+          class: 'scan',
+          filter: 'url(#lueur)'
+        }, gh);
+      }
+      const bx = rail + bw - 30;
+      el('rect', {
+        x: bx - 20,
+        y: y - 11,
+        width: 34,
+        height: 22,
+        rx: 11,
+        fill: col,
+        opacity: .95
+      }, gh);
+      txt(gh, bx - 3, y + .5, c > 999 ? Math.round(c / 1e3) + 'k' : String(c), {
+        'font-size': 13,
+        'font-weight': 700,
+        fill: '#071226'
+      });
+      if (ouv) {
+        el('circle', {
+          cx: bx - 36,
+          cy: y,
+          r: 10.5,
+          fill: '#04261a',
+          stroke: '#2ee6a0',
+          'stroke-width': 2.2,
+          filter: 'url(#lueur)'
+        }, gh);
+        txt(gh, bx - 36, y + .5, String(ouv), {
+          'font-size': 13,
+          'font-weight': 700,
+          fill: '#7dffc9'
+        });
+      }
+      POS[ip] = {
+        x: rail + 10,
+        y: y,
+        rail: rail,
+        k: k,
+        rect: r
+      };
+      const choisir = () => chercherAppareil(ip);
+      gh.addEventListener('click', choisir);
+      gh.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          choisir();
+        }
+      });
+    });
+    if (!hotes.length) {
+      txt(N, cx, 330, per === '1h' ? 'no refusal (5 min)' : 'no refusal', {
+        'font-size': 14.5,
+        fill: '#7f97c2'
+      });
+      const nPer = per === '1h' ? parVlanPeriode()[k] || 0 : 0;
+      if (nPer) txt(N, cx, 352, nb(nPer) + ' refusals in the hour', {
+        'font-size': 14.5,
+        'font-weight': 700,
+        fill: col
+      });
+    }
+  });
+}
+
+function versPf(ip) {
+  if (ip === 'Internet') return POS.Internet.pf;
+  const a = POS[ip];
+  if (!a) return null;
+  const v = POS[a.k];
+  return `M${a.x} ${a.y} L${a.rail} ${a.y} L${a.rail} 298 L${v.cx} 298 L${v.cx} 205 L600 205 L600 166`;
+}
+
+function dePf(l) {
+  if (l.sens === 'gw' || l.sens === 'bc') return null;
+  if (l.sens === 'out' || l.sens === 'in') return l.sens === 'out' ? 'M600 110 L600 92 L525 92 L525 60' : null;
+  if (l.sens === 'ail') return 'M600 110 L600 92 L715 92 L715 56';
+  const a = POS[l.dst];
+  if (!a) return null;
+  const v = POS[a.k];
+  return `M600 166 L600 205 L${v.cx} 205 L${v.cx} 298 L${a.rail} 298 L${a.rail} ${a.y} L${a.x} ${a.y}`;
+}
+
+function tir(l) {
+  const tirs = $('g-tirs'), traj = $('g-traj'), c = COUL[l.sens] || '#ff9f1c';
+  const chemin = versPf(l.sens === 'in' ? 'Internet' : l.src);
+  if (!chemin) return;
+  const pd = dePf(l) ? el('path', {
+    d: dePf(l),
+    fill: 'none',
+    stroke: c,
+    'stroke-width': 2.2,
+    'stroke-dasharray': '7 7',
+    opacity: .85
+  }, traj) : null;
+  const pu = el('path', {
+    d: chemin,
+    fill: 'none',
+    stroke: c,
+    'stroke-width': 3,
+    opacity: .95,
+    filter: 'url(#lueur)'
+  }, traj);
+  const marques = [ POS[l.src], POS[l.dst] ].filter(p => p && p.rect);
+  marques.forEach(p => {
+    p.rect.setAttribute('stroke', c);
+    p.rect.setAttribute('stroke-width', 2.2);
+  });
+  const fin = () => {
+    const x = el('g', {}, tirs);
+    const anneau = el('circle', {
+      cx: 600,
+      cy: 138,
+      r: 30,
+      fill: 'none',
+      stroke: c,
+      'stroke-width': 3,
+      opacity: .9
+    }, x);
+    const croix = el('g', {
+      filter: 'url(#lueur)'
+    }, x);
+    el('circle', {
+      cx: 600,
+      cy: 187,
+      r: 15,
+      fill: '#050b1c',
+      stroke: c,
+      'stroke-width': 2.4
+    }, croix);
+    el('path', {
+      d: 'M592 179 L608 195 M608 179 L592 195',
+      stroke: c,
+      'stroke-width': 3.6,
+      'stroke-linecap': 'round'
+    }, croix);
+    [ ...tirs.querySelectorAll('.etq') ].forEach(n => n.remove());
+    const t = nomPort(l.proto, l.dport), w = 30 + t.length * 9.4;
+    const etq = el('g', {
+      class: 'etq',
+      filter: 'url(#lueur)'
+    }, tirs);
+    el('rect', {
+      x: 706,
+      y: 118,
+      width: w,
+      height: 38,
+      rx: 11,
+      fill: 'rgba(5,12,30,.96)',
+      stroke: c,
+      'stroke-width': 1.8
+    }, etq);
+    txt(etq, 706 + w / 2, 137.5, t, {
+      'font-size': 18,
+      'font-weight': 700,
+      fill: c
+    });
+    if (!reduit) {
+      const t0 = performance.now();
+      (function f(tt) {
+        const k = Math.min(1, (tt - t0) / 900);
+        anneau.setAttribute('r', 30 + k * 70);
+        anneau.setAttribute('opacity', .9 * (1 - k));
+        if (k < 1) requestAnimationFrame(f);
+      })(t0);
+    }
+    setTimeout(() => {
+      x.remove();
+      etq.remove();
+      pu.remove();
+      if (pd) pd.remove();
+      marques.forEach(p => {
+        p.rect.setAttribute('stroke', 'rgba(110,160,240,.45)');
+        p.rect.setAttribute('stroke-width', 1);
+      });
+    }, 2600);
+  };
+  if (reduit) {
+    fin();
+    return;
+  }
+  const Lg = pu.getTotalLength();
+  const tete = [];
+  for (let i = 0; i < 6; i++) tete.push(el('circle', {
+    r: 7 - i,
+    fill: c,
+    opacity: 1 - i * .16,
+    filter: i ? null : 'url(#lueur)'
+  }, tirs));
+  const t0 = performance.now();
+  (function f(tt) {
+    const k = Math.min(1, (tt - t0) / 1500);
+    tete.forEach((b, i) => {
+      const p = pu.getPointAtLength(Math.max(0, k * Lg - i * 9));
+      b.setAttribute('cx', p.x);
+      b.setAttribute('cy', p.y);
+    });
+    if (k < 1) requestAnimationFrame(f); else {
+      tete.forEach(b => b.remove());
+      fin();
+    }
+  })(t0);
+}
+
+function courbe(vals, c) {
+  if (!vals.length) return '';
+  const mx = Math.max(...vals, 1), n = vals.length, pts = vals.map((v, i) => [ i / Math.max(n - 1, 1) * 300, 42 - v / mx * 32 ]);
+  let d = 'M' + pts[0][0] + ' ' + pts[0][1];
+  for (let i = 1; i < n; i++) {
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], mxx = (x0 + x1) / 2;
+    d += ` C${mxx} ${y0} ${mxx} ${y1} ${x1} ${y1}`;
+  }
+  return `<svg viewBox="0 0 300 46" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="kg${c.slice(1)}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".45"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs><path d="${d} L300 46 L0 46Z" fill="url(#kg${c.slice(1)})"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2.4" style="filter:drop-shadow(0 0 4px ${c})"/></svg>`;
+}
+
+function dessinerKpis() {
+  const s = x => ETAT.lignes.filter(l => l.sens === x).reduce((a, l) => a + l.n, 0);
+  const tot = ETAT.lignes.reduce((a, l) => a + l.n, 0);
+  const app = new Set(ETAT.lignes.map(l => l.src));
+  const ports = new Set(ETAT.lignes.map(l => l.proto + l.dport));
+  const hors = Object.values(ETAT.hors).reduce((a, b) => a + b, 0);
+  const K = [ [ 'fa-ban', 'Real attempts refused', tot, '#ff9f1c', true ], [ 'fa-right-left', 'Between VLANs', s('vl'), '#ffc14d' ], [ 'fa-globe', 'Out to the internet', s('out'), '#2fd6ff' ], [ 'fa-microchip', 'Devices involved', app.size, '#2ee6a0' ], [ 'fa-plug', 'Different ports', ports.size, '#a66bff' ] ];
+  $('kpis').innerHTML = K.map((k, i) => `<div class="pan kpi k${i}" style="--kc:${k[3]}"><div class="l1"><i class="fa-solid ${k[0]}" aria-hidden="true"></i><span class="v">${nb(k[2])}</span></div><span class="t">${k[1]} · ${per === '1h' ? 'last hour' : '24 h'}</span>${k[4] ? courbe(ETAT.spark, k[3]) : ''}</div>`).join('');
+  $('hors').textContent = 'Not counted here: ' + nb(hors) + ' out-of-state TCP packets (the end of a connection already closed, sent again by a device) ' + (per === '1h' ? 'in the last hour' : 'in 24 h') + '. pfSense refuses and logs them; this is normal and harmless.';
+}
+
+function dessinerTop() {
+  const src = ETAT.lignes.concat(avecInternet ? ETAT.wan : []);
+  const parPort = {};
+  src.forEach(l => {
+    const k = l.proto + '|' + l.dport;
+    parPort[k] = parPort[k] || {
+      proto: l.proto,
+      dport: l.dport,
+      n: 0,
+      sens: {}
+    };
+    parPort[k].n += l.n;
+    parPort[k].sens[l.sens] = (parPort[k].sens[l.sens] || 0) + l.n;
+  });
+  const L = Object.values(parPort).sort((a, b) => b.n - a.n).slice(0, 8);
+  const mx = L.length ? L[0].n : 1;
+  $('top-sous').textContent = avecInternet ? 'House and internet' : 'Inside the house';
+  $('top').innerHTML = L.length ? L.map(p => {
+    const s = Object.keys(p.sens).sort((a, b) => p.sens[b] - p.sens[a])[0];
+    return `<button type="button" class="tp" data-port="${esc(p.dport)}" data-proto="${esc(p.proto)}"><span style="color:${COUL[s]}">${esc(nomPort(p.proto, p.dport))}</span><span class="barre"><span style="width:${Math.max(4, p.n / mx * 100)}%;background:${COUL[s]};box-shadow:0 0 10px ${COUL[s]}"></span></span><span class="n">${nb(p.n)}</span></button>`;
+  }).join('') : '<p class="vide">No refusal for this period.</p>';
+  $('top').querySelectorAll('.tp').forEach(b => b.onclick = () => b.dataset.proto === 'icmp' ? chercherIcmp() : chercherPort(b.dataset.port));
+  const puces = L.filter(p => p.proto !== 'icmp' && +p.dport > 0 && +p.dport < TEMPO).slice(0, 6).map(p => p.dport).concat([ '3074', '25565', '32400' ]).filter((v, i, a) => v && a.indexOf(v) === i).slice(0, 8);
+  $('puces').innerHTML = puces.map(p => `<button type="button" class="puce" data-port="${esc(p)}">${esc(nomPort('', p))}</button>`).join('');
+  $('puces').querySelectorAll('.puce').forEach(b => b.onclick = () => chercherPort(b.dataset.port));
+}
+
+function dessinerApps() {
+  const m = {};
+  ETAT.lignes.forEach(l => {
+    const a = m[l.src] = m[l.src] || {
+      ip: l.src,
+      n: 0,
+      vers: {}
+    };
+    a.n += l.n;
+    const k = (l.sens === 'out' ? 'Internet' : nomDe(l.dst)) + ' · ' + nomPort(l.proto, l.dport);
+    a.vers[k] = (a.vers[k] || 0) + l.n;
+  });
+  const L = Object.values(m).sort((a, b) => b.n - a.n).slice(0, 5);
+  $('app-sous').textContent = per === '1h' ? 'last hour' : '24 h';
+  if (!L.length) {
+    $('apps').innerHTML = '<p class="vide">No device refused ' + (per === '1h' ? 'in the last hour.' : 'in 24 h.') + '</p>';
+    return;
+  }
+  const mx = L[0].n || 1;
+  $('apps').innerHTML = L.map(a => {
+    const v = ETAT.vlans[vlanDe(a.ip)] || {}, top = Object.entries(a.vers).sort((x, y) => y[1] - x[1])[0];
+    return `<button type="button" class="app" data-ip="${esc(a.ip)}" title="${esc(nomDe(a.ip) + (nomDe(a.ip) !== a.ip ? ' (' + a.ip + ')' : '') + ' : ouvrir sa fiche')}"><span class="an">${esc(couper(nomDe(a.ip), 26))}<small>${esc(v.nom || '')}</small></span><b>${nb(a.n)}</b>` + `<span class="av">to ${esc(top ? top[0] : '?')}${Object.keys(a.vers).length > 1 ? ' + ' + (Object.keys(a.vers).length - 1) + ' other' + (Object.keys(a.vers).length > 2 ? 's' : '') : ''}</span><span class="ab"><i style="width:${Math.max(4, Math.round(a.n / mx * 100))}%"></i></span></button>`;
+  }).join('');
+  $('apps').querySelectorAll('.app').forEach(b => b.onclick = () => chercherAppareil(b.dataset.ip));
+}
+
+function dessinerJournal() {
+  const dernier = {};
+  ETAT.evts.forEach(e => {
+    const k = [ e.src, e.sens === 'out' ? 'Internet' : e.dst, e.proto, e.dport ].join('|');
+    if (!dernier[k] || e.t > dernier[k]) dernier[k] = e.t;
+  });
+  const L = ETAT.lignes.slice().sort((a, b) => b.n - a.n).slice(0, 14);
+  $('jl-sous').textContent = (per === '1h' ? 'Last hour' : '24 hours') + ', grouped: most frequent at the top';
+  $('journal').innerHTML = L.length ? L.map(l => {
+    const t = dernier[[ l.src, l.sens === 'out' ? 'Internet' : l.dst, l.proto, l.dport ].join('|')];
+    return `<div class="jl"><span title="${t ? 'Last refusal seen at ' + hms(t) : 'Not seen in the last 15 minutes'}"><b class="fois">×${nb(l.n)}</b>${t ? '<small>' + hms(t) + '</small>' : ''}</span><span><span class="tag ${l.sens}">${SENS[l.sens]}</span></span><span class="c3">${esc(nomDe(l.src))}</span><span class="c4">${esc(l.sens === 'out' ? 'Internet' : nomDe(l.dst))}</span><span class="port" style="color:${COUL[l.sens]}">${esc(nomPort(l.proto, l.dport))}</span></div>`;
+  }).join('') : '<p class="vide">No real attempt refused ' + (per === '1h' ? 'in the last hour.' : 'in 24 hours.') + '</p>';
+}
+
+function conseil(s) {
+  return {
+    vl: "The two devices are in separate VLANs and a rule isolates them. If the app needs it, add in pfSense a Pass rule from this device to this destination and this port only, above the rule that blocks (Firewall, Rules, tab of the device's VLAN).",
+    bc: "The device sends a message to the whole VLAN (broadcast or multicast, for example UPnP, mDNS or device discovery) and pfSense does not let it through to the other VLANs. This is normal; for an app to find a device in another VLAN (Chromecast, printer, AirPlay), you need an mDNS relay (Avahi package) or both devices in the same VLAN.",
+    gw: "The device asks pfSense itself for something (for example DNS, NAT-PMP or UPnP to open a port by itself) and pfSense refuses. For a game console, you can turn on UPnP and NAT-PMP for this device only (Services, UPnP & NAT-PMP).",
+    out: "The device tries to go out to the internet on this port and a rule of its VLAN stops it. If the app needs it, add a Pass rule for this device and this port only, above the rule that blocks.",
+    ail: "The device looks for a private address that is in none of your networks (often a network visited before: work, a friend, a hotel). At home, these packets would leave through the VPN tunnel (or to the ISP modem); pfSense blocks them. This is harmless.",
+    in: "A connection comes from the internet on this port and pfSense refuses it: nothing is forwarded to a device. A game or an app that must receive connections from outside needs a forward (Firewall, NAT, Port Forward) to its device, or UPnP for this device only."
+  }[s];
+}
+
+function afficher(liste, titre) {
+  const quand = per === '1h' ? 'in the last hour' : 'in the last 24 hours';
+  if (!liste.length) {
+    $('res').innerHTML = `<div class="verdict ok"><b>Nothing refused</b>${esc(titre)}: pfSense refused no real attempt ${quand}. If the app does not work, the problem is probably elsewhere (app, device, provider).${avecInternet ? '' : ' The "Internet too" switch adds the refusals coming from outside.'}</div>`;
+    return;
+  }
+  const tot = liste.reduce((a, l) => a + l.n, 0);
+  const groupes = {};
+  liste.forEach(l => {
+    const k = [ l.sens, l.src, l.sens === 'out' ? 'Internet' : l.dst, l.proto, l.dport ].join('|');
+    groupes[k] = groupes[k] || Object.assign({}, l, {
+      n: 0
+    });
+    groupes[k].n += l.n;
+  });
+  const G = Object.values(groupes).sort((a, b) => b.n - a.n).slice(0, 6);
+  let h = `<div class="verdict bloque"><b>Refused by pfSense · ${nb(tot)} times</b>${esc(titre)} ${quand}</div>`;
+  const vus = new Set;
+  G.forEach(l => {
+    h += `<div class="ligne"><span class="k">Direction</span><span><span class="tag ${l.sens}">${SENS[l.sens]}</span></span><span class="k">Port</span><span style="color:${COUL[l.sens]};font-weight:600">${esc(nomPort(l.proto, l.dport))}</span><span class="k">From</span><span>${esc(l.sens === 'in' ? 'Internet' : nomDe(l.src) + (nomDe(l.src) !== l.src ? ' (' + l.src + ')' : ''))}</span><span class="k">To</span><span>${esc(l.sens === 'in' ? 'pfSense WAN' : l.sens === 'out' ? 'Internet' : nomDe(l.dst) + (nomDe(l.dst) !== l.dst ? ' (' + l.dst + ')' : ''))}</span><span class="k">Times</span><span>${nb(l.n)}</span></div>`;
+    if (!vus.has(l.sens)) {
+      vus.add(l.sens);
+      h += `<div class="conseil">${esc(conseil(l.sens))}</div>`;
+    }
+  });
+  $('res').innerHTML = h;
+}
+
+const sources = () => ETAT.lignes.concat(avecInternet ? ETAT.wan : []);
+
+function chercherPort(v) {
+  const p = parseInt(String(v).trim(), 10);
+  if (!(p >= 1 && p <= 65535)) {
+    $('res').innerHTML = '<div class="verdict bloque"><b>Invalid port number</b>Write a number from 1 to 65535.</div>';
+    return;
+  }
+  $('q').value = p;
+  const L = sources().filter(l => +l.dport === p);
+  afficher(L, 'Port ' + nomPort('', p));
+  const e = ETAT.evts.find(x => +x.dport === p) || L[0];
+  if (e) tir(e);
+}
+
+function chercherIcmp() {
+  const L = sources().filter(l => l.proto === 'icmp');
+  afficher(L, 'Ping (ICMP)');
+  const e = ETAT.evts.find(x => x.proto === 'icmp') || L[0];
+  if (e) tir(e);
+}
+
+const BRUIT = {
+  67: 1,
+  68: 1,
+  137: 1,
+  138: 1,
+  1900: 1,
+  5353: 1,
+  5355: 1
+};
+
+const EXPRES = {
+  853: 'DNS over TLS is blocked on purpose: the devices must use the DNS of pfSense.'
+};
+
+// PF_ADMIN: admin ports of pfSense (add the port of the web interface or of the REST API if you changed it)
+const PF_ADMIN = {
+  22: 1,
+  80: 1,
+  443: 1
+};
+
+const SPORTS_REPONSE = [ '53', '67', '68', '80', '123', '137', '138', '443', '1900', '5351', '5353', '8009' ];
+
+const TEMPO_LINUX = 32768;
+
+const RAFALE_PORTS = 3;
+
+const PF_SERVICES = {
+  53: 1,
+  123: 1
+};
+
+const SENSIBLES = {
+  21: 1,
+  22: 1,
+  23: 1,
+  1433: 1,
+  2222: 1,
+  2323: 1,
+  3306: 1,
+  3389: 1,
+  5900: 1
+};
+
+const LEGIT_MIN = 5;
+
+const LEGIT_TRANCHES = 2;
+
+const BAL_ESSAIS = 2;
+
+const VERDICTS = {
+  legit: {
+    t: 'Probably legitimate',
+    c: '#2ee6a0',
+    o: 1
+  },
+  verifier: {
+    t: 'To check',
+    c: '#ff9f1c',
+    o: 2
+  },
+  attendu: {
+    t: 'Expected (profile)',
+    c: '#3fd0c9',
+    o: 3
+  },
+  regle: {
+    t: 'Fixed (pfSense rule)',
+    c: '#b6f36b',
+    o: 4
+  },
+  expres: {
+    t: 'Blocked on purpose',
+    c: '#5cb8ff',
+    o: 5
+  },
+  balayage: {
+    t: 'Scan',
+    c: '#ff4fd8',
+    o: 6
+  },
+  bruit: {
+    t: 'Noise',
+    c: '#c9d6ff',
+    o: 7
+  }
+};
+
+const LIGNES_MAX = 60;
+
+const nomRegle = t => !t ? 'unknown (fallback reading)' : t === '1000000103' ? 'Default block (no rule lets it through)' : /^17700/.test(t) ? 'pfBlockerNG (rule ' + t + ')' : 'pfSense rule, ID ' + t;
+
+const ipValide = s => /^\d{1,3}(\.\d{1,3}){3}$/.test(s || '');
+
+function verdict(r, ipApp) {
+  if (r.classe && VERDICTS[r.classe]) return r.classe;
+  const p = +r.dport;
+  if (r.sens === 'bc' || r.sens === 'ail' || r.proto === 'icmp' || BRUIT[p] || p >= TEMPO) return 'bruit';
+  if ((r.rsp || r.recherche || r.rafale) && p >= 1024 && !SERVICES[p]) return 'bruit';
+  if (EXPRES[p] || r.sens === 'out' && p === 53) return 'expres';
+  const versPf = r.sens === 'gw' && (PF_ADMIN[p] || !PF_SERVICES[p] && p !== 5351 && p !== 1900);
+  const qui = r.cote === 'src' ? ipApp : r.autre;
+  const tranches = r.b ? r.b.filter(x => x > 0).length : LEGIT_TRANCHES;
+  const legit = !versPf && SERVICES[p] && !SENSIBLES[p] && r.n >= LEGIT_MIN && tranches >= LEGIT_TRANCHES;
+  if (BAL[qui] && (!legit || r.n <= BAL_ESSAIS)) return 'balayage';
+  if (versPf) return 'expres';
+  return legit ? 'legit' : 'verifier';
+}
+
+function aOuvrir(ip) {
+  const vus = new Set;
+  ETAT.lignes.forEach(l => {
+    if (l.src === ip && verdict({
+      cote: 'src',
+      sens: l.sens,
+      proto: l.proto,
+      dport: l.dport,
+      n: l.n,
+      b: null,
+      autre: l.dst
+    }, ip) === 'legit') vus.add(l.proto + l.dport);
+  });
+  return vus.size;
+}
+
+const FICHE = {
+  cote: 'src',
+  ouverts: new Set,
+  ip: null,
+  rows: [],
+  secours: false,
+  choisi: null,
+  bruit: false,
+  jeton: 0,
+  debut: 0,
+  pas: 0,
+  N: 0,
+  n8n: null,
+  n8nErreur: ''
+};
+
+async function chargerFicheN8n(ip, jeton) {
+  let d;
+  try {
+    const ctl = new AbortController, t = setTimeout(() => ctl.abort(), 1e4);
+    const r = await fetch(URL_N8N + '?appareil=' + encodeURIComponent(ip) + (per === '1h' ? '&periode=1h' : ''), {
+      cache: 'no-store',
+      signal: ctl.signal
+    });
+    clearTimeout(t);
+    if (!r.ok) throw new Error('code ' + r.status);
+    d = await r.json();
+    if (!d || !d.ok) throw new Error(d && d.message || 'empty answer');
+  } catch (e) {
+    FICHE.n8nErreur = 'n8n workflow unreachable (' + String(e && e.message || e).slice(0, 90) + ')';
+    return false;
+  }
+  if (jeton !== FICHE.jeton) return true;
+  const a0 = d.appareil;
+  if (a0 && a0.nom && !ETAT.noms[ip]) ETAT.noms[ip] = a0.nom;
+  (a0 && a0.lignes || []).forEach(l => {
+    if (l.autre_nom && l.autre_nom !== l.autre && l.sens === 'vl' && !ETAT.noms[l.autre]) ETAT.noms[l.autre] = l.autre_nom;
+  });
+  const pas = per === '1h' ? 3e5 : 36e5, N = per === '1h' ? 12 : 24, fin = Date.now(), debut = fin - N * pas + pas;
+  if ((d.heures || []).length !== N) {
+    FICHE.n8nErreur = 'the n8n workflow does not give this view yet (update the Lire blocage node)';
+    return false;
+  }
+  const idx = (d.heures || []).map(h => Math.round((Date.parse(h) - debut) / pas));
+  const a = d.appareil;
+  FICHE.rows = (a && a.lignes || []).map(l => {
+    const b = new Array(N).fill(0);
+    (l.h || []).forEach((n, i) => {
+      const k = idx[i];
+      if (n && k >= 0 && k < N) b[k] += n;
+    });
+    return {
+      cote: l.cote,
+      iface: l.iface || '',
+      trk: l.regle || '',
+      proto: l.proto || '',
+      dport: l.proto === 'icmp' ? '' : l.port || '',
+      autre: l.cote === 'src' && l.sens === 'out' ? 'Internet' : l.autre,
+      sens: l.sens,
+      b: b,
+      n: l.n,
+      classe: l.classe,
+      raison: l.raison || '',
+      profil: l.profil || '',
+      dernier: l.dernier || 0,
+      regle_pf: l.regle_pf || null
+    };
+  }).filter(x => x.n > 0);
+  FICHE.n8n = {
+    maj: d.maj,
+    version: d.version,
+    type_nom: a ? a.type_nom : '',
+    signe: a ? a.signe : '',
+    fabricant: a ? a.fabricant : '',
+    balayage: a ? a.balayage : null,
+    plus: a ? Math.max(0, (a.lignes_total || 0) - (a.lignes || []).length) : 0
+  };
+  FICHE.n8nErreur = '';
+  FICHE.secours = false;
+  FICHE.debut = debut;
+  FICHE.pas = pas;
+  FICHE.N = N;
+  return true;
+}
+
+async function chargerFiche(ip) {
+  const jeton = ++FICHE.jeton;
+  FICHE.n8n = null;
+  if (await chargerFicheN8n(ip, jeton)) return jeton === FICHE.jeton;
+  const span = per === '1h' ? 36e5 : 864e5, pas = per === '1h' ? 3e5 : 36e5, N = Math.round(span / pas);
+  const fin = Date.now(), debut = fin - span + pas, w = per === '1h' ? '5m' : '1h';
+  const base = FL + ' |= ",' + ip + ',"' + RE + INT + VRAI + ' | label_format rsp=`{{ if or ' + SPORTS_REPONSE.map(p => '(eq .sport "' + p + '")').join(' ') + ' }}{{ .sport }}{{ end }}`';
+  const DI = '`' + PRIVE + '|2(2[4-9]|3[0-9])[.].*|255[.]255[.]255[.]255`';
+  const q = [ 'sum by (iface, trk, proto, dst, dport, rsp) (count_over_time(' + base + ' | src="' + ip + '" | dst=~' + DI + ' | keep iface, trk, proto, dst, dport, rsp [' + w + ']))', 'sum by (iface, trk, proto, dport, rsp) (count_over_time(' + base + ' | src="' + ip + '" | dst!~' + DI + ' | keep iface, trk, proto, dport, rsp [' + w + ']))', 'sum by (iface, trk, proto, src, dport, rsp) (count_over_time(' + base + ' | dst="' + ip + '" | keep iface, trk, proto, src, dport, rsp [' + w + ']))' ];
+  const qDiff = 'sum by (src) (count_over_time(' + FL + RE + INT + VRAI + ' | dst=~`2(2[4-9]|3[0-9])[.].*|.*[.]255` | keep src [' + w + ']))';
+  const qRaf = 'count by (src, dst, dport) (sum by (src, dst, dport, sport) (count_over_time(' + base + ' | proto="udp" | src=~`' + PRIVE + '` | dst=~`' + PRIVE + '` | dport=~`[1-9][0-9]{3,4}` | keep src, dst, dport, sport [' + w + '])))';
+  const [r, rd, rr] = await Promise.all([ Promise.allSettled(q.map(x => lokiPlage(x, debut, fin, w))), lokiPlage(qDiff, debut, fin, w).catch(() => null), lokiPlage(qRaf, debut, fin, w).catch(() => null) ]);
+  const rafale = {};
+  (rr || []).forEach(s => {
+    const m = s.metric || {};
+    if (!m.src || !m.dst || !m.dport) return;
+    const k = m.src + '|' + m.dst + '|' + m.dport;
+    (s.values || []).forEach(v => {
+      rafale[k] = Math.max(rafale[k] || 0, +v[1]);
+    });
+  });
+  if (jeton !== FICHE.jeton) return false;
+  const diffDe = {};
+  (rd || []).forEach(s => {
+    const src = (s.metric || {}).src;
+    if (!src) return;
+    const b = diffDe[src] = diffDe[src] || new Array(N).fill(0);
+    (s.values || []).forEach(v => {
+      const k = Math.round((v[0] * 1e3 - debut) / pas);
+      if (k >= 0 && k < N) b[k] += +v[1];
+    });
+  });
+  let rows = [];
+  const ok = r.every(x => x.status === 'fulfilled');
+  if (ok) {
+    r.forEach((x, i) => x.value.forEach(s => {
+      const m = s.metric || {}, b = new Array(N).fill(0);
+      (s.values || []).forEach(v => {
+        const k = Math.round((v[0] * 1e3 - debut) / pas);
+        if (k >= 0 && k < N) b[k] += +v[1];
+      });
+      const row = sansPortIcmp({
+        cote: i === 2 ? 'dst' : 'src',
+        iface: m.iface || '',
+        trk: m.trk || '',
+        proto: m.proto || '',
+        dport: m.dport || '',
+        rsp: m.rsp || '',
+        autre: i === 0 ? m.dst : i === 1 ? 'Internet' : m.src,
+        b: b
+      });
+      row.sens = i === 1 ? 'out' : sens({
+        iface: row.iface,
+        dst: i === 0 ? row.autre : ip
+      });
+      rows.push(row);
+    }));
+  } else {
+    const raison = r.filter(x => x.status === 'rejected').map(x => x.reason && x.reason.message).join(' · ');
+    FICHE.raison = raison;
+    ETAT.lignes.forEach(l => {
+      if (l.src === ip) rows.push({
+        cote: 'src',
+        iface: l.iface,
+        trk: '',
+        proto: l.proto,
+        dport: l.dport,
+        autre: l.sens === 'out' ? 'Internet' : l.dst,
+        b: null,
+        n: l.n,
+        sens: l.sens
+      }); else if (l.dst === ip) rows.push({
+        cote: 'dst',
+        iface: l.iface,
+        trk: '',
+        proto: l.proto,
+        dport: l.dport,
+        autre: l.src,
+        b: null,
+        n: l.n,
+        sens: l.sens
+      });
+    });
+  }
+  const g = {};
+  rows.forEach(x => {
+    const k = [ x.cote, x.iface, x.trk, x.proto, x.autre, x.dport, x.rsp || '' ].join('|');
+    if (!g[k]) {
+      g[k] = Object.assign({}, x, {
+        b: x.b ? x.b.slice() : null,
+        n: x.b ? 0 : x.n
+      });
+    } else if (x.b) x.b.forEach((n, i) => {
+      g[k].b[i] += n;
+    }); else g[k].n += x.n;
+  });
+  rows = Object.values(g);
+  rows.forEach(x => {
+    if (x.b) x.n = x.b.reduce((a, b) => a + b, 0);
+  });
+  FICHE.rows = rows.filter(x => x.n > 0);
+  const diffSoi = new Array(N).fill(0);
+  FICHE.rows.forEach(x => {
+    if (x.cote === 'src' && x.sens === 'bc' && x.b) x.b.forEach((n, i) => {
+      diffSoi[i] += n;
+    });
+  });
+  FICHE.rows.forEach(x => {
+    x.recherche = false;
+    x.rafale = 0;
+    if (!x.b || x.proto !== 'udp' || +x.dport < 1024 || SERVICES[+x.dport] || x.sens === 'bc') return;
+    const nr = rafale[(x.cote === 'src' ? ip + '|' + x.autre : x.autre + '|' + ip) + '|' + x.dport] || 0;
+    if (nr >= RAFALE_PORTS) x.rafale = nr;
+    const d = x.cote === 'dst' ? diffSoi : diffDe[x.autre];
+    if (!d) return;
+    x.recherche = x.b.every((n, i) => !n || d[i] > 0 || i > 0 && d[i - 1] > 0);
+  });
+  FICHE.secours = !ok;
+  FICHE.debut = debut;
+  FICHE.pas = pas;
+  FICHE.N = N;
+  return true;
+}
+
+function etiquetteTranche(i) {
+  const d = new Date(FICHE.debut + i * FICHE.pas);
+  return per === '1h' ? deux(d.getHours()) + ':' + deux(d.getMinutes()) : deux(d.getHours()) + ':00';
+}
+
+function premiereDerniere(r) {
+  if (!r.b) return '—';
+  const a = r.b.findIndex(n => n > 0);
+  if (a < 0) return '—';
+  let z = r.b.length - 1;
+  while (z > 0 && !r.b[z]) z--;
+  return etiquetteTranche(a) + ' · ' + (z === r.b.length - 1 ? 'now' : etiquetteTranche(z));
+}
+
+function sourceFiche() {
+  if (!FICHE.n8n) return 'Read directly from Loki' + (FICHE.n8nErreur ? ': ' + FICHE.n8nErreur : '') + '.';
+  const maj = Date.parse(FICHE.n8n.maj), age = Math.max(0, Math.round((Date.now() - maj) / 6e4));
+  const proch = maj + PAS_N8N * 6e4, hm = t => {
+    const d = new Date(t);
+    return deux(d.getHours()) + ':' + deux(d.getMinutes());
+  };
+  return 'Data from the n8n workflow "Blocage": updated at ' + hm(maj) + ' (' + (age < 1 ? 'less than a minute ago' : age + ' min ago') + ') · ' + (proch > Date.now() ? 'next around ' + hm(proch) + ' (in ' + dans(proch - Date.now()) + ')' : 'next any moment now') + '.';
+}
+
+function nomAvecIp(ip) {
+  const n = nomDe(ip);
+  return n !== ip ? n + ' (' + ip + ')' : ip;
+}
+
+function conseilFiche(r, ip, v) {
+  const p = +r.dport, svc = SERVICES[p] ? ' (' + SERVICES[p] + ')' : '';
+  const de = r.cote === 'src' ? nomDe(ip) : nomDe(r.autre);
+  const vers = r.cote === 'src' ? r.sens === 'out' ? 'Internet' : nomDe(r.autre) : nomDe(ip);
+  const quoi = r.proto === 'icmp' ? 'a ping' : 'port ' + r.proto.toUpperCase() + ' ' + r.dport + svc;
+  if (r.regle_pf && (r.regle_pf.etat === 'encore' || r.regle_pf.etat === 'dessous')) return de + ' tries to reach ' + vers + ' with ' + quoi + ', ' + nb(r.n) + ' times. A pfSense Pass rule covers this refusal, but pfSense still blocks: see the orange box below to fix it.';
+  if (v === 'regle') return 'Nothing left to do for this port: one of your rules lets it through (details in the green box). The line stays visible while its old refusals are in the period, then it disappears.';
+  if (v === 'attendu') return (r.profil && r.raison.indexOf(r.profil) !== 0 ? 'Profile ' + r.profil + ': ' : '') + r.raison + '. This refusal is normal for this type of device: pfSense blocks these packets because they cross the VLANs, and everything still works. If an app does not work between ' + de + ' and ' + vers + ', say so: the profile will be reviewed.';
+  if (r.classe && r.raison && (v === 'bruit' || v === 'balayage')) return (v === 'bruit' ? 'Noise: ' : 'Scan: ') + r.raison + '. ' + (v === 'bruit' ? 'No app depends on this refusal. Nothing to do.' : 'If it is you with an app like Network Analyzer or Fing, it is normal. Otherwise, look at what this device is doing. Never open anything for a scan.');
+  if (v === 'bruit') {
+    if (r.sens === 'bc' || r.sens === 'ail') return conseil(r.sens);
+    if (r.rafale) return de + ' sent ' + nb(r.n) + ' packets to port ' + r.dport + ' of ' + vers + ' from ' + r.rafale + ' different ports at the same time. It is the signature of several services of ' + de + ' answering together a request from ' + vers + ' (the request itself went through). pfSense blocks these answers because they do not come from the port that received the request. If everything works between the two devices, there is no consequence: nothing to open.';
+    if (r.recherche) return de + ' answers a device search from ' + vers + ': at the same moment, ' + vers + ' asked the whole network "who is there?" (SSDP, mDNS…), and port ' + r.dport + ' is the one it had taken for its request. pfSense blocks the answer because it crosses the VLANs. This is normal, nothing to open, unless an app on ' + vers + ' must find ' + de + ' in the other VLAN (you would then need a relay: Avahi for mDNS).';
+    if (r.rsp && p >= 1024 && !SERVICES[p]) return de + ' answers from its port ' + r.rsp + (SERVICES[+r.rsp] ? ' (' + SERVICES[+r.rsp] + ')' : '') + ' to a request from ' + vers + ', on port ' + r.dport + ' that ' + vers + ' had chosen for its request. The request was often a device search (SSDP, mDNS) sent to the whole network; pfSense blocks the answer because it crosses the VLANs. This is normal and has no consequence, unless an app on ' + vers + ' must find the devices of the other VLAN (you would then need a relay: Avahi for mDNS).';
+    if (r.proto === 'icmp') return de + ' sent a ping to ' + vers + ' and pfSense refused it. No app depends on that. Nothing to do.';
+    if (p >= TEMPO) return 'Temporary port: often the end or the late answer of a connection already finished. No app depends on this refusal. Nothing to do.';
+    return 'Announcement or discovery of the local network' + svc + ': the device introduces itself to the others. No app depends on this refusal. Nothing to do.';
+  }
+  if (v === 'expres' && r.sens === 'gw' && !PF_ADMIN[p] && !EXPRES[p]) return de + ' tries to reach pfSense itself on ' + quoi + '. pfSense offers no service on this port: even with a rule, nothing would answer. Nothing to open. If an app on ' + de + ' does not work, it is probably looking for another device (or the router of another network).';
+  if (v === 'expres' && r.sens === 'out' && p === 53) return de + ' tries to use a DNS server on the internet (port 53) instead of the one of pfSense. It is blocked on purpose: every device must use the DNS of pfSense (filtering, VPN, logs). Nothing to do; the device falls back to the DNS of pfSense. Often a DNS written by hand in the device (8.8.8.8, 1.1.1.1) or an app that has its own.';
+  if (v === 'expres') return (r.sens === 'gw' && PF_ADMIN[p] ? de + ' tries to open the administration of pfSense (' + (SERVICES[p] || 'port ' + p) + '). It is not open to this VLAN, and that is on purpose: do not add a rule. Often an app that tests the connection or looks for the router.' : EXPRES[p]) + ' Nothing to do: your rule is doing its job.';
+  if (v === 'balayage') return (phraseBalayage(r.cote === 'src' ? ip : r.autre) || de + ' tried many different ports') + '. If it is you with an app like Network Analyzer or Fing, it is normal. Otherwise, look at what this device is doing. Never open anything for a scan.';
+  let t = de + ' tries to reach ' + vers + ' with ' + quoi + ', ' + nb(r.n) + ' times ' + (r.enr ? 'during the recording' : per === '1h' ? 'in the last hour' : 'in 24 h') + '. ';
+  if (v === 'legit') t += 'A known service that retries often: an app probably needs it. '; else if (SENSIBLES[p]) t += 'Admin port: open it only if you know who uses it and why. '; else t += 'Unknown port or too few refusals to conclude: first find which app uses this port. ';
+  if (r.sens === 'gw' && (p === 5351 || p === 1900)) {
+    const serveur = /20|serv/i.test((ETAT.vlans[r.iface] || {}).nom || r.iface) || /synology|truenas|nas|proxmox|ollama|n8n|loki/i.test(de);
+    t += serveur ? 'It is a request to open a port automatically (NAT-PMP or UPnP) coming from a server: keep it blocked, a port opened by itself to a server or a NAS would expose it to the internet. To make it stop asking, turn the option off in the device (Synology: Control Panel, External Access, Router Configuration; also turn off the automatic forwarding of QuickConnect).' : 'It is a request to open a port automatically (NAT-PMP or UPnP). For a game console only, you can turn on UPnP & NAT-PMP for this device alone (Services, UPnP & NAT-PMP), rather than a rule. For any other device, keep it blocked.';
+  } else if (r.sens === 'gw') t += 'The device asks pfSense itself for a service and pfSense refuses. Open it only if you know which pfSense service the app expects (for example DNS 53 or NTP 123).'; else t += conseil(r.sens) || '';
+  if (p >= TEMPO_LINUX && !SERVICES[p]) t += ' Port ' + p + ' changes every time (temporary port, 32768 and higher): it is often live video (WebRTC, camera in an app) or an answer. A rule on this one port would not work the next time; if it must be opened, it is a range from 32768 to 65535 between these two devices only (suggested rule).';
+  return t;
+}
+
+function regleFiche(r, ip, v) {
+  if (v !== 'legit' && v !== 'verifier') return '';
+  if (r.regle_pf && r.regle_pf.etat !== 'incertaine') return '';
+  if (![ 'vl', 'out', 'gw' ].includes(r.sens)) return '';
+  const p = r.dport;
+  if (r.sens === 'gw' && (+p === 5351 || +p === 1900)) return '';
+  const src = r.cote === 'src' ? ip : r.autre, dst = r.cote === 'src' ? r.autre : ip;
+  const vl = (ETAT.vlans[r.iface] || {}).nom || r.iface;
+  const PR = r.proto === 'icmp' ? 'ICMP' : r.proto.toUpperCase();
+  const svc = SERVICES[+p] ? ' ' + SERVICES[+p] : '';
+  const L = [ 'Firewall > Rules > ' + vl + ' > Add (arrow pointing up)', 'Action: Pass', 'Interface: ' + vl, 'Address Family: IPv4', 'Protocol: ' + PR, 'Source: Address or Alias ' + src + ' (' + nomDe(src) + ')', 'Destination: ' + (r.sens === 'out' ? 'Any' : r.sens === 'gw' ? 'This Firewall (self)' : 'Address or Alias ' + dst + ' (' + nomDe(dst) + ')') ];
+  const tempo = r.proto !== 'icmp' && +p >= TEMPO_LINUX && !SERVICES[+p];
+  if (r.proto !== 'icmp') L.push('Destination Port Range: ' + (tempo ? TEMPO_LINUX + ' to 65535' : p + ' to ' + p));
+  L.push('Description: ' + nomDe(src) + ' to ' + (r.sens === 'out' ? 'Internet' : r.sens === 'gw' ? 'pfSense' : nomDe(dst)) + ' ' + PR + (tempo ? ' ' + TEMPO_LINUX + '-65535 (temporary ports, live video)' : r.proto !== 'icmp' ? ' ' + p : '') + svc);
+  L.push(r.trk === '1000000103' ? 'Position: anywhere in the list (it is the default block: no rule to get above)' : r.trk ? 'Position: above the rule that blocks (Rule tracking ID ' + r.trk + ')' : 'Position: above the rule that blocks');
+  L.push('Then Save and Apply Changes');
+  return L.join('\n');
+}
+
+function detailFiche(r, ip, v) {
+  const vv = VERDICTS[v], regle = regleFiche(r, ip, v), id = 'regle-' + Math.abs(hash(cle(r)));
+  let att = '';
+  if (regle) att = 'Nothing is applied by itself. If you add the rule, keep it narrow (this device, this destination, ' + (+r.dport >= TEMPO_LINUX && !SERVICES[+r.dport] ? 'this port range' : 'this port') + '). ' + (r.enr ? 'Then record again while doing the same thing: this line must not come back, and the app must work.' : 'Then, in the 1 hour view, the curve of this port must drop to zero.');
+  if (+r.dport === 8009 || +r.dport === 7e3) att += (att ? ' ' : '') + 'To cast to a device in another VLAN (Chromecast, AirPlay), it must also be visible (mDNS): Services, Avahi, with the relay between the two VLANs.';
+  return `<div class="dgrid"><div>\n      <div class="conseil"><b style="color:${vv.c}">${vv.t}</b><br>${esc(conseilFiche(r, ip, v))}</div>\n      <div class="qrg"><span class="k">Rule that blocks:</span> ${esc(nomRegle(r.trk))}${r.iface ? ' · interface ' + esc((ETAT.vlans[r.iface] || {}).nom || r.iface) : ''}</div>\n      ${att ? `<div class="attention">${esc(att)}</div>` : ''}${boiteRegle(r)}\n    </div><div>${regle ? `<div class="sous">${v === 'legit' ? 'If needed, to fix this block, you can add this rule in pfSense' : 'Only if you know which app needs it, you can add this rule in pfSense'}</div>\n      <div class="regle" id="${id}">${esc(regle)}</div>\n      <button type="button" class="pil copier" data-cible="${id}">Copy the text</button>` : `<div class="sous">${r.regle_pf && (r.regle_pf.etat === 'encore' || r.regle_pf.etat === 'dessous') ? 'A rule already exists: fix it rather than adding another one (see on the left).' : r.regle_pf && r.regle_pf.etat === 'regle' ? 'A rule already exists: nothing to add.' : 'No rule to add.'}</div>`}</div></div>`;
+}
+
+function boiteRegle(r) {
+  const g = r.regle_pf;
+  if (!g) return '';
+  const hm = t => {
+    const d = new Date(t);
+    return deux(d.getHours()) + ':' + deux(d.getMinutes());
+  };
+  const cree = g.cree ? ' (created at ' + hm(g.cree) + (new Date(g.cree).toDateString() !== (new Date).toDateString() ? ' on ' + new Date(g.cree).toLocaleDateString('en-CA', {
+    day: 'numeric',
+    month: 'short'
+  }) : '') + ')' : '';
+  const passe = g.log ? 'Passes: ' + nb(g.passe_24h || 0) + ' times in 24 h, ' + nb(g.passe_1h || 0) + ' in the last hour (log of the rule).' : 'To see the passes, tick "Log packets that are handled by this rule" in this rule.';
+  if (g.etat === 'regle') return `<div class="rgl ok"><b>Fixed by your rule</b>"${esc(g.descr)}"${esc(cree)}. No refusal since. ${esc(passe)}</div>`;
+  if (g.etat === 'dessous') return `<div class="rgl encore"><b>Your rule is below the one that blocks</b>"${esc(g.descr)}"${esc(cree)} covers this refusal, but in the list of Firewall, Rules, tab ${esc((ETAT.vlans[r.iface] || {}).nom || r.iface)}, it is placed BELOW the rule that blocks (Rule tracking ID ${esc(r.trk)}). pfSense reads the rules from top to bottom and stops at the first one that matches: your rule is never read. Drag it above the rule that blocks, then Save and Apply Changes. The next run of the workflow will confirm it.</div>`;
+  if (g.etat === 'encore') return `<div class="rgl encore"><b>Still blocks despite the rule</b>"${esc(g.descr)}"${esc(cree)} covers this refusal, but pfSense blocked again at ${esc(hm(g.dernier))}. Check: 1) in Firewall, Rules, tab ${esc((ETAT.vlans[r.iface] || {}).nom || r.iface)}, that it is ABOVE the rule that blocks (Rule tracking ID ${esc(r.trk)}); 2) the protocol, the destination and the ports; 3) Apply Changes. The next run of the workflow will tell. ${esc(passe)}</div>`;
+  return `<div class="rgl"><b>Rule to confirm</b>"${esc(g.descr)}" could cover this refusal, but it uses a host name or an item that the workflow cannot link to an address.</div>`;
+}
+
+function ageLigne(r) {
+  if (!r.dernier) return null;
+  const m = Math.floor((Date.now() - r.dernier) / 6e4);
+  if (m < 15) return {
+    cls: 'actif',
+    t: 'blocking now'
+  };
+  return {
+    cls: m < 120 ? 'calme' : 'ancien',
+    t: 'quiet for ' + (m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 >= 10 ? ' ' + deux(m % 60) : ''))
+  };
+}
+
+const cle = r => [ r.cote, r.iface, r.trk, r.proto, r.autre, r.dport, r.rsp || '' ].join('|');
+
+function hash(s) {
+  let h = 0;
+  for (const c of s) h = h * 31 + c.charCodeAt(0) | 0;
+  return h;
+}
+
+function ligneFiche(r, ip, extra) {
+  const x = VERDICTS[r.v], k = cle(r), p = +r.dport;
+  const svc = r.proto === 'icmp' ? 'ping' : SERVICES[p] || (p >= TEMPO ? 'temporary port' : 'unknown');
+  const ou = r.cote === 'src' ? `<span class="tag ${r.sens}">${SENS[r.sens]}</span> ${esc(r.sens === 'out' ? 'Internet' : nomAvecIp(r.autre))}` : `<span class="tag recu">Received</span> from ${esc(nomAvecIp(r.autre))}`;
+  const ag = ageLigne(r);
+  let h = `<tr class="lf${extra}${FICHE.choisi === k ? ' choisie' : ''}${ag ? ' ' + ag.cls : ''}" data-k="${esc(k)}" tabindex="0">\n    <td data-t="Port"><span class="pnum" style="color:${x.c}">${esc(r.proto === 'icmp' ? 'ICMP' : r.proto.toUpperCase() + ' ' + r.dport)}</span></td>\n    <td data-t="Service">${esc(svc)}</td><td data-t="${r.cote === 'src' ? 'To' : 'Received from'}">${ou}</td>\n    <td data-t="Refusals"><b>${nb(r.n)}</b></td><td data-t="First · last">${premiereDerniere(r)}${ag ? `<span class="age ${ag.cls}">${ag.t}</span>` : ''}</td>\n    <td><span class="vd" style="color:${x.c};border-color:${x.c}99;background:${x.c}1a">${x.t}</span>${r.regle_pf && r.regle_pf.etat === 'encore' ? '<span class="vd encore">despite your rule</span>' : r.regle_pf && r.regle_pf.etat === 'dessous' ? '<span class="vd encore">rule in the wrong place</span>' : ''}</td></tr>`;
+  if (FICHE.choisi === k) h += `<tr class="df"><td colspan="6">${detailFiche(r, ip, r.v)}</td></tr>`;
+  return h;
+}
+
+function brancherOnglets() {
+  $('fiche').querySelectorAll('.ong').forEach(b => b.onclick = () => {
+    if (FICHE.cote === b.dataset.cote) return;
+    FICHE.cote = b.dataset.cote;
+    FICHE.choisi = null;
+    dessinerFiche();
+    if (ENR.ip === FICHE.ip && ENR.etat !== 'pret') enrRedessiner();
+  });
+}
+
+function dessinerFiche() {
+  const ip = FICHE.ip;
+  if (!ip) return;
+  const f = $('fiche'), quand = per === '1h' ? 'in the last hour' : 'in 24 hours';
+  const tous = FICHE.rows.map(r => Object.assign(r, {
+    v: verdict(r, ip)
+  }));
+  const nCote = {
+    src: tous.filter(r => r.cote === 'src' && r.v !== 'bruit').length,
+    dst: tous.filter(r => r.cote !== 'src' && r.v !== 'bruit').length
+  };
+  const rows = tous.filter(r => FICHE.cote === 'src' === (r.cote === 'src'));
+  const enEnr = ENR.ip === ip && ENR.etat === 'enr';
+  const parV = {};
+  Object.keys(VERDICTS).forEach(k => {
+    parV[k] = {
+      ports: new Set,
+      refus: 0
+    };
+  });
+  rows.forEach(r => {
+    parV[r.v].ports.add(r.proto + r.dport);
+    parV[r.v].refus += r.n;
+  });
+  const tot = rows.reduce((a, r) => a + r.n, 0);
+  const v = vlanDe(ip), vNom = v ? ETAT.vlans[v].nom : 'outside the known VLANs';
+  let h = `<div class="pan fhaut"><button type="button" class="pil retour" id="retour"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> All devices</button>\n    <div class="id"><b>${esc(nomDe(ip))}</b><span>${esc(ip)} · ${esc(vNom)}${FICHE.n8n && FICHE.n8n.type_nom ? ' · ' + esc(FICHE.n8n.type_nom) : ''}</span>${FICHE.n8n && FICHE.n8n.signe ? `<span class="signe">Type recognized by: ${esc(FICHE.n8n.signe)}${FICHE.n8n.fabricant && !/manufacturer/.test(FICHE.n8n.signe) ? ' · manufacturer: ' + esc(FICHE.n8n.fabricant) : ''}</span>` : ''}</div>\n    <div class="tot">${nb(tot)} refusals ${quand}${FICHE.cote === 'src' ? '' : ' (received)'}<br>${(n => n + (n > 1 ? ' different ports' : ' port'))(new Set(rows.map(r => r.proto + r.dport)).size)}</div></div>`;
+  h += `<div class="source">${esc(sourceFiche())}</div>`;
+  h += `<div class="pan enr" id="enr">${enrInterieur(ip)}</div>`;
+  const nomC = esc(couper(nomDe(ip), 28));
+  h += `<div class="onglets" role="tablist"><button type="button" role="tab" class="pil ong${FICHE.cote === 'src' ? ' actif' : ''}" data-cote="src" aria-selected="${FICHE.cote === 'src'}"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i> What ${nomC} tries <b>${nCote.src}</b></button><button type="button" role="tab" class="pil ong${FICHE.cote !== 'src' ? ' actif' : ''}" data-cote="dst" aria-selected="${FICHE.cote !== 'src'}"><i class="fa-solid fa-arrow-right-to-bracket" aria-hidden="true"></i> What the others try towards it <b>${nCote.dst}</b></button>\n    <span class="sous">${FICHE.cote === 'src' ? 'What can explain why an app does not work on this device.' : 'Ports of other devices: a problem is fixed on the device that tries.'}</span></div>`;
+  if (FICHE.secours) h += `<div class="alerte">Detailed reading impossible (${esc(FICHE.raison || 'Loki')}): totals only, without curve or blocking rule.</div>`;
+  if (FICHE.n8n ? FICHE.n8n.balayage : BAL[ip]) h += `<div class="verdict balaye"><b><i class="fa-solid fa-satellite-dish" aria-hidden="true"></i> Network scan</b>${esc(FICHE.n8n ? nomDe(ip) + ' tried ' + FICHE.n8n.balayage.ports + ' port' + (FICHE.n8n.balayage.ports > 1 ? 's' : '') + ' on ' + FICHE.n8n.balayage.appareils + ' device' + (FICHE.n8n.balayage.appareils > 1 ? 's' : '') : phraseBalayage(ip))}. If it is you with an app like Network Analyzer or Fing, it is normal; otherwise, look at what this device is doing.</div>`;
+  if (enEnr) {
+    h += `<div class="pan cache-enr"><i class="fa-solid fa-circle-dot" aria-hidden="true"></i> During the recording, only the refusals of the recording are shown (above). The tiles, the curve and the table of ${per === '1h' ? 'the last hour' : 'the 24 hours'} come back at the end.</div>`;
+    f.innerHTML = h;
+    brancherRetour();
+    brancherOnglets();
+    brancherEnr();
+    return;
+  }
+  h += '<div class="resume">' + Object.entries(VERDICTS).map(([k, x]) => `<div class="pan carte" style="--kc:${x.c}"><b>${parV[k].ports.size}</b><span>${x.t}<br>${parV[k].ports.size > 1 ? 'ports' : 'port'} · ${nb(parV[k].refus)} refusals</span></div>`).join('') + '</div>';
+  const sel = FICHE.choisi ? rows.find(r => cle(r) === FICHE.choisi) : null;
+  h += `<div class="pan"><div class="ptete"><h2>When it blocks</h2><span class="sous">${sel ? esc(nomPort(sel.proto, sel.dport)) : 'All ports, without the noise'} · ${per === '1h' ? 'per 5-minute slot' : 'per hour'}</span></div><div class="temps">`;
+  if (FICHE.secours) h += '<p class="vide">Curve unavailable (fallback reading).</p>'; else {
+    const base = new Array(FICHE.N).fill(0);
+    (sel ? [ sel ] : rows.filter(r => r.v !== 'bruit')).forEach(r => r.b.forEach((n, i) => {
+      base[i] += n;
+    }));
+    const mx = Math.max(1, ...base), c = sel ? VERDICTS[sel.v].c : '#5cb8ff';
+    h += `<div class="barres">${base.map((n, i) => `<div title="${etiquetteTranche(i)}: ${n} refusals" style="height:${Math.round(100 * n / mx)}%;background:${n ? c : 'transparent'};box-shadow:${n ? '0 0 8px ' + c + '88' : 'none'}"></div>`).join('')}</div>\n      <div class="axe"><span>${etiquetteTranche(0)}</span><span>${etiquetteTranche(Math.floor(FICHE.N / 2))}</span><span>now</span></div>`;
+  }
+  h += '</div></div>';
+  const vis = rows.filter(r => FICHE.bruit || r.v !== 'bruit').sort((a, b) => VERDICTS[a.v].o - VERDICTS[b.v].o || (b.dernier || 0) - (a.dernier || 0) || b.n - a.n);
+  h += `<div class="pan"><div class="ptete"><div><h2>Blocked ports · ${FICHE.cote === 'src' ? 'what ' + nomC + ' tries' : 'received from other devices'}</h2><span class="sous">Tap a line for the advice and the rule to copy; a "devices" line opens to show each device</span></div>\n    <label class="case"><input type="checkbox" id="voir-bruit" ${FICHE.bruit ? 'checked' : ''}> Show the noise (${parV.bruit.ports.size})</label></div><div class="ports">`;
+  if (!vis.length) h += `<p class="vide">${FICHE.cote === 'src' ? 'Nothing blocked ' + quand + (parV.bruit.ports.size && !FICHE.bruit ? ' (apart from noise)' : '') + '. If an app does not work on this device, the problem is not pfSense.' : 'No other device was blocked while trying to reach this device ' + quand + (parV.bruit.ports.size && !FICHE.bruit ? ' (apart from noise)' : '') + '.'}</p>`; else {
+    h += `<table class="tf"><thead><tr><th>Port</th><th>Service</th><th>${FICHE.cote === 'src' ? 'To' : 'Received from'}</th><th>Refusals</th><th>First · last</th><th>Verdict</th></tr></thead><tbody>`;
+    const grp = [], parG = {};
+    vis.forEach(r => {
+      const g = [ r.cote, r.proto, r.dport, r.v, r.cote === 'src' ? r.sens : 'recu' ].join('|');
+      if (!parG[g]) {
+        parG[g] = {
+          k: g,
+          l: []
+        };
+        grp.push(parG[g]);
+      }
+      parG[g].l.push(r);
+    });
+    let lignes = 0;
+    grp.forEach(g => {
+      if (lignes >= LIGNES_MAX) return;
+      if (g.l.length === 1) {
+        h += ligneFiche(g.l[0], ip, '');
+        lignes++;
+        return;
+      }
+      const r0 = g.l[0], x = VERDICTS[r0.v], p = +r0.dport, ouvert = FICHE.ouverts.has(g.k);
+      const svc = r0.proto === 'icmp' ? 'ping' : SERVICES[p] || (p >= TEMPO ? 'temporary port' : 'unknown');
+      const noms = g.l.map(r => r.sens === 'out' ? 'Internet' : nomDe(r.autre));
+      const n = g.l.reduce((a, r) => a + r.n, 0);
+      const bs = g.l.every(r => r.b) ? g.l[0].b.map((_, i) => g.l.reduce((a, r) => a + (r.b[i] || 0), 0)) : null;
+      const de = Math.max(...g.l.map(r => r.dernier || 0));
+      const ag = ageLigne({
+        dernier: de
+      });
+      h += `<tr class="lg${ouvert ? ' ouvert' : ''}${ag ? ' ' + ag.cls : ''}" data-g="${esc(g.k)}" tabindex="0" title="${esc(noms.join(', '))}">\n        <td data-t="Port"><i class="fa-solid fa-chevron-right fl-g" aria-hidden="true"></i><span class="pnum" style="color:${x.c}">${esc(r0.proto === 'icmp' ? 'ICMP' : r0.proto.toUpperCase() + ' ' + r0.dport)}</span></td>\n        <td data-t="Service">${esc(svc)}</td>\n        <td data-t="${FICHE.cote === 'src' ? 'To' : 'Received from'}">${r0.cote === 'src' ? `<span class="tag ${r0.sens}">${SENS[r0.sens]}</span>` : '<span class="tag recu">Received</span>'} <b class="nb-app">${r0.cote === 'src' ? '→ ' : ''}${g.l.length} devices</b> <span class="noms">${esc(noms.slice(0, 3).join(', ') + (noms.length > 3 ? ', …' : ''))}</span></td>\n        <td data-t="Refusals"><b>${nb(n)}</b></td>\n        <td data-t="First · last">${premiereDerniere({
+        b: bs
+      })}${ag ? `<span class="age ${ag.cls}">${ag.t}</span>` : ''}</td>\n        <td><span class="vd" style="color:${x.c};border-color:${x.c}99;background:${x.c}1a">${x.t}</span></td></tr>`;
+      lignes++;
+      if (ouvert) g.l.forEach(r => {
+        h += ligneFiche(r, ip, ' sous');
+      });
+    });
+    h += '</tbody></table>';
+    if (FICHE.n8n && FICHE.n8n.plus) h += `<p class="vide">The workflow keeps the 80 most important lines: ${FICHE.n8n.plus} other lines are not shown.</p>`;
+  }
+  h += `<details class="info"><summary>How the verdict is decided (fixed rules, no AI)</summary><ul>\n    <li><b style="color:#2ee6a0">Probably legitimate</b>: known service, at least ${LEGIT_MIN} refusals, in at least ${LEGIT_TRANCHES} time slots (hours in 24 h, 5 minutes in 1 h). An app that retries is an app that needs it. Never for an admin port (SSH, Telnet, RDP, VNC, databases).</li>\n    <li><b style="color:#ff9f1c">To check</b>: unknown port, admin port, or too few refusals to conclude.</li>\n    <li><b style="color:#3fd0c9">Expected (profile)</b>: the n8n workflow "Blocage" recognizes the type of each device (its name, the ports the others try on it, the manufacturer of its network card, or a private phone MAC address) and applies the profile of this type: for example, the discovery answers of Home Assistant between the VLANs. Nothing to open. Never for an admin port.</li>\n    <li><b style="color:#b6f36b">Fixed (pfSense rule)</b>: the workflow reads your pfSense rules every 5 minutes. An active Pass rule covers this refusal (interface, source, destination, protocol and port; addresses, networks and aliases included) and there was no refusal since it was created. If there are still some, the line keeps its verdict with "despite your rule": the rule is probably below the one that blocks.</li>\n    <li><b style="color:#5cb8ff">Blocked on purpose</b>: port of the list of wanted blocks (853, DNS over TLS; 53, DNS to the internet), administration of pfSense (22, 80, 443 and the port of its REST API), or a pfSense port where it offers no service (only DNS 53 and NTP 123 can get a rule to pfSense).</li>\n    <li><b style="color:#ff4fd8">Scan</b>: the device scans the network (${BAL_PORTS} ports or ${BAL_APPAREILS} devices and more); all its lines that are not legitimate are part of it.</li>\n    <li><b style="color:#c9d6ff">Noise</b>: answers to a device search (same moment as the search), answers in a burst (${RAFALE_PORTS} different source ports or more to the same high port), local network announcements (mDNS 5353, SSDP 1900, NetBIOS 137-138, LLMNR 5355, DHCP), broadcast, ping, temporary ports (49152 and higher), private addresses outside your networks. Hidden by default.</li>\n  </ul></details></div></div>`;
+  f.innerHTML = h;
+  brancherRetour();
+  $('voir-bruit').onchange = e => {
+    FICHE.bruit = e.target.checked;
+    dessinerFiche();
+  };
+  f.querySelectorAll('tr.lf').forEach(tr => {
+    const go = () => {
+      FICHE.choisi = FICHE.choisi === tr.dataset.k ? null : tr.dataset.k;
+      dessinerFiche();
+    };
+    tr.onclick = go;
+    tr.onkeydown = e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        go();
+      }
+    };
+  });
+  f.querySelectorAll('tr.lg').forEach(tr => {
+    const go = () => {
+      const g = tr.dataset.g;
+      if (FICHE.ouverts.has(g)) FICHE.ouverts.delete(g); else FICHE.ouverts.add(g);
+      dessinerFiche();
+    };
+    tr.onclick = go;
+    tr.onkeydown = e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        go();
+      }
+    };
+  });
+  brancherOnglets();
+  f.querySelectorAll('.copier').forEach(b => b.onclick = e => {
+    e.stopPropagation();
+    copier(b);
+  });
+  brancherEnr();
+}
+
+const ENR_DUREES = [ [ 3e4, '30 s' ], [ 6e4, '1 min' ], [ 18e4, '3 min' ] ], ENR_PAS = 5e3;
+
+const ENR = {
+  ip: null,
+  etat: 'pret',
+  debut: 0,
+  fin: 0,
+  rows: [],
+  choisi: null,
+  err: '',
+  minuteur: null
+};
+
+function enrDemarrer(ip, duree) {
+  enrArreter(true);
+  Object.assign(ENR, {
+    ip: ip,
+    etat: 'enr',
+    duree: duree,
+    debut: Date.now(),
+    fin: Date.now() + duree,
+    rows: [],
+    choisi: null,
+    err: ''
+  });
+  enrLire();
+  ENR.minuteur = setInterval(enrLire, ENR_PAS);
+  dessinerFiche();
+}
+
+function enrArreter(silence) {
+  if (ENR.minuteur) clearInterval(ENR.minuteur);
+  ENR.minuteur = null;
+  if (ENR.etat === 'enr') {
+    ENR.etat = 'fini';
+    ENR.fin = Math.min(ENR.fin, Date.now());
+    if (!silence) {
+      setTimeout(enrLire, 12e3);
+      dessinerFiche();
+    }
+  }
+}
+
+async function enrLire() {
+  const ip = ENR.ip;
+  if (!ip) return;
+  const maintenant = Date.now();
+  if (ENR.etat === 'enr' && maintenant >= ENR.fin) {
+    enrArreter();
+    return;
+  }
+  let res;
+  try {
+    res = await lokiPlage(FL + ' |= ",' + ip + ',"' + RE + INT + VRAI, ENR.debut - 5e3, Math.max(maintenant, ENR.fin + 2e4), null, 3e3);
+    ENR.err = '';
+  } catch (e) {
+    ENR.err = 'Loki reading impossible (' + String(e && e.message || e).slice(0, 80) + ')';
+    enrRedessiner();
+    return;
+  }
+  if (ENR.ip !== ip) return;
+  const rx = /^(?:[^,]*,){3}([^,]*),([^,]*),[^,]*,[^,]*,([^,]*),4,(?:[^,]*,){7}([^,]*),[^,]*,([^,]*),([^,]*),([^,]*),([^,]*)/;
+  const parCle = {};
+  res.forEach(st => st.values.forEach(v => {
+    const t = +v[0] / 1e6;
+    if (t < ENR.debut || t > ENR.fin + 15e3) return;
+    const m = String(v[1]).match(rx);
+    if (!m) return;
+    const l = {
+      trk: m[1],
+      iface: m[2],
+      proto: m[4],
+      src: m[5],
+      dst: m[6],
+      sport: m[7],
+      dport: m[8]
+    };
+    sansPortIcmp(l);
+    const cote = l.src === ip ? 'src' : l.dst === ip ? 'dst' : '';
+    if (!cote) return;
+    const sn = cote === 'src' ? sens(l) : 'vl';
+    const autre = cote === 'src' ? sn === 'out' ? 'Internet' : l.dst : l.src;
+    const k = [ cote, l.iface, l.proto, autre, l.dport ].join('|');
+    const r = parCle[k] || (parCle[k] = {
+      enr: true,
+      cote: cote,
+      iface: l.iface,
+      trk: l.trk,
+      proto: l.proto,
+      dport: l.dport,
+      autre: autre,
+      sens: sn,
+      b: null,
+      n: 0,
+      premier: t,
+      dernierEnr: t,
+      sports: new Set,
+      rsp: ''
+    });
+    r.n++;
+    r.premier = Math.min(r.premier, t);
+    r.dernierEnr = Math.max(r.dernierEnr, t);
+    if (l.sport) r.sports.add(l.sport);
+    if (SPORTS_REPONSE.includes(l.sport)) r.rsp = l.sport;
+  }));
+  ENR.rows = Object.values(parCle).map(r => {
+    r.rafale = r.sports.size >= RAFALE_PORTS;
+    const w = (FICHE.ip === ip ? FICHE.rows : []).find(x => x.classe && x.cote === r.cote && x.proto === r.proto && String(x.dport) === String(r.dport) && (x.autre === r.autre || r.autre === 'Internet' && x.sens === 'out'));
+    if (w) Object.assign(r, {
+      classe: w.classe,
+      raison: w.raison,
+      profil: w.profil,
+      regle_pf: w.regle_pf
+    });
+    r.v = verdict(r, ip);
+    return r;
+  }).sort((a, b) => VERDICTS[a.v].o - VERDICTS[b.v].o || a.premier - b.premier);
+  enrRedessiner();
+}
+
+function enrInterieur(ip) {
+  const nom = nomDe(ip), hm = t => {
+    const d = new Date(t);
+    return deux(d.getHours()) + ':' + deux(d.getMinutes());
+  };
+  const boutons = txt => ENR_DUREES.map(([d, t], i) => `<button type="button" class="pil${i === 1 ? ' enr-go' : ''}" data-duree="${d}">${i === 1 ? '<i class="fa-solid fa-circle-dot" aria-hidden="true"></i> ' : ''}${txt} ${t}</button>`).join('');
+  if (ENR.ip !== ip || ENR.etat === 'pret') return `<div class="enr-tete"><div><h2>Something does not work?</h2>\n      <span class="sous">An app or a game does not work on ${esc(nom)}? Tap "Record", then right away do again what does not work (open the app, the camera, the game). The page shows only what pfSense blocks for ${esc(nom)} during that time. Make sure you open the card of the device that has the problem (most often the phone or the PC).</span></div>\n      <div class="enr-btns">${boutons('Record')}</div></div>`;
+  let h = '<div class="enr-tete"><div>';
+  if (ENR.etat === 'enr') h += `<h2><span class="enr-point"></span>Recording</h2><span class="sous">Now do again what does not work on ${esc(nom)}. Time left: <b id="enr-reste">${esc(dans(ENR.fin - Date.now()))}</b>. Reading every 5 seconds. As soon as you see the line you want, tap "Stop": the lines stay.</span>`; else h += `<h2>Recording finished</h2><span class="sous">From ${esc(hm(ENR.debut))} to ${esc(hm(ENR.fin))}: ${nb(ENR.rows.reduce((a, r) => a + r.n, 0))} refusals, ${ENR.rows.length} line${ENR.rows.length > 1 ? 's' : ''}.</span>`;
+  h += '</div><div class="enr-btns">' + (ENR.etat === 'enr' ? '<button type="button" class="pil" id="enr-stop">Stop</button>' : boutons('Start again') + '<button type="button" class="pil" id="enr-fermer">Close</button>') + '</div></div>';
+  if (ENR.err) h += `<div class="alerte">${esc(ENR.err)}</div>`;
+  const autres = ENR.rows.filter(r => FICHE.cote === 'src' !== (r.cote === 'src'));
+  const lignesE = ENR.rows.filter(r => FICHE.cote === 'src' === (r.cote === 'src'));
+  if (autres.length) h += `<p class="vide">${autres.length} line${autres.length > 1 ? 's' : ''} in the other tab (${FICHE.cote === 'src' ? 'what the others try towards it' : 'what the device tries'}).</p>`;
+  if (!lignesE.length) {
+    h += `<p class="vide">${ENR.etat === 'enr' ? 'Nothing blocked for now. The refusals show up here 5 to 15 seconds later.' : 'Nothing was blocked during the recording. If the app did not work, the problem is not pfSense (or it tried nothing during these 3 minutes: start again while using it).'}</p>`;
+    return h;
+  }
+  h += '<table class="tf"><thead><tr><th>Time</th><th>Port</th><th>To or from</th><th>Refusals</th><th>Verdict</th></tr></thead><tbody>';
+  lignesE.forEach(r => {
+    const x = VERDICTS[r.v], k = 'e|' + cle(r);
+    const ou = r.cote === 'src' ? `<span class="tag ${r.sens}">${SENS[r.sens] || ''}</span> ${esc(r.sens === 'out' ? 'Internet' : nomAvecIp(r.autre))}` : `<span class="tag recu">Received</span> from ${esc(nomAvecIp(r.autre))}`;
+    h += `<tr class="le${ENR.choisi === k ? ' choisie' : ''}" data-k="${esc(k)}" tabindex="0"><td data-t="Time">${esc(hms(r.premier))}</td>\n      <td data-t="Port"><span class="pnum" style="color:${x.c}">${esc(r.proto === 'icmp' ? 'ICMP' : r.proto.toUpperCase() + ' ' + r.dport)}</span></td>\n      <td data-t="To or from">${ou}</td><td data-t="Refusals"><b>${nb(r.n)}</b></td>\n      <td><span class="vd" style="color:${x.c};border-color:${x.c}99;background:${x.c}1a">${x.t}</span></td></tr>`;
+    if (ENR.choisi === k) h += `<tr class="df"><td colspan="5">${detailFiche(r, ip, r.v)}</td></tr>`;
+  });
+  return h + '</tbody></table><p class="vide">Tap a line for the advice and the rule to copy. Start with the "Probably legitimate" and "To check" lines.</p>';
+}
+
+function enrRedessiner() {
+  const z = $('enr');
+  if (!z || !FICHE.ip) return;
+  z.innerHTML = enrInterieur(FICHE.ip);
+  brancherEnr();
+}
+
+function brancherEnr() {
+  const z = $('enr');
+  if (!z) return;
+  z.querySelectorAll('[data-duree]').forEach(b => {
+    b.onclick = () => enrDemarrer(FICHE.ip, +b.dataset.duree);
+  });
+  const st = $('enr-stop');
+  if (st) st.onclick = () => enrArreter();
+  const fe = $('enr-fermer');
+  if (fe) fe.onclick = () => {
+    enrArreter(true);
+    ENR.ip = null;
+    ENR.etat = 'pret';
+    dessinerFiche();
+  };
+  z.querySelectorAll('tr.le').forEach(tr => {
+    const go2 = () => {
+      ENR.choisi = ENR.choisi === tr.dataset.k ? null : tr.dataset.k;
+      enrRedessiner();
+    };
+    tr.onclick = go2;
+    tr.onkeydown = e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        go2();
+      }
+    };
+  });
+  z.querySelectorAll('.copier').forEach(b => b.onclick = e => {
+    e.stopPropagation();
+    copier(b);
+  });
+}
+
+function copier(b) {
+  const el = $(b.dataset.cible), texte = el.textContent;
+  const ok = () => {
+    b.textContent = 'Copied ✓';
+    setTimeout(() => {
+      b.textContent = 'Copy the text';
+    }, 1600);
+  };
+  const secours = () => {
+    try {
+      const r = document.createRange();
+      r.selectNodeContents(el);
+      const s = getSelection();
+      s.removeAllRanges();
+      s.addRange(r);
+      if (document.execCommand('copy')) ok(); else b.textContent = 'Text selected: copy it';
+    } catch (e) {
+      b.textContent = 'Text selected: copy it';
+    }
+  };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(texte).then(ok, secours); else secours();
+}
+
+function ipDeAdresse() {
+  const p = new URLSearchParams(location.search).get('appareil');
+  return ipValide(p) ? p : null;
+}
+
+function brancherRetour() {
+  const b = $('retour');
+  if (b) b.onclick = retour;
+}
+
+function retour() {
+  enrArreter(true);
+  ENR.ip = null;
+  ENR.etat = 'pret';
+  if (history.state && history.state.depuisArbre) history.back(); else {
+    history.replaceState(null, '', location.pathname);
+    montrer(null);
+  }
+}
+
+function chercherAppareil(ip) {
+  if (!ipValide(ip)) return;
+  history.pushState({
+    appareil: ip,
+    depuisArbre: true
+  }, '', location.pathname + '?appareil=' + ip);
+  montrer(ip);
+}
+
+async function montrer(ip) {
+  const f = $('fiche'), a = $('vue-arbre');
+  if (!ip) {
+    FICHE.ip = null;
+    FICHE.jeton++;
+    f.hidden = true;
+    a.hidden = false;
+    $('b-int').hidden = false;
+    return;
+  }
+  if (FICHE.ip !== ip) {
+    FICHE.choisi = null;
+    FICHE.cote = 'src';
+    FICHE.ouverts = new Set;
+  }
+  FICHE.ip = ip;
+  a.hidden = true;
+  f.hidden = false;
+  $('b-int').hidden = true;
+  f.innerHTML = `<div class="pan fhaut"><button type="button" class="pil retour" id="retour"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> All devices</button><div class="id"><b>${esc(nomDe(ip))}</b><span>${esc(ip)} · reading…</span></div></div>`;
+  brancherRetour();
+  HOTE.scrollIntoView({
+    block: 'start'
+  });
+  if (await chargerFiche(ip) && FICHE.ip === ip) dessinerFiche();
+}
+
+window.addEventListener('popstate', () => montrer(ipDeAdresse()));
+
+let file = [], pos = 0;
+
+function prochainTir() {
+  if (document.hidden || FICHE.ip) return;
+  if (pos >= file.length) {
+    const depuis = per === '1h' ? Date.now() - ARBRE_5M : 0;
+    file = ETAT.evts.filter(e => e.t >= depuis).slice(0, 60).reverse();
+    if (!file.length) file = lignesArbre().slice().sort((a, b) => b.n - a.n).slice(0, 12);
+    pos = 0;
+  }
+  const l = file[pos++];
+  if (l && (POS[l.src] || l.sens === 'in')) tir(l);
+}
+
+function etat() {
+  const s = document.getElementById('status'), sp = s.querySelector('span');
+  const nbErr = ETAT.erreurs.length;
+  s.className = 'online' + (nbErr ? ' degraded' : '');
+  sp.textContent = nbErr ? 'Partial data' : 'Data up to date';
+  $('alertes').innerHTML = nbErr ? '<div class="alerte">Reading partly impossible: ' + esc(ETAT.erreurs.join(' · ')) + '</div>' : '';
+  document.getElementById('updated').textContent = 'Read from Loki at ' + hms(Date.now()) + ' · ' + nb(ETAT.lignes.length) + ' device, destination and port combinations · names: pfSense DHCP leases and the NOMS list';
+}
+
+const PAS_PAGE = 12e4;
+
+let enScan = false;
+
+async function majN8n() {
+  try {
+    const r = await fetch(URL_N8N, {
+      cache: 'no-store'
+    });
+    const d = await r.json();
+    ETAT.n8nMaj = d && d.ok ? Date.parse(d.maj) : 0;
+  } catch (e) {
+    ETAT.n8nMaj = 0;
+  }
+}
+
+function dans(ms) {
+  const s = Math.max(0, Math.round(ms / 1e3));
+  return s < 60 ? s + ' s' : Math.floor(s / 60) + ' min ' + deux(s % 60) + ' s';
+}
+
+function afficherCompte() {
+  const hm = t => {
+    const d = new Date(t);
+    return deux(d.getHours()) + ':' + deux(d.getMinutes());
+  };
+  const c = $('compte');
+  if (c && ETAT.luA) {
+    let t = per === '1h' && ETAT.arbreA ? 'Tree: refusals of the last 5 minutes (a refusal stays 5 min after its last pass) · read at ' + hm(ETAT.arbreA) : 'Tree read from Loki at ' + hm(ETAT.luA);
+    if (ETAT.n8nMaj) {
+      const p = ETAT.n8nMaj + PAS_N8N * 6e4 - Date.now();
+      t += ' · n8n workflow: updated at ' + hm(ETAT.n8nMaj) + ', next run ' + (p > 0 ? 'in ' + dans(p) : 'any moment now');
+    }
+    c.textContent = t;
+  }
+  const bs = $('b-scan');
+  if (bs && !enScan && ETAT.luA) {
+    const prochaine = per === '1h' && ETAT.arbreA ? ETAT.arbreA + PAS_ARBRE : ETAT.luA + PAS_PAGE;
+    const r = Math.max(0, Math.round((prochaine - Date.now()) / 1e3));
+    bs.querySelector('span').textContent = 'Scan · ' + Math.floor(r / 60) + ':' + deux(r % 60);
+    bs.title = 'Read the refusals from Loki right now (otherwise: next reading in ' + dans(prochaine - Date.now()) + ')';
+  }
+  const sf = OMBRE.querySelector('#fiche .source');
+  if (sf && FICHE.ip) sf.textContent = sourceFiche();
+  const er = $('enr-reste');
+  if (er && ENR.etat === 'enr') er.textContent = dans(ENR.fin - Date.now());
+}
+
+async function tout() {
+  ETAT.luA = Date.now();
+  majN8n().then(afficherCompte);
+  await charger();
+  await chargerJournal();
+  if (per === '1h') await chargerArbre5(); else ETAT.lignes5 = null;
+  trouverBalayages();
+  dessinerBalayages();
+  dessinerArbre();
+  dessinerKpis();
+  dessinerTop();
+  dessinerJournal();
+  dessinerApps();
+  etat();
+  const df = OMBRE.querySelector('.defile');
+  if (df && df.scrollWidth > df.clientWidth && !df.dataset.centre) {
+    df.scrollLeft = (df.scrollWidth - df.clientWidth) / 2;
+    df.dataset.centre = '1';
+  }
+  if ($('q').value) chercherPort($('q').value);
+  if (FICHE.ip) {
+    const ip = FICHE.ip;
+    if (await chargerFiche(ip) && FICHE.ip === ip) dessinerFiche();
+  }
+}
+
+let minPage = 0, minArbre = 0;
+
+function planifier() {
+  clearTimeout(minPage);
+  clearTimeout(minArbre);
+  minPage = setTimeout(async () => {
+    await tout();
+    planifier();
+  }, PAS_PAGE);
+  const boucleArbre = () => {
+    minArbre = setTimeout(async () => {
+      await majArbre();
+      boucleArbre();
+    }, PAS_ARBRE);
+  };
+  boucleArbre();
+}
+
+$('b-scan').onclick = async () => {
+  if (enScan) return;
+  enScan = true;
+  const b = $('b-scan');
+  b.setAttribute('aria-busy', 'true');
+  b.querySelector('span').textContent = 'Scan…';
+  try {
+    await tout();
+  } finally {
+    planifier();
+    b.removeAttribute('aria-busy');
+    b.querySelector('span').textContent = 'Scan';
+    enScan = false;
+  }
+};
+
+OMBRE.querySelectorAll('[data-per]').forEach(b => b.onclick = () => {
+  per = b.dataset.per;
+  OMBRE.querySelectorAll('[data-per]').forEach(x => {
+    x.classList.toggle('actif', x === b);
+    x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+  });
+  tout().then(planifier);
+});
+
+$('b-int').onclick = () => {
+  avecInternet = !avecInternet;
+  $('b-int').setAttribute('aria-pressed', avecInternet ? 'true' : 'false');
+  dessinerTop();
+  if ($('q').value) chercherPort($('q').value);
+};
+
+$('go').onclick = () => chercherPort($('q').value);
+
+$('q').addEventListener('keydown', e => {
+  if (e.key === 'Enter') chercherPort($('q').value);
+});
+
+(async () => {
+  await chargerNoms();
+  await tout();
+  if (ipDeAdresse()) montrer(ipDeAdresse());
+  planifier();
+  if (!reduit) setInterval(prochainTir, 2400);
+  setInterval(afficherCompte, 1e3);
+})();
+</script>
+<script src="./js/clock.js"></script>
+<script>
+// Header "Blocking · Refusals inside the house" (the bar is built by js/neon.js)
+(function () {
+  const poser = () => {
+    const t = document.querySelector('.hero .n-titre'), n = document.querySelector('.hero .n-nom');
+    if (!t || !n) return false;
+    t.textContent = 'Blocking'; n.textContent = 'Refusals inside the house'; return true;
+  };
+  if (!poser()) { const o = new MutationObserver(() => { if (poser()) o.disconnect(); }); o.observe(document.body, { childList: true, subtree: true }); }
+})();
+</script>
+</body>
+</html>

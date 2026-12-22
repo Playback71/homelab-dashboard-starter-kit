@@ -1,0 +1,89 @@
+{
+  "name": "Électricité",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "id": "e1ec0001-0000-4000-8000-000000000001",
+      "name": "Chaque heure",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -48,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "path": "electricite",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "e1ec0001-0000-4000-8000-000000000002",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -64,
+        320
+      ],
+      "webhookId": "e1ec0001-0000-4000-8000-0000000000a1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Relever électricité : v2026.12.22-1 (starter kit) : first version in the kit (same code as the original v2026.12.09-1, comments in English)\n// Power of a UniFi UPS (UPS 2U) read in UniFi Network (classic API, same key as the check_unifi node of Verifier system),\n// one reading kept per hour for 40 days. Used by the \"Power\" card and window of index-neon.html and supervision-neon.html.\n// Two triggers come here:\n//  - \"Chaque heure\" (every hour): reads the power and adds it to the readings (workflow memory);\n//  - \"Webhook\" (GET /webhook/electricite, Nginx relay /electricite/): reads the power right now and returns\n//    the readings to the card, without saving anything.\n// Field read: vbms_table.battpool.device_total_power_output (W) of the device with model USWDA25 (UPS 2U).\n// No UniFi UPS? The card shows \"unavailable\"; ask Claude to read another source (smart plug, Home Assistant sensor...).\n// IMPORTANT: the memory is only saved when the workflow is published (not with \"Execute workflow\" in the editor).\n// kWh and cost are computed in the page (js/electricite.js: set your price per kWh there).\n\n// ---- Settings: paste the key of the check_unifi node (X-API-Key header) here, never in a chat ----\nconst URL_CLOUDKEY = 'https://IP_PRIVEE_3';\nconst CLE_API = 'A_REMPLIR';\n// ---------------------------------------------------------------------------------------------------\nconst JOURS_GARDES = 40;   // older readings are deleted\n\nconst viaWebhook = !!($input.first().json && $input.first().json.headers);\nconst maintenant = { w: null, batterie: null, sur_batterie: null, lu_a: new Date().toISOString(), erreur: null };\n\ntry {\n  const r = await this.helpers.httpRequest({\n    method: 'GET', url: URL_CLOUDKEY + '/proxy/network/api/s/default/stat/device',\n    headers: { 'X-API-Key': CLE_API, Accept: 'application/json' },\n    skipSslCertificateValidation: true, json: true, timeout: 20000,\n  });\n  const liste = Array.isArray(r && r.data) ? r.data : [];\n  const ups = liste.find(d => d.model === 'USWDA25') || liste.find(d => /ups/i.test(String(d.name || '')));\n  if (!ups) throw new Error('UPS not found in UniFi Network');\n  const vb = ups.vbms_table || {};\n  const bp = vb.battpool || {};\n  const w = Number(bp.device_total_power_output);\n  if (!isFinite(w)) throw new Error('power unreadable (vbms_table.battpool.device_total_power_output missing)');\n  maintenant.w = Math.round(w);\n  maintenant.batterie = typeof bp.batteryLevel === 'number' ? bp.batteryLevel : null;\n  maintenant.sur_batterie = vb.is_battery_mode === true;\n} catch (e) {\n  maintenant.erreur = String(e && e.message ? e.message : e).slice(0, 150);\n}\n\nconst memoire = $getWorkflowStaticData('global');\nlet releves = Array.isArray(memoire.releves) ? memoire.releves : [];   // [[hour in ms, watts], ...]\n\nif (!viaWebhook && maintenant.w !== null) {\n  const heure = Math.floor(Date.now() / 3600000) * 3600000;   // start of the hour\n  const limite = Date.now() - JOURS_GARDES * 86400000;\n  releves = releves.filter(x => x[0] !== heure && x[0] >= limite);\n  releves.push([heure, maintenant.w]);\n  releves.sort((a, b) => a[0] - b[0]);\n  memoire.releves = releves;\n}\n\nreturn [{ json: { version: 'v2026.12.22-1', maintenant, releves } }];\n"
+      },
+      "id": "e1ec0001-0000-4000-8000-000000000003",
+      "name": "Relever électricité",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        192
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Chaque heure": {
+      "main": [
+        [
+          {
+            "node": "Relever électricité",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Relever électricité",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "saveDataSuccessExecution": "none"
+  },
+  "versionId": "e1ec0001-0000-4000-8000-0000000000b1",
+  "meta": {},
+  "nodeGroups": [],
+  "id": "ElectriciteKit01",
+  "tags": []
+}
