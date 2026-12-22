@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- menaces-neon.html : v2026.12.22-2 : "Blocking" tab in the menu ; v2026.12.22-1 : Live threats page in the Neon style (hand-made page, kept as it is by scripts/make_style.py): Neon header ("Threats · Global view", short status with the details in a tooltip), threat level, 5 number cards with a curve and a trend, see-through 3D globe, threat details, attack types, top countries, most targeted ports, pfSense / Snort / pfBlockerNG status, display mode (screensaver). Data: /carte-menaces/ (n8n workflow "Carte des menaces"), /loki-api/ (Loki), /pfs-api/ (pfSense REST API), /trafic-wan/ (n8n workflow "Trafic WAN"). Edit WAN_INTERFACE (WAN interface name in the pfSense log), HOME (fallback position of the house on the globe) and LOCALE for your setup. Written by Claude (Anthropic) for the MY HOMELAB project - December 2026 -->
+<!-- menaces-neon.html : v2026.12.22-3 : English punctuation in a tooltip, "Admin ports" window title in English ; v2026.12.22-2 : "Blocking" tab in the menu ; v2026.12.22-1 : Live threats page in the Neon style (hand-made page, kept as it is by scripts/make_style.py): Neon header ("Threats · Global view", short status with the details in a tooltip), threat level, 5 number cards with a curve and a trend, see-through 3D globe, threat details, attack types, top countries, most targeted ports, pfSense / Snort / pfBlockerNG status, display mode (screensaver). Data: /carte-menaces/ (n8n workflow "Carte des menaces"), /loki-api/ (Loki), /pfs-api/ (pfSense REST API), /trafic-wan/ (n8n workflow "Trafic WAN"). Edit WAN_INTERFACE (WAN interface name in the pfSense log), HOME (fallback position of the house on the globe) and LOCALE for your setup. Written by Claude (Anthropic) for the MY HOMELAB project - December 2026 -->
 
 <html lang="en" class="neon">
 <head>
@@ -1610,7 +1610,7 @@ function rendreKpis() {
     return '<button type="button" class="pan carte kpi" data-kpi="' + o.k + '" aria-label="' + esc(o.t + ': ' + val + '. Open the history') + '" style="--kc:' + o.c + ';--kb:' + hexA(o.c, .55) + ';--kg:' + hexA(o.c, .22) + ';--kgi:' + hexA(o.c, .08) + '">' + '<span class="l1"><i class="fa-solid ' + o.i + ' ic" aria-hidden="true"></i><span class="vals"><span class="v">' + val + '</span>' + (tr.txt ? '<span class="tr" style="color:' + tr.c + '" title="Compared with ' + comp + ': ' + esc(x.avant == null ? '' : nb(x.avant)) + '">' + tr.txt + '</span>' : '') + '</span></span>' + '<span class="t">' + esc(o.t) + (o.sous ? '<small>' + esc(o.sous) + '</small>' : '') + '</span><span class="sp">' + (o.k === 'pays' ? miniCarte() : courbeSvg(o.k, o.c, x.courbe)) + '</span></button>';
   }).join('');
   const c = KPI[per];
-  if (c && c.erreur) $('kpis').title = 'Loki : ' + c.erreur; else $('kpis').removeAttribute('title');
+  if (c && c.erreur) $('kpis').title = 'Loki: ' + c.erreur; else $('kpis').removeAttribute('title');
 }
 
 function rendreFil() {
@@ -2328,7 +2328,7 @@ function fenIps(f) {
 function fenPortes(f) {
   const S = D && D.sensibles || null;
   coque({
-    titre: "Portes d'administration (24 h)",
+    titre: 'Admin ports (24 h)',
     sous: 'Every IP that tried an admin port (SSH, Telnet, RDP…), even once. All blocked by pfSense.',
     c: '#ffb054',
     large: true
