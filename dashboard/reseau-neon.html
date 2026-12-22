@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- reseau-neon.html : v2026.12.22-1 : Network page in the Neon style (hand-made page): topology Internet -> pfSense -> 2 switches -> VLANs (state from Uptime Kuma, devices per VLAN from the pfSense DHCP leases), WAN traffic (n8n workflow Trafic WAN), security gauges (pfSense API), Kuma ping lines (1 h, 24 h, 7 d, 30 d), Internet diagnosis and recent outages (n8n workflow Journal des pannes). Kuma monitors are found by name in the status page "homelab": "Google", "pfSense", names with "Pro Max-1" / "Pro Max-2", "modem", "ISP", "NordVPN". Edit the VLAN boxes (labels and the VLANS list in the script) to match your network. Written by Claude (Anthropic) for the MY HOMELAB project - December 2026 -->
+<!-- reseau-neon.html : v2026.12.22-2 : "Blocking" tab in the menu ; v2026.12.22-1 : Network page in the Neon style (hand-made page): topology Internet -> pfSense -> 2 switches -> VLANs (state from Uptime Kuma, devices per VLAN from the pfSense DHCP leases), WAN traffic (n8n workflow Trafic WAN), security gauges (pfSense API), Kuma ping lines (1 h, 24 h, 7 d, 30 d), Internet diagnosis and recent outages (n8n workflow Journal des pannes). Kuma monitors are found by name in the status page "homelab": "Google", "pfSense", names with "Pro Max-1" / "Pro Max-2", "modem", "ISP", "NordVPN". Edit the VLAN boxes (labels and the VLANS list in the script) to match your network. Written by Claude (Anthropic) for the MY HOMELAB project - December 2026 -->
 
 <html lang="en">
 <head>
@@ -202,6 +202,7 @@ footer{grid-column:1/-1;text-align:center;color:var(--doux);font-size:14px}
     <a href="proxmox-neon.html"><i class="fa-solid fa-cube"></i> Proxmox</a>
     <a href="pfsense-neon.html"><i class="fa-solid fa-shield-halved"></i> pfSense</a>
     <a href="menaces-neon.html"><i class="fa-solid fa-crosshairs"></i> Threats</a>
+    <a href="blocage-neon.html"><i class="fa-solid fa-ban"></i> Blocking</a>
     <a href="documentation-neon.html"><i class="fa-solid fa-book"></i> Documentation</a>
   </nav>
   <div class="horloge verre"><span id="clock">00:00:00</span><span id="date"></span></div>

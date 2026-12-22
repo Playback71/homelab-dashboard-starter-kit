@@ -1,5 +1,16 @@
 VERSIONS.txt : log of every change to the dashboard (example)
 
+2026-12-22  v2026.12.22-2
+-------------------------
+New page "Blocking" (blocage.html): what pfSense refuses inside the house (between VLANs, to pfSense, out to the
+internet), with a verdict for each blocked port (fixed rules, never the AI) and the pfSense rule to copy when needed.
+       - blocage.html v2026.12.22-2 (and blocage-aurora.html, blocage-light.html rebuilt by scripts/make_style.py);
+         blocage-neon.html v2026.12.22-2, made by hand.
+       - n8n/Blocage.json (new): workflow "Blocage", every 5 minutes; reads Loki and the pfSense API (read only).
+         Paste your pfSense API key in the node "Collecter blocage" (PFSENSE_KEY), never in a chat.
+       - nginx-example/default.conf v2026.12.22-2: relay /blocage-data/.
+       - "Blocking" tab in the menu of every page; scripts/make_style.py v2026.12.22-2.
+
 2026-12-22  v2026.12.22-1
 -------------------------
 New style "Neon" (the most polished style of the dashboard), and the Power, Batteries and UPS cards.
