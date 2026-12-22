@@ -20,10 +20,10 @@ n8n workflows behind the morning report.
 ## Four looks, one dashboard — Neon in the spotlight
 
 <p align="center">
-  <img src="screenshots/styles.png" alt="The same home page in the three other styles: Classic (dark NOC theme), Aurora (dark frosted glass) and Light (white)" width="100%">
+  <img src="screenshots/styles-others.png" alt="The same home page in the three other styles: Classic (dark NOC theme), Aurora (dark frosted glass) and Light (white)" width="100%">
 </p>
 
-The big screenshot at the top is **Neon**; above are the three other looks. Every page comes in four styles, with the **same data and the same scripts** — you switch with one click
+The big screenshot at the top is **Neon**; the image just above shows the three other looks. Every page comes in four styles, with the **same data and the same scripts** — you switch with one click
 (buttons in the top bar of the classic pages, links at the bottom of the side menu in the other three).
 **Neon** is the newest and the most polished: glowing panels, big rings and numbers, and every page made
 to fit one 1920×1080 screen.
