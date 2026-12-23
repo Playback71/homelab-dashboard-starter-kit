@@ -125,7 +125,9 @@ WHAT TO CHANGE FIRST
   found by NAME (pfSense, "NordVPN (tunnel)", "ISP (WAN)", "USW Pro Max-1"...). Rename them, or change the names in the code.
 - The Internet diagnosis chain (reseau.html, const CHAINE): one entry per link, from the bottom
   (your switch) to the top (the Internet or your VPN). Keep only the links you have.
-- The network map (reseau.html, rows 1 to 5): your own devices.
+- The network map (reseau.html, rows 1 to 5): your own devices. In reseau-neon.html, the 5 boxes under the
+  switches are your most important devices: edit their name, small line, icon and data-monitor (part of the
+  Uptime Kuma monitor name) so each box shows the state of your own device.
 - Thresholds: rack temperature 30 / 35 °C (supervision.html), disks and backups (js/sante.js),
   attempts to watch (pfsense.html, SURV). They must match the fixed rules of your n8n report.
 - echeances.json: your own deadlines (domain, certificates) and restore tests.

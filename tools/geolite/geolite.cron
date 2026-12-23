@@ -1,0 +1,3 @@
+# geolite : v2026.12.22-4 (starter kit) : update of the GeoLite2 databases every Wednesday and Saturday at 5:17
+# (MaxMind rebuilds them on Tuesday and Friday). Copy to /etc/cron.d/geolite
+17 5 * * 3,6 root /usr/local/bin/geolite-update.sh >> /var/log/geolite-update.log 2>&1

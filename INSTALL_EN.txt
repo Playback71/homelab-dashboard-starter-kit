@@ -1,6 +1,6 @@
 MY HOMELAB - STARTER KIT : INSTALLATION GUIDE
 ==============================================
-Version: v2026.12.22-3
+Version: v2026.12.22-4
 
 This kit comes from a working homelab: a home-made dashboard plus a morning report written
 by a local AI that diagnoses problems and proposes fixes with copy-paste commands.
@@ -211,6 +211,10 @@ Optional - the threat map (menaces.html), workflow Carte_des_menaces.json:
     Generate new license key. Put your Account ID and the key in the "Collecter menaces" node
     (MAXMIND, compte and cle). The free web service allows 1,000 lookups a day; the workflow
     keeps every location 30 days and stops at 900 a day;
+  - better (recommended): keep the free GeoLite2 databases at home with the small service of
+    tools/geolite (see tools/geolite/README_GEOLITE.txt), then set GEOLOCAL in the same node
+    (for example 'http://<machine IP>:9837'): no daily limit, no IP sent to MaxMind, and your
+    MaxMind key can leave n8n (it stays only on that machine, to download the databases);
   - in the same node, set MAISON (name and coordinates of your CITY centre, never your address),
     LANGUE ('en' or 'fr'), INTERFACE_WAN (your WAN interface name in the firewall logs) and,
     if needed, IGNORER (networks to hide, for example your VPN provider);

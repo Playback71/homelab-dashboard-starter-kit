@@ -104,7 +104,9 @@ way to adapt it is with Claude, step by step — see `2_PROMPT_FOR_CLAUDE.txt`.
 - **Live threat map**: every connection the firewall blocks on the WAN, and every Snort alert
   from the internet, drawn on a 3D globe as an arc from the attacker to the house. Live view
   (last 15 minutes replayed), last hour and last 24 hours, top countries and ports, an
-  AbuseIPDB link for each IP. Located with the free MaxMind GeoLite service; your own
+  AbuseIPDB link for each IP. Located with the free MaxMind GeoLite2 data: either the web service
+  (1,000 lookups a day) or, better, the free databases kept at home by a small service
+  (`tools/geolite`: no daily limit, no IP sent out, no key in n8n); your own
   devices (WireGuard) are hidden automatically, and a line under the map says how many.
   Each IP gets a label and a type from fixed rules (never the AI): **late replies** (replies to
   your own devices that arrive after the connection is over, hidden by default), **research
@@ -130,7 +132,7 @@ way to adapt it is with Claude, step by step — see `2_PROMPT_FOR_CLAUDE.txt`.
 </p>
 
 <p align="center">
-  <img src="screenshots/network-diagnosis.png" alt="Network page in the Neon style: topology from the internet to the VLANs, Uptime Kuma ping and availability, WAN traffic, security, Internet diagnosis and recent outages" width="100%">
+  <img src="screenshots/network-diagnosis.png" alt="Network page in the Neon style: topology from the internet to your most important devices with their state, Uptime Kuma ping and availability, WAN traffic, security, Internet diagnosis and recent outages" width="100%">
   <br><sub><b>Network and Internet diagnosis</b> — the topology from the internet down to each VLAN, the ping of the key links, and the 30-day outage log with the exact order devices dropped and came back. The diagnosis names the lowest failing link as the cause, not the devices it hides.</sub>
 </p>
 
@@ -203,6 +205,7 @@ n8n/                           the 12 n8n workflows, cleaned
    Electricite.json                power of the UPS, one reading per hour, for the Power card (optional)
    Blocage.json                    Blocking page data: device types and verdicts (Loki + pfSense API)
 tools/n8n-version.py           small service for the n8n version check of the morning report (+ .service file)
+tools/geolite/                 optional local GeoLite2 service for the threat map — see tools/geolite/README_GEOLITE.txt
 android/                       optional Android app (WebView) — see android/README.md
 UPDATE.txt                     how to update an installed kit without losing your work
 updater/                       kit-updater: update an installed kit, keep your changes — see updater/README.md
