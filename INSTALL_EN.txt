@@ -1,6 +1,6 @@
 MY HOMELAB - STARTER KIT : INSTALLATION GUIDE
 ==============================================
-Version: v2026.12.22-4
+Version: v2026.12.23-2
 
 This kit comes from a working homelab: a home-made dashboard plus a morning report written
 by a local AI that diagnoses problems and proposes fixes with copy-paste commands.
@@ -244,9 +244,12 @@ Optional - the Blocking page (blocage.html), workflow Blocage.json:
   - import Blocage.json; in the "Collecter blocage" node, set LOKI, PFSENSE and WAN, and paste your
     pfSense API key in PFSENSE_KEY (the same read-only key as check_pfsense_logs); Publish;
   - add the /blocage-data/ relay (see the Nginx example);
-  - at the top of the page script, set WAN, NOMS (names of your devices) and VLAN_DEFAUT (your VLAN
-    interfaces). The page still works without the workflow (verdicts read directly from Loki), with
-    fewer details.
+  - at the top of dashboard/js/blocage.js (the code of the page, shared by the 4 styles), set WAN,
+    NOMS (names of your devices) and VLAN_DEFAUT (your VLAN interfaces). The page still works without
+    the workflow (verdicts read directly from Loki), with fewer details;
+  - optional: the pfBlockerNG (blocked domain names) and Snort sections of the device card need their
+    lines in Loki: follow tools/loki/README_DNSBL_SNORT.txt (syslog-ng on pfSense, one Alloy block, and
+    one box to tick in the pfSense remote logging). Without them, these sections stay hidden.
 
 Optional - Power, Batteries and UPS (Neon pages), workflow Electricite.json:
   - Power card: import Electricite.json, paste the key of the check_unifi node in the "Relever

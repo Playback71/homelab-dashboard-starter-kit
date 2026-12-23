@@ -1,5 +1,26 @@
 VERSIONS.txt : log of every change to the dashboard (example)
 
+2026-12-23  v2026.12.23-2
+-------------------------
+Blocking page: one section per source in the device card, pfBlockerNG and Snort added.
+       - blocage.html and blocage-neon.html v2026.12.23-2 (blocage-aurora.html and blocage-light.html made by
+         make_style.py): the device card has one section per source, each can be folded (the page remembers
+         your choice; a section that holds an action opens by itself): "pfSense firewall" (To look at,
+         Normal, Ignored), "pfBlockerNG (domain names)" and "Snort (alerts)" ; the answer box at the top also
+         counts the blocked domains and the Snort alerts ; "Find what blocks" (recording) lists them too.
+       - js/blocage.js (new): all the code of the page, moved out of the 4 pages (the same for the 4 styles) ;
+         images/blocage-out.webp and blocage-in.webp (new): the OUT / IN icons, before written inside the code.
+         The pages look the same. Settings (WAN, NOMS, VLAN_DEFAUT) are now at the top of js/blocage.js.
+         If you had changed WAN, NOMS or VLAN_DEFAUT inside blocage.html, set them again in js/blocage.js.
+       - n8n/Blocage.json, node "Collecter blocage" v2026.12.23-2: reads the pfBlockerNG DNSBL lines
+         ({job="dnsbl"}) and the Snort alerts ({job="syslog", app="snort"}) in Loki, per device (result.dnsbl,
+         result.snort) ; node "Lire blocage" v2026.12.23-2: returns them in the device card, even for a device
+         with no firewall refusal.
+       - tools/loki/README_DNSBL_SNORT.txt (new): how to send the pfBlockerNG DNSBL log to Loki (syslog-ng
+         package, one Alloy block, port 28105 UDP) and the Snort alerts (tick "General Authentication Events"
+         in the pfSense remote logging). Optional: without these lines, the two sections stay hidden.
+       - README.md and INSTALL_EN.txt: Blocking page text. Screenshots blocking-card.png redone (sample data).
+
 2026-12-23  v2026.12.23-1
 -------------------------
 Blocking page: clearer verdicts and less noise.

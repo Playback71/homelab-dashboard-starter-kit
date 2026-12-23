@@ -79,6 +79,9 @@ way to adapt it is with Claude, step by step — see `2_PROMPT_FOR_CLAUDE.txt`.
   Lines that need an action blink; information-only lines stay still. A device that knocks on the same
   unknown port of many devices is shown as a "Device search" (antivirus or app network scans), and the
   5 top cards open a small list of what they count.
+  The device card has one section per source, each one can be folded: the pfSense firewall, the
+  domain names blocked by pfBlockerNG (an app that retries nonstop is flagged) and the Snort alerts
+  (with a ready-to-paste suppress line). The last two are optional — see tools/loki/README_DNSBL_SNORT.txt.
 - **One dashboard for 20+ systems**, sorted into categories (network, storage, hosts,
   security, updates). Fixed rules decide OK / WARN / CRIT — the AI never decides a status.
 - **A morning report** built every night by a local model (Ollama). It only receives
@@ -187,7 +190,7 @@ INSTALL_EN.txt                 full installation guide (start here)
 dashboard/                     the 9 dashboard web pages (HTML/CSS/JS), in English
    *-neon.html                     the same 9 pages in the Neon style (made by hand; the journal is built)
    *-aurora.html, *-light.html     the same 9 pages in the Aurora and Light styles (built, don't edit)
-   blocage.html                    the Blocking page (refusals inside the house)
+   blocage.html                    the Blocking page (refusals inside the house); its code is in js/blocage.js
    menaces.html                    the threat map (js/lib/ and data/world-110m.json go with it)
    css/neon.css, css/aurora.css, css/light.css   the three extra styles (js/neon.js, js/aurora.js, js/light.js go with them)
    js/electricite.js, js/piles.js, js/ups-etat.js  Power, Batteries and UPS cards (optional)
@@ -209,6 +212,7 @@ n8n/                           the 12 n8n workflows, cleaned
    Blocage.json                    Blocking page data: device types and verdicts (Loki + pfSense API)
 tools/n8n-version.py           small service for the n8n version check of the morning report (+ .service file)
 tools/geolite/                 optional local GeoLite2 service for the threat map — see tools/geolite/README_GEOLITE.txt
+tools/loki/                    optional: pfBlockerNG DNSBL and Snort alerts in Loki for the Blocking page — see tools/loki/README_DNSBL_SNORT.txt
 android/                       optional Android app (WebView) — see android/README.md
 UPDATE.txt                     how to update an installed kit without losing your work
 updater/                       kit-updater: update an installed kit, keep your changes — see updater/README.md
