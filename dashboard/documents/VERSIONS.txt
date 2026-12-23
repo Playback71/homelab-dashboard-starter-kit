@@ -1,5 +1,22 @@
 VERSIONS.txt : log of every change to the dashboard (example)
 
+2026-12-22  v2026.12.22-4
+-------------------------
+Network page (Neon): the boxes under the switches now show your 5 most important devices with their state in
+Uptime Kuma (green "Online", red box "Offline") instead of the number of DHCP leases per VLAN.
+       - reseau-neon.html v2026.12.22-4: example boxes CloudKey+, UNVR, Home Assistant, Nextcloud (under
+         USW Pro Max-1) and JetKVM (under USW Pro Max-2) ; each box finds its Kuma monitor by name (data-monitor) ;
+         the page no longer reads the pfSense DHCP leases. Screenshot network-diagnosis.png redone.
+Threat map: optional local GeoLite2 service (no daily limit, no IP sent to MaxMind, no key in n8n).
+       - tools/geolite/ (new): geolite-service.py (port 9837), geolite-update.sh (downloads GeoLite2-City and
+         GeoLite2-ASN with your MaxMind key kept in /etc/geolite/maxmind.conf), geolite.service, geolite.cron
+         (twice a week) and README_GEOLITE.txt (install steps).
+       - n8n/Carte_des_menaces.json, node "Collecter menaces" v2026.12.22-4: new setting GEOLOCAL ; when set,
+         every IP without a position is looked up in the local service on each run ; leave '' to keep the
+         MaxMind web service as before.
+       - README.md, INSTALL_EN.txt v2026.12.22-4 and dashboard/README_DASHBOARD.txt: the local service and the
+         device boxes.
+
 2026-12-22  v2026.12.22-3
 -------------------------
 Docs: README.md and INSTALL_EN.txt v2026.12.22-3 present the Neon style (4 styles), the Power, Batteries and UPS

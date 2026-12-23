@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- reseau-neon.html : v2026.12.22-3 : "unreadable" in English ; v2026.12.22-2 : "Blocking" tab in the menu ; v2026.12.22-1 : Network page in the Neon style (hand-made page): topology Internet -> pfSense -> 2 switches -> VLANs (state from Uptime Kuma, devices per VLAN from the pfSense DHCP leases), WAN traffic (n8n workflow Trafic WAN), security gauges (pfSense API), Kuma ping lines (1 h, 24 h, 7 d, 30 d), Internet diagnosis and recent outages (n8n workflow Journal des pannes). Kuma monitors are found by name in the status page "homelab": "Google", "pfSense", names with "Pro Max-1" / "Pro Max-2", "modem", "ISP", "NordVPN". Edit the VLAN boxes (labels and the VLANS list in the script) to match your network. Written by Claude (Anthropic) for the MY HOMELAB project - December 2026 -->
+<!-- reseau-neon.html : v2026.12.22-4 : topology: under the switches, your 5 most important devices with their state in Uptime Kuma (green "Online", red box "Offline"), instead of the number of DHCP leases per VLAN ; each box finds its Kuma monitor by name (data-monitor, a regular expression) : edit the 5 boxes (name, small line, icon, data-monitor) to match your devices ; in the example, 4 devices under USW Pro Max-1 and 1 under USW Pro Max-2 (move the lines in the svg if yours differ) ; the page no longer reads the pfSense DHCP leases ; v2026.12.22-3 : "unreadable" in English ; v2026.12.22-2 : "Blocking" tab in the menu ; v2026.12.22-1 : Network page in the Neon style (hand-made page): topology Internet -> pfSense -> 2 switches -> VLANs (state from Uptime Kuma, devices per VLAN from the pfSense DHCP leases), WAN traffic (n8n workflow Trafic WAN), security gauges (pfSense API), Kuma ping lines (1 h, 24 h, 7 d, 30 d), Internet diagnosis and recent outages (n8n workflow Journal des pannes). Kuma monitors are found by name in the status page "homelab": "Google", "pfSense", names with "Pro Max-1" / "Pro Max-2", "modem", "ISP", "NordVPN". Edit the 5 device boxes (name, small line, icon and data-monitor) to match your network. Written by Claude (Anthropic) for the MY HOMELAB project - December 2026 -->
 
 <html lang="en">
 <head>
@@ -78,6 +78,9 @@ svg.fils{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .vlan.vi{border-color:rgba(180,120,255,.9);box-shadow:0 0 14px rgba(150,80,255,.55),inset 0 0 12px rgba(150,90,255,.15)}
 .vlan i{font-size:30px;color:#cfe9ff;filter:drop-shadow(0 0 8px rgba(80,200,255,.8))}
 .vlan b{font-size:18px;line-height:1.1}.vlan small{font-size:15px;color:var(--doux)}
+.vlan .etat{font-size:16px;font-weight:600;display:flex;align-items:center;gap:6px}
+.vlan .etat i{font-size:14px;color:inherit;filter:drop-shadow(0 0 6px currentColor)}
+.vlan.panne{border-color:var(--rouge);box-shadow:0 0 18px rgba(255,77,94,.7),inset 0 0 14px rgba(255,77,94,.2)}
 .wan{padding:16px 20px}
 .wan .leg{margin-left:auto;display:flex;gap:16px;font-size:16px;font-weight:500}
 .wan .leg span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);margin-right:6px}
@@ -237,11 +240,11 @@ footer{grid-column:1/-1;text-align:center;color:var(--doux);font-size:14px}
           <path d="M297 312 V322 Q297 330 289 330 H105 Q97 330 97 338 V350" marker-end="url(#fl)"/>
           <path d="M297 312 V350" marker-end="url(#fl)"/>
           <path d="M297 322 Q297 330 305 330 H489 Q497 330 497 338 V350" marker-end="url(#fl)"/>
+          <path d="M497 330 H689 Q697 330 697 338 V350" marker-end="url(#fl)"/>
         </g>
         <g fill="none" stroke="#b07bff" stroke-width="3.2" stroke-linecap="round" style="filter:drop-shadow(0 0 5px #b07bff)">
           <path d="M560 196 V204 Q560 212 568 212 H789 Q797 212 797 220 V226" marker-end="url(#flv)"/>
-          <path d="M797 312 V322 Q797 330 789 330 H705 Q697 330 697 338 V350" marker-end="url(#flv)"/>
-          <path d="M797 322 Q797 330 805 330 H889 Q897 330 897 338 V350" marker-end="url(#flv)"/>
+          <path d="M797 312 V322 Q797 330 805 330 H889 Q897 330 897 338 V350" marker-end="url(#flv)"/>
         </g>
       </svg>
       <div class="noeud" id="n-internet" style="left:37%;width:26%;top:0;height:18.7%"><i class="ic fa-solid fa-cloud"></i>
@@ -255,12 +258,14 @@ footer{grid-column:1/-1;text-align:center;color:var(--doux);font-size:14px}
       <div class="noeud vi" id="n-max2" style="left:66%;width:27.4%;top:48.5%;height:17.9%">
         <svg class="swi v" viewBox="0 0 64 40"><rect x="2" y="6" width="60" height="28" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><g fill="currentColor"><rect x="9" y="14" width="7" height="6" rx="1"/><rect x="19" y="14" width="7" height="6" rx="1"/><rect x="29" y="14" width="7" height="6" rx="1"/><rect x="39" y="14" width="7" height="6" rx="1"/><circle cx="53" cy="17" r="2.5"/><rect x="9" y="24" width="37" height="3" rx="1.5" opacity=".5"/></g></svg>
         <div><b>USW Pro Max-2</b><small>Servers</small><span class="etat gris"><i class="fa-solid fa-circle-question"></i> <span>Reading…</span></span></div></div>
+      <!-- Your 5 most important devices. data-monitor = part of the Uptime Kuma monitor name (regular expression, any case).
+           The first 4 are under USW Pro Max-1 (blue lines), the last one under USW Pro Max-2 (purple line, class "vi"). -->
       <div class="vlans">
-        <div class="vlan" style="left:1%"><i class="fa-solid fa-video"></i><b>Cameras<br>VLAN50</b><small id="v-50">--</small></div>
-        <div class="vlan" style="left:21%"><i class="fa-solid fa-laptop"></i><b>Devices<br>VLAN10</b><small id="v-10">--</small></div>
-        <div class="vlan" style="left:41%"><i class="fa-solid fa-house-signal"></i><b>IoT / HA<br>VLAN40</b><small id="v-40">--</small></div>
-        <div class="vlan vi" style="left:61%"><i class="fa-solid fa-server"></i><b>Services<br>VLAN20</b><small id="v-20">--</small></div>
-        <div class="vlan vi" style="left:81%"><i class="fa-solid fa-user-group"></i><b>Guests<br>VLAN66</b><small id="v-66">--</small></div>
+        <div class="vlan" id="a-1" data-monitor="cloud\s*key" style="left:1%"><i class="fa-solid fa-tower-broadcast"></i><b>CloudKey+</b><small>LAN</small><span class="etat gris"><i class="fa-solid fa-circle-question"></i> <span>Reading…</span></span></div>
+        <div class="vlan" id="a-2" data-monitor="unvr|\bnvr\b" style="left:21%"><i class="fa-solid fa-video"></i><b>UNVR</b><small>Cameras · VLAN50</small><span class="etat gris"><i class="fa-solid fa-circle-question"></i> <span>Reading…</span></span></div>
+        <div class="vlan" id="a-3" data-monitor="home\s*assistant.*local|home\s*assistant" style="left:41%"><i class="fa-solid fa-house-signal"></i><b>Home Assistant</b><small>IoT · VLAN40</small><span class="etat gris"><i class="fa-solid fa-circle-question"></i> <span>Reading…</span></span></div>
+        <div class="vlan" id="a-4" data-monitor="next\s*cloud.*local|next\s*cloud" style="left:61%"><i class="fa-solid fa-cloud"></i><b>Nextcloud</b><small>Services · VLAN20</small><span class="etat gris"><i class="fa-solid fa-circle-question"></i> <span>Reading…</span></span></div>
+        <div class="vlan vi" id="a-5" data-monitor="jet\s*-?\s*kvm|kvm" style="left:81%"><i class="fa-solid fa-keyboard"></i><b>JetKVM</b><small>VLAN60</small><span class="etat gris"><i class="fa-solid fa-circle-question"></i> <span>Reading…</span></span></div>
       </div>
     </div>
   </section>
@@ -497,6 +502,17 @@ function dessinerTopologie() {
   noeud('n-pfsense', etatDe(IDS.pfsense));
   noeud('n-max1', etatDe(IDS.max1));
   noeud('n-max2', etatDe(IDS.max2));
+  // The 5 device boxes: each one finds its Kuma monitor by name (data-monitor). For "a|b", the first pattern that matches wins.
+  document.querySelectorAll('.vlan[data-monitor]').forEach(el => {
+    let m = null;
+    for (const motif of el.dataset.monitor.split('|')) {
+      let re;
+      try { re = new RegExp(motif, 'i'); } catch (e) { continue; }
+      m = MONITEURS.find(x => re.test(x.nom));
+      if (m) break;
+    }
+    noeud(el.id, etatDe(m && m.id));
+  });
 }
 
 const CHAINE = [ {
@@ -800,29 +816,6 @@ window.addEventListener('resize', () => {
   minRedim = setTimeout(dessinerPannes, 300);
 });
 
-async function lireVlans() {
-  try {
-    const r = await fetch('/pfs-api/dhcp_server/leases', {
-      cache: 'no-store'
-    });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const j = await r.json();
-    const vus = {};
-    (j.data || []).forEach(b => {
-      const ip = b.ip || b.address || '';
-      const m = ip.match(/^192\.168\.(\d+)\./);
-      if (m) (vus[m[1]] = vus[m[1]] || new Set).add(ip);
-    });
-    [ '50', '10', '40', '20', '66' ].forEach(v => {
-      const n = vus[v] ? vus[v].size : 0;
-      $('v-' + v).textContent = n + ' device' + (n > 1 ? 's' : '');
-    });
-  } catch (e) {
-    [ '50', '10', '40', '20', '66' ].forEach(v => {
-      $('v-' + v).textContent = '—';
-    });
-  }
-}
 
 const C_DOWN = '#3fd8ff', C_UP = '#c86bff';
 
@@ -1009,7 +1002,7 @@ async function lireTout() {
     dessinerPing();
     dessinerPannes();
     $('maj').textContent = hms(Date.now());
-    await Promise.all([ lireWan(), lireSecurite(), lireVlans() ]);
+    await Promise.all([ lireWan(), lireSecurite() ]);
   } finally {
     b.removeAttribute('aria-busy');
   }
@@ -1048,9 +1041,6 @@ setInterval(() => {
   if (!document.hidden) lireWan();
 }, 5 * 6e4);
 
-setInterval(() => {
-  if (!document.hidden) lireVlans();
-}, 10 * 6e4);
 </script>
 </body>
 </html>

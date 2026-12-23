@@ -1,0 +1,14 @@
+# geolite.service : v2026.12.22-4 (starter kit) : local GeoLite2 service for the threat map (port 9837)
+# Copy to /etc/systemd/system/geolite.service, then: systemctl daemon-reload && systemctl enable --now geolite
+[Unit]
+Description=IP positions (GeoLite2 databases) for the threat map, port 9837
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 /usr/local/bin/geolite-service.py
+User=nobody
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
