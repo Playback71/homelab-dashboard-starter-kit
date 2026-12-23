@@ -1,5 +1,22 @@
 VERSIONS.txt : log of every change to the dashboard (example)
 
+2026-12-23  v2026.12.23-1
+-------------------------
+Blocking page: clearer verdicts and less noise.
+       - blocage.html and blocage-neon.html v2026.12.23-1 (blocage-aurora.html and blocage-light.html made by
+         make_style.py): "Blocked on purpose" is now "Protected" ; a line that needs an action blinks, an
+         information-only line does not ; new verdict "Device search" (same unknown port tried on several
+         devices, antivirus or app network scans) ; the 5 top cards open a small list (tap a line to open the
+         device card) ; new OUT / IN icons on the device card ; round back button ; green "Done" box when there
+         is nothing to check ; known-port explanations for Chromecast (8008, 8009) and Home Assistant camera
+         video (18555) ; the rule Description uses an arrow (phone -> Home Assistant TCP 8123) ; the tree label
+         "Scans" comes from the workflow list.
+       - n8n/Blocage.json, node "Collecter blocage" v2026.12.23-1: device type "Game console" ; NAT-PMP (UDP 5351)
+         to pfSense is "Protected" except for game consoles ; verdict "recherche" (RECH_APPAREILS = 3 devices,
+         RECH_ESSAIS = 2 tries each) ; a single try on an unknown port, quiet for over 3 h (UNIQUE_H), counts as
+         noise ; services 8008, 8009 and 18555. Node "Lire blocage": new labels.
+       - README.md: Blocking page features. Screenshots blocking.png and blocking-card.png redone (sample data).
+
 2026-12-22  v2026.12.22-4
 -------------------------
 Network page (Neon): the boxes under the switches now show your 5 most important devices with their state in
