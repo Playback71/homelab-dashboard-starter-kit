@@ -76,6 +76,9 @@ way to adapt it is with Claude, step by step — see `2_PROMPT_FOR_CLAUDE.txt`.
 - **Blocking page**: what pfSense refuses *inside* the house (between VLANs, to pfSense, out to the
   internet). Each blocked port gets a verdict from fixed rules, and the advice says whether to leave it
   or which narrow pfSense rule would fix it. A 3-minute recording helps when an app does not work.
+  Lines that need an action blink; information-only lines stay still. A device that knocks on the same
+  unknown port of many devices is shown as a "Device search" (antivirus or app network scans), and the
+  5 top cards open a small list of what they count.
 - **One dashboard for 20+ systems**, sorted into categories (network, storage, hosts,
   security, updates). Fixed rules decide OK / WARN / CRIT — the AI never decides a status.
 - **A morning report** built every night by a local model (Ollama). It only receives
