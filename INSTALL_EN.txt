@@ -1,6 +1,6 @@
 MY HOMELAB - STARTER KIT : INSTALLATION GUIDE
 ==============================================
-Version: v2026.12.23-2
+Version: v2026.12.24-1
 
 This kit comes from a working homelab: a home-made dashboard plus a morning report written
 by a local AI that diagnoses problems and proposes fixes with copy-paste commands.
@@ -14,7 +14,7 @@ WHAT IS IN THE PACKAGE
   1_FILL_IN_FIRST.txt            questions about your setup, to fill in
   2_PROMPT_FOR_CLAUDE.txt        instructions for Claude (paste them in a Claude Project)
   n8n/                           the 12 n8n workflows of the original homelab, cleaned
-     Verifier_system.json            the morning report (36 nodes)
+     Verifier_system.json            the morning report (37 nodes)
      Kuma_Statut_resume.json         Uptime Kuma summary, called by Verifier system
      Journal_des_pannes.json         outage log, 30 days
      Statut_tunnels_et_VPN.json      Cloudflare tunnels and firewall gateways status
@@ -150,7 +150,13 @@ Start with Kuma_Statut_resume.json and Journal_des_pannes.json: they only need U
 
 After each import:
   1. Replace IP_PRIVEE_n, PORT_n, DOMAINE_n with your own addresses (or ask Claude to adapt the node).
-  2. Put your own keys where you see A_REMPLIR (in the code of Code nodes, or in the Headers of HTTP nodes).
+  2. Put your own keys where you see A_REMPLIR (in the code of Code nodes). The HTTP nodes of
+     Verifier_system, Alertes_connexions and Erreurs_des_workflows use n8n credentials instead
+     ("pfSense API", "UniFi API", "Proxmox1 API", "Proxmox2 API", "Home Assistant token"): create them
+     all at once, and link the nodes, with (on any machine that reaches n8n, after the imports):
+         python3 tools/n8n/create-credentials.py
+     It asks for each key (hidden) and never writes it to a file. An n8n API key is needed
+     (Settings, n8n API, Create an API key).
   3. Remove the checks for devices you do not have.
   4. Save, then Publish. Workflows with a memory (outage log, alerts) only keep it when published.
 
@@ -177,8 +183,9 @@ parts with you).
         sudo cp tools/n8n-version.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now n8n-version
     It answers on port 9836: in check_n8n_updates, the URL is http://IP-OF-THAT-MACHINE:9836/
   - the 4 other checks read JSON files that small scripts write on your NAS, with a scheduled task
-    (cron on TrueNAS, Task Scheduler on the Synology). The scripts are not in the kit, because every
-    NAS is different: your AI assistant can write them with you from the formats below. Each file must
+    (cron on TrueNAS, Task Scheduler on the Synology). The author's scripts for TrueNAS SCALE and
+    Synology DSM 7 are in tools/nas/ (install steps in tools/nas/README_NAS.txt). Another NAS: your AI
+    assistant can write them with you from these scripts and the formats below. Each file must
     be reachable over HTTP by n8n (on TrueNAS, the dashboard web server can serve it from its folder).
     In every file: "ok": false with "error": "the reason" when the script could not read something,
     and "checked" = local time of the reading (YYYY-MM-DDTHH:MM:SS); older than 24 hours = WARN.
@@ -262,11 +269,11 @@ Optional - Power, Batteries and UPS (Neon pages), workflow Electricite.json:
 
 Optional - phone alerts, workflows Erreurs_des_workflows.json and Alertes_connexions.json:
   - both send their notification through the Home Assistant app on your phone, like
-    Alertes_temps_reel. In n8n, create one credential of type Header Auth named
-    "Home Assistant token": Name = Authorization, Value = Bearer, a space, then a Home Assistant
-    long-lived access token (your user profile in Home Assistant, Security tab, at the bottom).
-    In each of the two workflows, open the node "Notifier le téléphone" (notify the phone) and
-    choose this credential;
+    Alertes_temps_reel. They use the n8n credential "Home Assistant token" (Header Auth:
+    Name = Authorization, Value = Bearer, a space, then a Home Assistant long-lived access token,
+    from your user profile in Home Assistant, Security tab, at the bottom). The easiest:
+    tools/n8n/create-credentials.py creates it and links the two nodes "Notifier le téléphone".
+    By hand: create it in n8n (Credentials, Add), then choose it in that node of each workflow;
   - in the URL of the same node, set your Home Assistant address and replace
     mobile_app_mon_telephone with the notify service of your phone (in Home Assistant:
     Developer tools, Actions, type notify.mobile_app);
@@ -312,7 +319,10 @@ With 8 GB of VRAM, try a smaller model and compare.
 STEP 9 - OPTIONAL
 -----------------
 - Firewall logs and attacks: Loki + Grafana + Alloy (the firewall sends syslog to Alloy, Loki stores it).
+  Ready in tools/loki/ (one docker compose, and the pfSense settings): tools/loki/README_LOKI.txt.
   The node check_pfsense_logs reads Loki and checks attacking IPs on AbuseIPDB (free API key).
+- A safety net for your dashboard folder: tools/site/ (a local git snapshot of every install, undo in
+  one command, and tests that open every page before you install it): tools/site/README_SITE.txt.
 - Phone access without exposing anything: WireGuard on the firewall, allowing only the dashboard address.
 - Phone notifications: the Home Assistant app, called by the Alertes_temps_reel workflow (and by
   Alertes_connexions and Erreurs_des_workflows, see step 7).

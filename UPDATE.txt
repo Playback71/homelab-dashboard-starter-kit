@@ -1,4 +1,4 @@
-UPDATE.txt : v2026.12.17-6
+UPDATE.txt : v2026.12.24-1
 ==========================================================================
 HOW TO UPDATE YOUR STARTER KIT (without losing your work)
 ==========================================================================
@@ -8,6 +8,51 @@ keys, maybe a page or two), and now there is a newer version on GitHub.
 The kit-updater tool (in the updater/ folder) brings you to the latest version
 and keeps what you changed. You decide what gets updated, and you can always
 go back.
+
+
+0. WHAT'S NEW IN v2026.12.24 (read this before updating)
+--------------------------------------------------------------------------
+Download the latest updater folder first: this version of kit_updater.py is
+needed for point A.
+
+A. Keys moved to n8n credentials (workflow "Verifier system")
+   The 14 HTTP nodes that held a key in a header (pfSense, UniFi, Proxmox,
+   Home Assistant) now use 5 n8n credentials: "pfSense API", "UniFi API",
+   "Proxmox1 API", "Proxmox2 API" and "Home Assistant token". Safer: no key in
+   the workflow anymore, and each key is typed once instead of up to 7 times.
+   WHAT THE UPDATE DOES FOR YOU: it reads the key you already typed in each
+   node, creates the credential with it in your n8n, and links the nodes.
+   You have nothing to type. The check shows it, for example:
+       check_pfsense: your X-API-Key key moves to the n8n credential "pfSense API"
+   A credential that already exists with the same name is reused (for example
+   "Home Assistant token", already used by Alertes connexions).
+   ONLY IF a key was never filled in (still A_REMPLIR), or if your n8n is too old
+   to list its credentials: run once, after the update,
+       python3 tools/n8n/create-credentials.py
+   It asks for the missing keys (hidden) and links the nodes by itself.
+   IF YOU DON'T: those lines of the morning report show "Appel en échec" (CRIT)
+   until the credential exists.
+
+B. New optional report line "GeoLite2 (positions des IP)"
+   A new node check_geolite comes DISABLED: nothing changes in your report.
+   If you use (or install) the local geolite service of the threat map
+   (tools/geolite: one command, bash install-geolite.sh), put its address in the
+   node and activate it: the report checks every day that the databases are
+   up to date. See tools/geolite/README_GEOLITE.txt, step 8.
+
+C. Ollama time in the report header fixed
+   "Ollama: ..." counted the waiting queue too (17 minutes shown for a report
+   of 1 min 24 s). It now shows the real compute time.
+
+D. New tools, nothing to update (read them when you need them):
+   tools/loki/   Loki + Grafana + Alloy in one docker compose, with the pfSense
+                 settings (README_LOKI.txt): the stack the pfSense page, the threat
+                 map, the Blocking page and the report read.
+   tools/nas/    the 4 scripts that write the NAS files of the report (TrueNAS
+                 SCALE and Synology DSM 7), with README_NAS.txt.
+   tools/site/   snapshot.sh (a local git history of your dashboard, undo in one
+                 command) and tests/ (opens every page before you install it).
+   tools/n8n/create-credentials.py   creates the 5 credentials (new installs).
 
 
 1. YOU CAN'T LOSE EVERYTHING
@@ -87,6 +132,10 @@ What the lines mean:
                                      setting: yours is kept.
   "new node added"                   (n8n) a new node from the kit: fill in what it
                                      needs (A_REMPLIR, IP_PRIVEE_n, PORT_n).
+  "new node added, disabled"         (n8n) an optional new node: it does nothing until
+                                     you activate it (read its note in n8n first).
+  "your ... key moves to the n8n     (n8n) the kit now keeps this key in an n8n
+   credential ..."                   credential: the update creates it with your key.
 
 An unchecked line stays exactly as it is now. The tool remembers it, and the
 next time it is unchecked by default (until the kit changes that file again).

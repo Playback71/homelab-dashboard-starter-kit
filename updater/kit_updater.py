@@ -1,15 +1,13 @@
 #!/usr/bin/env python3
-# kit_updater.py : v2026.12.17-6 : the settings of the nodes (On Error, Retry On Fail...) and of the workflows
-#   (Save successful executions...) are updated too, unless you changed the same setting (yours is kept and listed);
-#   typeVersion goes with the parameters; two workflows with the same name are listed and left alone; the page
-#   cursor of the n8n API is encoded in the URL
+# kit_updater.py : v2026.12.24-1 : keys moved to n8n credentials: when the kit moves a key from a node header
+#   (X-API-Key, Authorization) to an n8n credential, the update creates that credential with the key you already
+#   typed in the node and links the node to it (nothing to type again); a credential that already exists with the
+#   same name is reused; a node where the key was never filled in (A_REMPLIR) is listed, to create yourself
+#   (tools/n8n/create-credentials.py)
+# v2026.12.17-6 : the settings of the nodes (On Error, Retry On Fail...) and of the workflows
+#   (Save successful executions...) are updated too, unless you changed the same setting (yours is kept and listed)
 # v2026.12.17-2 : Android note: the app is at 1.3, same signing key from 1.2
-# v2026.12.17-1 : n8n nodes merged setting by setting: in an HTTP node where you filled in your
-#   address and key, a kit change to another setting (template, body, timeout) is now added and your values kept
-#   (before: any node other than a Code node changed on both sides was a conflict, and the whole workflow was left
-#   alone) ; v2026.12.07-2 : you choose what to update (check boxes for each file and each n8n workflow,
-#   see the changes before choosing); files in conflict are left alone instead of stopping everything ;
-#   v2026.12.07-1 : first version
+# Full history: VERSIONS.txt
 # Updates an installed MY HOMELAB starter kit (dashboard pages + n8n workflows) to the latest version on GitHub,
 # whatever version you installed, and keeps your own changes (addresses, keys, edits).
 #
@@ -291,6 +289,26 @@ class N8n:
     def set_active(self, wid, active):
         self.call("POST", "/workflows/%s/%s" % (wid, "activate" if active else "deactivate"))
 
+    def credentials(self):
+        """Your n8n credentials (name, type, id), or None if your n8n version cannot list them through the API."""
+        res, cursor = [], None
+        try:
+            while True:
+                d = self.call("GET", "/credentials?limit=100" + ("&cursor=" + urllib.parse.quote(cursor, safe="") if cursor else ""))
+                res += d.get("data", [])
+                cursor = d.get("nextCursor")
+                if not cursor:
+                    return res
+        except RuntimeError as e:
+            if "HTTP 404" in str(e) or "HTTP 405" in str(e):
+                return None
+            raise
+
+    def create_header_credential(self, name, header, value):
+        d = self.call("POST", "/credentials", {"name": name, "type": "httpHeaderAuth",
+                                                "data": {"name": header, "value": value}})
+        return d["id"]
+
 
 def node_key(n):
     p = n.get("parameters") or {}
@@ -396,6 +414,78 @@ def merge_node(mine, base, new):
     return out, "; ".join(status)
 
 
+# ---------------------------------------------------------------- keys moved to n8n credentials (v2026.12.24-1)
+
+PLACEHOLDER = ("A_REMPLIR", "COLLER_", "YOUR_")
+
+
+def headers_of(node):
+    p = node.get("parameters") or {}
+    return list((p.get("headerParameters") or {}).get("parameters") or [])
+
+
+def kit_credential(node):
+    """(credential name, auth type) if this kit node uses an n8n Header Auth credential, else None."""
+    p = node.get("parameters") or {}
+    cred = (node.get("credentials") or {}).get("httpHeaderAuth")
+    if p.get("authentication") == "genericCredentialType" and p.get("genericAuthType") == "httpHeaderAuth" and cred:
+        return cred.get("name")
+    return None
+
+
+def without_header(node, header, new):
+    """Copy of a node as if its key header had already been moved to the credential of the kit node `new`."""
+    out = copy.deepcopy(node)
+    p = out.setdefault("parameters", {})
+    keep = [x for x in headers_of(node) if x.get("name") != header]
+    p.pop("headerParameters", None)
+    p.pop("sendHeaders", None)
+    if keep:
+        p["sendHeaders"] = True
+        p["headerParameters"] = {"parameters": keep}
+    p["authentication"] = new["parameters"]["authentication"]
+    p["genericAuthType"] = new["parameters"]["genericAuthType"]
+    return out
+
+
+def key_move(mine, base, new):
+    """If the kit moved a key header of this node to a credential and your node still has the header,
+    returns (header name, your key or None if never filled in, base and mine rewritten as if moved). Else None."""
+    cname = kit_credential(new)
+    if not cname or base is None or (mine.get("credentials") or {}).get("httpHeaderAuth"):
+        return None
+    new_names = {x.get("name") for x in headers_of(new)}
+    moved = [x.get("name") for x in headers_of(base) if x.get("name") not in new_names]
+    for header in moved:
+        mine_h = [x for x in headers_of(mine) if x.get("name") == header]
+        if not mine_h:
+            continue
+        value = str(mine_h[0].get("value") or "")
+        filled = value.strip() and not any(t in value for t in PLACEHOLDER)
+        return header, (value if filled else None), without_header(base, header, new), without_header(mine, header, new)
+    return None
+
+
+def link_credentials(api, item, known):
+    """Before writing a workflow: finds or creates each credential it needs and puts its id in the nodes.
+    known = {name: id} of the credentials already seen (state file and your n8n). Returns the notes."""
+    notes = []
+    for nm, (cname, header, value) in item.get("creds", {}).items():
+        cid = known.get(cname)
+        if not cid and value:
+            cid = api.create_header_credential(cname, header, value)
+            known[cname] = cid
+            notes.append("credential \"%s\" created with the key of node %s" % (cname, nm))
+        for n in item["after"]["nodes"]:
+            if n["name"] == nm:
+                if cid:
+                    n["credentials"] = {"httpHeaderAuth": {"id": cid, "name": cname}}
+                else:
+                    n["credentials"] = {"httpHeaderAuth": {"id": "", "name": cname}}
+                    notes.append("node %s: create the credential \"%s\" (tools/n8n/create-credentials.py), then select it in the node" % (nm, cname))
+    return notes
+
+
 def plan_n8n(cfg, kit, state, api):
     plan = []
     mine_by_name, twice = {}, set()
@@ -440,11 +530,28 @@ def plan_n8n(cfg, kit, state, api):
         base_c, basewf = best
         base_nodes = {n["name"]: n for n in basewf["nodes"]}
         new_nodes = {n["name"]: n for n in newwf["nodes"]}
-        out_nodes, notes, conflicts = [], [], []
+        out_nodes, notes, conflicts, creds, cred_values = [], [], [], {}, {}
         for n in mine["nodes"]:
             nm = n["name"]
             if nm in new_nodes:
-                merged, status = merge_node(n, base_nodes.get(nm), new_nodes[nm])
+                base_n, mine_n = base_nodes.get(nm), n
+                mv = key_move(n, base_n, new_nodes[nm])
+                if mv:
+                    header, value, base_n, mine_n = mv
+                    cname = kit_credential(new_nodes[nm])
+                    if value and cred_values.get(cname, value) != value:
+                        notes.append("%s: CONFLICT, another node has a different key for the credential \"%s\"" % (nm, cname))
+                        conflicts.append(nm)
+                        out_nodes.append(n)
+                        continue
+                    if value:
+                        cred_values[cname] = value
+                    creds[nm] = (cname, header, value)
+                    notes.append("%s: your %s key moves to the n8n credential \"%s\"%s" % (
+                        nm, header, cname, "" if value else " (key never filled in: create the credential yourself)"))
+                merged, status = merge_node(mine_n, base_n, new_nodes[nm])
+                if mv and status in ("same", "kept (your version)"):
+                    status = "same"   # only the key move, already listed
                 out_nodes.append(merged)
                 if status not in ("same",):
                     notes.append("%s: %s" % (nm, status))
@@ -458,7 +565,10 @@ def plan_n8n(cfg, kit, state, api):
         for nm, n in new_nodes.items():
             if nm not in mine_names and nm not in base_nodes:
                 out_nodes.append(copy.deepcopy(n))
-                notes.append("%s: new node added (fill in what it needs: A_REMPLIR, IP_PRIVEE_n, PORT_n)" % nm)
+                if n.get("disabled"):
+                    notes.append("%s: new node added, disabled (optional: read its note in n8n before enabling it)" % nm)
+                else:
+                    notes.append("%s: new node added (fill in what it needs: A_REMPLIR, IP_PRIVEE_n, PORT_n)" % nm)
         conns = copy.deepcopy(mine.get("connections") or {})
         for src, c in (newwf.get("connections") or {}).items():
             if src not in conns or json.dumps(conns[src], sort_keys=True) == json.dumps((basewf.get("connections") or {}).get(src), sort_keys=True):
@@ -481,7 +591,8 @@ def plan_n8n(cfg, kit, state, api):
             notes.append("your workflow settings kept: " + ", ".join(kept))
         changed = json.dumps(out["nodes"], sort_keys=True) != json.dumps(mine["nodes"], sort_keys=True) or \
             json.dumps(out["connections"], sort_keys=True) != json.dumps(mine.get("connections"), sort_keys=True) or \
-            json.dumps(out.get("settings"), sort_keys=True) != json.dumps(mine.get("settings"), sort_keys=True)
+            json.dumps(out.get("settings"), sort_keys=True) != json.dumps(mine.get("settings"), sort_keys=True) or bool(creds)
+        item.update(creds=creds)
         item.update(id=mine["id"], before=mine, after=out, base_commit=base_c, kit_hash=h(kit.show(kit.head, kp)), notes=notes, active=mine.get("active"),
                     action="conflict" if conflicts else ("update" if changed else "same"),
                     why=("conflict in node(s): " + ", ".join(conflicts)) if conflicts else ("" if changed else "already up to date"))
@@ -741,7 +852,15 @@ def cmd_update(cfg, take_all=False):
             with open(i["dest"], "wb") as f:
                 f.write(data)
         say("Dashboard: %d file(s) written." % len(todo))
+        known = dict(state.get("credentials", {}))
+        if any(w.get("creds") for w in todo_wf):
+            mine_creds = api.credentials()
+            for cr in mine_creds or []:
+                if cr.get("type") == "httpHeaderAuth":
+                    known.setdefault(cr.get("name"), cr.get("id"))
         for w in todo_wf:
+            for note in link_credentials(api, w, known):
+                say("n8n: " + note)
             api.put(w["after"])
             if w["active"]:
                 api.set_active(w["id"], True)
@@ -761,6 +880,7 @@ def cmd_update(cfg, take_all=False):
         restore(cfg, bdir)
         say("Everything was put back as it was before the update.")
         sys.exit(3)
+    state["credentials"] = known if todo_wf else state.get("credentials", {})
     save_state(cfg, kit, dash_plan, n8n_plan, state)
     say("\nUpdate done. Backup kept in %s (restore with: python3 kit_updater.py restore)." % bdir)
     say("Clear your browser cache (Ctrl+F5) and the Android app cache to see the new pages.")
@@ -769,7 +889,7 @@ def cmd_update(cfg, take_all=False):
 def save_state(cfg, kit, dash_plan, n8n_plan, old):
     st = {"kit_commit": kit.head, "updated": datetime.datetime.now().isoformat(timespec="seconds"),
           "files": dict(old.get("files", {})), "workflows": dict(old.get("workflows", {})),
-          "declined": dict(old.get("declined", {}))}
+          "declined": dict(old.get("declined", {})), "credentials": dict(old.get("credentials", {}))}
     for i in dash_plan:   # files you chose not to update: unchecked by default next time (same kit version)
         if i["action"] == "declined":
             st["declined"][i["rel"]] = h(i["new"])

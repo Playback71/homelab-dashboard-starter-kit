@@ -74,6 +74,10 @@ Android app cache to see the new pages.
 ## What it touches, and what it doesn't
 
 - **Dashboard pages, scripts, styles**: updated with your changes kept.
+- **n8n credentials**: created only when the kit moves a key from a node header to a credential
+  (v2026.12.24): the credential gets the key you already typed in that node, and the node is linked to
+  it. A credential that already exists with the same name is reused. The key is sent to your n8n only,
+  and never written to a file (the state file keeps only the credential ids).
 - **Never touched**: `documents/`, `images/`, `nginx-example/`, and the data files your own
   scripts write (`echeances.json`, `sante-truenas.json`, `apps-updates.json`).
 - **A file you removed** stays removed. A file that is too different from every kit version

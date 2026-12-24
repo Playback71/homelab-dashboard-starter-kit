@@ -57,8 +57,9 @@ Three small habits make every change reversible:
 
 ![Safety nets: test, install, undo](screenshots/guide-4-safety-nets.png)
 
-*The test and install scripts in this picture come from the author's own setup; they are not in the kit yet.
-Ask your AI for the same idea, adapted to your server: a local git repository, a test script, an install script with undo.*
+*The scripts in this picture come from the author's own setup. Their English versions are in the kit:
+`tools/site/snapshot.sh` and `tools/site/tests/` (see `tools/site/README_SITE.txt`).
+Ask your AI to adapt the two folder paths to your server.*
 
 ## 7. Before you publish anything
 

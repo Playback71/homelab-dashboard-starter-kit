@@ -199,7 +199,7 @@ dashboard/                     the 9 dashboard web pages (HTML/CSS/JS), in Engli
    README_DASHBOARD.txt            what each page shows, the relays, the styles, what to change first
    nginx-example/default.conf      example Nginx config with all the relays (no keys)
 n8n/                           the 12 n8n workflows, cleaned
-   Verifier_system.json            the morning report (36 nodes)
+   Verifier_system.json            the morning report (37 nodes; keys in n8n credentials)
    Journal_des_pannes.json         outage log, 30 days
    Kuma_Statut_resume.json         Uptime Kuma summary
    Statut_tunnels_et_VPN.json      tunnels and firewall gateways status
@@ -212,8 +212,12 @@ n8n/                           the 12 n8n workflows, cleaned
    Electricite.json                power of the UPS, one reading per hour, for the Power card (optional)
    Blocage.json                    Blocking page data: device types and verdicts (Loki + pfSense API)
 tools/n8n-version.py           small service for the n8n version check of the morning report (+ .service file)
-tools/geolite/                 optional local GeoLite2 service for the threat map — see tools/geolite/README_GEOLITE.txt
-tools/loki/                    optional: pfBlockerNG DNSBL and Snort alerts in Loki for the Blocking page — see tools/loki/README_DNSBL_SNORT.txt
+tools/n8n/create-credentials.py  creates the 5 n8n credentials of the workflows and links the nodes (keys typed hidden)
+tools/geolite/                 optional local GeoLite2 service for the threat map, one-command install — see tools/geolite/README_GEOLITE.txt
+tools/loki/                    Loki + Grafana + Alloy in one docker compose (firewall logs) — see tools/loki/README_LOKI.txt;
+                               pfBlockerNG DNSBL and Snort alerts for the Blocking page — see tools/loki/README_DNSBL_SNORT.txt
+tools/nas/                     the scripts that write the NAS files of the report (TrueNAS SCALE, Synology DSM 7) — see tools/nas/README_NAS.txt
+tools/site/                    snapshot.sh (local git history of your dashboard, undo in one command) and page tests — see tools/site/README_SITE.txt
 android/                       optional Android app (WebView) — see android/README.md
 UPDATE.txt                     how to update an installed kit without losing your work
 updater/                       kit-updater: update an installed kit, keep your changes — see updater/README.md
