@@ -187,6 +187,7 @@ README.md                      this page
 INSTALL_EN.txt                 full installation guide (start here)
 1_FILL_IN_FIRST.txt            questions about your setup, to fill in
 2_PROMPT_FOR_CLAUDE.txt         instructions to paste into a Claude Project
+WORKING_WITH_AI.md             the method: how to build your homelab with an AI without breaking it
 dashboard/                     the 9 dashboard web pages (HTML/CSS/JS), in English
    *-neon.html                     the same 9 pages in the Neon style (made by hand; the journal is built)
    *-aurora.html, *-light.html     the same 9 pages in the Aurora and Light styles (built, don't edit)
@@ -233,6 +234,8 @@ ask Claude to translate the prompt and the reasons of the rules with you; keep t
 2. The fastest way to adapt it to your own hardware is with Claude: fill in
    `1_FILL_IN_FIRST.txt`, paste `2_PROMPT_FOR_CLAUDE.txt` into a Claude Project, and go
    one page at a time.
+3. Before you start, read **`WORKING_WITH_AI.md`**: ask for an example first, one step at a time,
+   secrets never in the chat, and a way to undo every change.
 
 ## Updating
 
