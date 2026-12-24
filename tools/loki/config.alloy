@@ -1,6 +1,7 @@
 // config.alloy : v2026.12.24-1 (starter kit) : receives the syslog of pfSense (port 1514 UDP and TCP, RFC 5424,
-//   job="syslog", labels host, app, severity, facility) and, optionally, the pfBlockerNG DNSBL lines (port 28105 UDP,
-//   job="dnsbl"), and sends everything to Loki ; the pages and the n8n nodes read job="syslog" and app="filterlog",
+//   job="syslog", labels host, app, severity, facility) and, optionally, a Zigbee antenna (port 28104 UDP, job="zigbee",
+//   Zigbee card of the Supervision page) and the pfBlockerNG DNSBL lines (port 28105 UDP, job="dnsbl"), and sends
+//   everything to Loki ; the pages and the n8n nodes read job="syslog" and app="filterlog",
 //   app="snort"...
 // Full history: VERSIONS.txt
 
@@ -45,6 +46,23 @@ loki.source.syslog "pfsense" {
     protocol               = "tcp"
     use_incoming_timestamp = true
     labels                 = { job = "syslog" }
+  }
+
+  relabel_rules = loki.relabel.syslog.rules
+  forward_to    = [loki.write.default.receiver]
+}
+
+// Optional: Zigbee antenna (SMLIGHT SLZB-06 or another antenna that can send syslog), for the Zigbee card of the
+// Supervision page ({job="zigbee"}). In the antenna web page: syslog server ALLOY-IP, port 28104, UDP.
+// BSD syslog (RFC 3164) ; time of reception used (use_incoming_timestamp = false): at boot, the antenna dates its
+// messages 01.01.1970 until it has the time. Nothing comes until the antenna sends: that is fine.
+loki.source.syslog "zigbee" {
+  listener {
+    address                = "0.0.0.0:28104"
+    protocol               = "udp"
+    syslog_format          = "rfc3164"
+    use_incoming_timestamp = false
+    labels                 = { job = "zigbee" }
   }
 
   relabel_rules = loki.relabel.syslog.rules

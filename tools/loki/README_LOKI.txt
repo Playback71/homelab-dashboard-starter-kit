@@ -11,6 +11,7 @@ them 30 days. Five parts of the kit read Loki:
   - the Blocking page (workflow "Blocage")
   - the morning report: lines "pfSense Journaux (Loki)" and "Connexions refusées"
   - the phone alerts of failed sign-ins (workflow "Alertes connexions")
+  - optionally, the Zigbee card of the Supervision page (the antenna log, see the end of this file)
 Grafana is only there to look at the logs yourself (Explore). Nothing in the kit needs it to run.
 
 This is the exact stack of the author's homelab (Loki 3.7.11, Grafana 13.4.1, Alloy 1.20.0), in a Proxmox
@@ -74,7 +75,9 @@ exact commands. In short, in /opt/loki-stack: change the version in docker-compo
      docker compose pull && docker compose up -d && docker image prune -a -f
 Take a snapshot of the container first if it runs in Proxmox.
 
-Optional next step: pfBlockerNG DNSBL and Snort lines for the Blocking page (README_DNSBL_SNORT.txt): the
-port 28105 and the dnsbl block are already in these files, they simply stay idle until syslog-ng sends lines.
+Optional, already in these files (they simply stay idle until something sends lines):
+  - Zigbee antenna (Zigbee card of the Supervision page, {job="zigbee"}): in the web page of the antenna
+    (for example an SMLIGHT SLZB-06), set the syslog server to LOKI-MACHINE-IP, port 28104, UDP.
+  - pfBlockerNG DNSBL and Snort lines for the Blocking page: README_DNSBL_SNORT.txt (port 28105).
 
 Written by Claude (Anthropic) for the MY HOMELAB project - December 2026

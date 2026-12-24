@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<!-- supervision-light.html : v2026.12.22-2 : Light version of supervision.html (v2026.12.22-2), built automatically by scripts/make_style.py: same content, style css/light.css and js/light.js -->
-<!-- supervision.html : v2026.12.22-2 : "Blocking" tab in the menu ; v2026.12.03-6 : "Threats" tab in the menu (threat map) ; v2026.11.29-4 : example entity names ; v2026.11.28-14 : new menu order ; Aurora / Light style buttons ; fit-page.js minimum zoom 85 % (bigger text) ; v2026.11.17-1 : English version (MY HOMELAB starter kit). NOC page: devices status, rack temperature with history, pings, Ollama GPU and models -->
+<!-- supervision-light.html : v2026.12.24-1 : Light version of supervision.html (v2026.12.24-1), built automatically by scripts/make_style.py: same content, style css/light.css and js/light.js -->
+<!-- supervision.html : v2026.12.24-1 : Zigbee antenna panel (Home Assistant + antenna syslog in Loki, {job="zigbee"}), the same as the Neon page, in the classic page (so in Aurora and Light too) ; v2026.12.22-2 : "Blocking" tab in the menu ; v2026.12.03-6 : "Threats" tab in the menu (threat map) ; v2026.11.29-4 : example entity names ; v2026.11.28-14 : new menu order ; Aurora / Light style buttons ; fit-page.js minimum zoom 85 % (bigger text) ; v2026.11.17-1 : English version (MY HOMELAB starter kit). NOC page: devices status, rack temperature with history, pings, Ollama GPU and models -->
 <html lang="en" class="light">
 
 <head>
@@ -171,13 +171,47 @@ linear-gradient(90deg,#00eaff,#00ff88);
 .rack-resume{display:flex;justify-content:center;gap:6px 20px;flex-wrap:wrap;margin-top:8px;font-size:1.05rem;color:#e8f6ff;font-variant-numeric:tabular-nums;}
 .rack-resume b{color:#00eaff;}
 @media (max-width:900px){.carte-rack.ouverte{padding:14px 10px;}.rack-boutons button{padding:6px 12px;font-size:.95rem;}.rack-info,.rack-resume{font-size:.95rem;}}
+/* v2026.12.24-1 : Zigbee antenna panel (Home Assistant + antenna syslog in Loki) */
+.zb-alerte{display:none;margin:-6px 0 20px;padding:12px 16px;border-radius:12px;background:rgba(255,193,7,.12);border:1px solid rgba(255,193,7,.55);color:#ffe08a;font-size:1.02rem;line-height:1.5;}
+.zb-alerte b{color:#ffc107;}
+.zb-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+.zb-grid .server-status h2{font-size:1.1rem;margin-bottom:14px;}
+.zb-grid .wide{grid-column:1 / -1;}
+.zb-kv{display:grid;grid-template-columns:minmax(150px,auto) 1fr;gap:6px 14px;font-size:1.02rem;align-items:baseline;}
+.zb-kv .k{color:#cfe9f0;}
+.zb-kv .v{color:#fff;font-weight:600;font-variant-numeric:tabular-nums;}
+.zb-jours{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:16px;}
+.zb-jour{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:6px 4px;text-align:center;font-size:.9rem;line-height:1.35;font-variant-numeric:tabular-nums;}
+.zb-jour b{display:block;color:#cfe9f0;font-weight:600;margin-bottom:2px;}
+.zb-jour.alerte{border-color:rgba(255,193,7,.6);}
+.zb-jour.grave{border-color:rgba(255,51,85,.7);}
+.zb-legende{font-size:.9rem;color:#cfe9f0;margin-top:8px;}
+.zb-tbl{width:100%;border-collapse:collapse;font-size:.98rem;}
+.zb-tbl th{text-align:left;color:#ffc107;font-weight:700;border-bottom:1px solid rgba(255,255,255,.3);padding:6px 12px 6px 0;white-space:nowrap;}
+.zb-tbl td{color:#fff;padding:5px 12px 5px 0;border-bottom:1px solid rgba(255,255,255,.08);}
+.zb-tbl td.n{white-space:nowrap;font-variant-numeric:tabular-nums;}
+.zb-scroll{overflow-x:auto;max-height:420px;overflow-y:auto;}
+.zb-resume{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:1.05rem;margin-bottom:12px;}
+.zb-resume b{font-variant-numeric:tabular-nums;}
+.zb-log{font-family:"JetBrains Mono",Consolas,monospace;font-size:.92rem;line-height:1.55;max-height:380px;overflow:auto;background:rgba(0,0,0,.3);border-radius:10px;padding:10px 12px;}
+.zb-log div{white-space:pre-wrap;overflow-wrap:anywhere;}
+.zb-log .t{color:#9fdcf0;}
+.zb-log .a{color:#c4b5fd;}
+.zb-log .pb{color:#ffc107;}
+.zb-log .gr{color:#ff6b81;}
+.zb-filtre{font:inherit;font-size:.95rem;color:#e8f6ff;background:rgba(0,0,0,.35);border:1px solid rgba(0,238,255,.35);border-radius:10px;padding:5px 12px;cursor:pointer;margin-left:10px;}
+.zb-filtre.actif{background:rgba(255,193,7,.18);color:#ffc107;border-color:#ffc107;font-weight:700;}
+.zb-note{font-size:.92rem;color:#cfe9f0;margin-top:14px;}
+#zb-panel .ol-head .status-light{margin-right:8px;vertical-align:-1px;}
+#zb-panel .zb-grid > *{min-width:0;}
+@media (max-width:900px){.zb-grid{grid-template-columns:minmax(0,1fr);gap:12px;}#zb-panel .zb-grid .server-status{padding:12px;}#zb-panel .ol-head{font-size:.95rem;}.zb-resume{font-size:.95rem;gap:4px 12px;}.zb-tbl{font-size:.85rem;}.zb-kv{grid-template-columns:120px 1fr;font-size:.95rem;}.zb-jours{gap:3px;}.zb-jour{font-size:.78rem;padding:4px 2px;}.zb-log{font-size:.8rem;}}
 </style>
 
 <style id="zoom-mobile">@media (max-width:900px){html{zoom:0.9}}</style>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="./css/light.css?v=v2026.12.22-2">
-<script src="./js/light.js?v=v2026.12.22-2"></script>
+<link rel="stylesheet" href="./css/light.css?v=v2026.12.24-1">
+<script src="./js/light.js?v=v2026.12.24-1"></script>
 </head>
 
 
@@ -659,6 +693,49 @@ Ping LAN
 
 
 
+<section class="panel" id="zb-panel">
+
+<h2>
+<i class="fa-solid fa-tower-broadcast"></i>
+Zigbee antenna
+</h2>
+
+<div class="ol-head">
+<span><span class="status-light" id="zb-light" style="background:#555;box-shadow:none;"></span><span id="zb-status">Waiting…</span></span>
+<span id="zb-z2m">Zigbee2MQTT --</span>
+<span id="zb-mode">Connection --</span>
+</div>
+
+<div class="zb-alerte" id="zb-alerte"></div>
+
+<div class="monitor-grid zb-grid">
+
+<div class="server-status">
+<h2><i class="fa-solid fa-microchip"></i> Antenna &mdash; Home Assistant</h2>
+<div id="zb-antenne"><p class="ol-msg">Loading…</p></div>
+</div>
+
+<div class="server-status">
+<h2><i class="fa-solid fa-wave-square"></i> Events &mdash; syslog</h2>
+<div id="zb-evenements"><p class="ol-msg">Loading…</p></div>
+</div>
+
+<div class="server-status wide">
+<h2><i class="fa-solid fa-diagram-project"></i> Zigbee devices</h2>
+<div id="zb-appareils"><p class="ol-msg">Loading…</p></div>
+</div>
+
+<div class="server-status wide">
+<h2><i class="fa-solid fa-scroll"></i> Antenna log (24 h) <button type="button" class="zb-filtre" id="zb-filtre">Problems only</button></h2>
+<div id="zb-journal" class="zb-log"><p class="ol-msg">Loading…</p></div>
+</div>
+
+</div>
+
+<p class="zb-note" id="zb-note">Sources: Home Assistant (SMLIGHT and Zigbee2MQTT integrations) and the antenna syslog in Loki ({job="zigbee"}, see tools/loki/README_LOKI.txt), refreshed every minute. No antenna or no Zigbee2MQTT: delete this panel.</p>
+
+</section>
+
 <section class="panel" id="ollama-panel">
 
 <h2>
@@ -763,7 +840,7 @@ MY HOMELAB © 2026
 
 
 <script src="./js/clock.js"></script>
-<script src="./js/fit-page-light.js?v=v2026.12.22-2" data-min="0.85"></script>
+<script src="./js/fit-page-light.js?v=v2026.12.24-1" data-min="0.85"></script>
 </body>
 
 <script>
@@ -1525,8 +1602,323 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
+    // =====================================================================
+    // v2026.12.24-1 : Zigbee antenna (SMLIGHT SLZB-06 or similar, with Zigbee2MQTT)
+    // Home Assistant (SMLIGHT integration, Zigbee2MQTT through MQTT): state, temperatures, firmware, devices.
+    // Loki (antenna syslog, job="zigbee", relay /loki-api/): restarts, Zigbee2MQTT, errors, log.
+    // Read only: nothing here sends a command to the antenna.
+    // =====================================================================
+    const ZB = {
+        entites: {
+            ethernet: 'binary_sensor.slzb_06_ethernet',            // <- your SMLIGHT antenna entities (Settings, Devices)
+            internet: 'binary_sensor.slzb_06_internet',
+            mode: 'sensor.slzb_06_connection_mode',
+            canal: 'sensor.slzb_06_firmware_channel',
+            tempCoeur: 'sensor.slzb_06_core_chip_temp',
+            tempZigbee: 'sensor.slzb_06_zigbee_chip_temp',
+            fwCoeur: 'update.slzb_06_core_firmware',
+            fwZigbee: 'update.slzb_06_zigbee_firmware',
+            z2m: 'binary_sensor.zigbee2mqtt_bridge_connection_state',
+            z2mVersion: 'sensor.zigbee2mqtt_bridge_version'
+        },
+        TEMP_ATTENTION: 70,      // °C, chips of the antenna
+        TEMP_CRITIQUE: 80,
+        SILENCE_H: 26,           // device with no contact for more than 26 h = silent
+        PILE_FAIBLE: 20,         // %
+        BOOT: 'Web services init done',                       // line written at each start of the antenna
+        CLIENT: 'New client',                                  // Zigbee2MQTT connects to the antenna
+        DECONNEXION: '(?i)(client.{0,40}(disconnect|closed|lost|removed|timeout)|disconnected)',
+        PROBLEME: '(?i)(error|fail|timeout|lost|disconnect|watchdog|panic|crash|overflow|unable|not respond|no response|reset)',
+        BRUIT: '^(Heap: [0-9]+|Statistics sent)$'              // routine lines, removed from the log
+    };
+    let zbProblemesSeulement = false;
+    let zbDernierJournal = [];
+
+    function zbEchap(t) {
+        return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+    function zbDepuis(iso) {
+        if (!iso) return '--';
+        const ms = Date.now() - new Date(iso).getTime();
+        if (!isFinite(ms)) return '--';
+        const m = Math.round(ms / 60000);
+        if (m < 1) return 'just now';
+        if (m < 60) return m + ' min ago';
+        const h = Math.floor(m / 60);
+        if (h < 48) return h + ' h ' + String(m % 60).padStart(2, '0') + ' ago';
+        return Math.floor(h / 24) + ' d ago';
+    }
+    function zbHeure(ns) {
+        const d = new Date(Number(String(ns).slice(0, 13)));
+        const mois = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const z = n => String(n).padStart(2, '0');
+        return mois[d.getMonth()] + ' ' + d.getDate() + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()) + ':' + z(d.getSeconds());
+    }
+    function zbCouleurTemp(v) { return v >= ZB.TEMP_CRITIQUE ? 'ol-bad' : v >= ZB.TEMP_ATTENTION ? 'ol-warn' : 'ol-ok'; }
+
+    // ---- Home Assistant ----
+    async function zbHa(chemin, options) {
+        const haUrl = localStorage.getItem('ha_url');
+        const haToken = localStorage.getItem('ha_token');
+        if (!haUrl || !haToken) throw new Error('Home Assistant not configured (see Configuration at the bottom of the page)');
+        const r = await fetch(haUrl + chemin, Object.assign({
+            headers: { 'Authorization': 'Bearer ' + haToken, 'Content-Type': 'application/json' }, cache: 'no-store'
+        }, options || {}));
+        if (!r.ok) throw new Error('Home Assistant: HTTP ' + r.status);
+        return r;
+    }
+
+    // Zigbee2MQTT devices: name, model, unavailable entities, battery, last contact (template computed by HA)
+    const ZB_GABARIT = `{%- set ns = namespace(out=[]) -%}
+{%- for d in integration_entities('mqtt') | map('device_id') | reject('none') | unique | list -%}
+{%- set ident = ((device_attr(d, 'identifiers') | list | first) | default(['', ''])) | list -%}
+{%- if (ident[1] | default('') | string) is match('zigbee2mqtt_0x') -%}
+{%- set st = expand(device_entities(d)) -%}
+{%- set lr = st | map(attribute='last_reported', default=none) | reject('none') | list -%}
+{%- set lu = st | map(attribute='last_updated') | list -%}
+{%- set t = (lr | max) if lr else ((lu | max) if lu else none) -%}
+{%- set bat = st | selectattr('entity_id', 'search', '_battery$') | map(attribute='state') | first | default('') -%}
+{%- set ns.out = ns.out + [{'n': device_attr(d, 'name_by_user') or device_attr(d, 'name'), 'm': device_attr(d, 'model') or '', 'e': st | count, 'u': st | selectattr('state', 'eq', 'unavailable') | list | count, 'b': bat, 't': (t.isoformat() if t else '')}] -%}
+{%- endif -%}
+{%- endfor -%}
+{{ ns.out | tojson }}`;
+
+    async function zbLireHa() {
+        const r = await zbHa('/api/states');
+        const etats = await r.json();
+        const parId = {};
+        etats.forEach(e => { parId[e.entity_id] = e; });
+        let appareils = null, erreurAppareils = '';
+        try {
+            const t = await zbHa('/api/template', { method: 'POST', body: JSON.stringify({ template: ZB_GABARIT }) });
+            appareils = JSON.parse(await t.text());
+        } catch (e) { erreurAppareils = e.message; }
+        return { parId, appareils, erreurAppareils };
+    }
+
+    // ---- Loki ----
+    async function zbLoki(chemin, params) {
+        const q = new URLSearchParams(params);
+        const r = await fetch('/loki-api/loki/api/v1/' + chemin + '?' + q.toString(), { cache: 'no-store' });
+        if (!r.ok) throw new Error('Loki: HTTP ' + r.status);
+        const j = await r.json();
+        if (j.status !== 'success') throw new Error('Loki: unexpected answer');
+        return j.data;
+    }
+    async function zbCompte(filtre, plage) {
+        const d = await zbLoki('query', { query: 'sum(count_over_time({job="zigbee"} ' + filtre + ' [' + plage + ']))' });
+        return d.result && d.result[0] ? Number(d.result[0].value[1]) : 0;
+    }
+    async function zbParJour(filtre) {
+        // 7 days, one box per day (midnight to midnight, local time)
+        const fin = new Date(); fin.setHours(24, 0, 0, 0);
+        const debut = new Date(fin.getTime() - 7 * 86400000);
+        const d = await zbLoki('query_range', {
+            query: 'sum(count_over_time({job="zigbee"} ' + filtre + ' [1d]))',
+            start: String(debut.getTime() + 86400000) + '000000',
+            end: String(fin.getTime()) + '000000',
+            step: '86400'
+        });
+        const out = new Array(7).fill(0);
+        (d.result && d.result[0] ? d.result[0].values : []).forEach(([ts, v]) => {
+            const i = Math.round((ts * 1000 - debut.getTime()) / 86400000) - 1;
+            if (i >= 0 && i < 7) out[i] = Number(v);
+        });
+        return { debut, out };
+    }
+    async function zbLireLoki() {
+        const lf = s => '|~ `' + s + '`';
+        const [boot24, boot7, cli24, deco24, pb24, jBoot, jDeco, jPb, lignes, dernier] = await Promise.all([
+            zbCompte('|= `' + ZB.BOOT + '`', '24h'),
+            zbCompte('|= `' + ZB.BOOT + '`', '7d'),
+            zbCompte('|= `' + ZB.CLIENT + '`', '24h'),
+            zbCompte(lf(ZB.DECONNEXION), '24h'),
+            zbCompte(lf(ZB.PROBLEME), '24h'),
+            zbParJour('|= `' + ZB.BOOT + '`'),
+            zbParJour(lf(ZB.DECONNEXION)),
+            zbParJour(lf(ZB.PROBLEME)),
+            zbLoki('query_range', { query: '{job="zigbee"} !~ `' + ZB.BRUIT + '`', since: '24h', limit: '400', direction: 'backward' }),
+            zbLoki('query_range', { query: '{job="zigbee"}', since: '168h', limit: '1', direction: 'backward' })
+        ]);
+        const journal = [];
+        (lignes.result || []).forEach(st => (st.values || []).forEach(([ts, txt]) => journal.push({
+            ts, txt, app: st.stream.app || '', sev: st.stream.severity || ''
+        })));
+        journal.sort((a, b) => (a.ts < b.ts ? 1 : -1));
+        let dernierTs = null;
+        (dernier.result || []).forEach(st => (st.values || []).forEach(([ts]) => { if (!dernierTs || ts > dernierTs) dernierTs = ts; }));
+        return { boot24, boot7, cli24, deco24, pb24, jBoot, jDeco, jPb, journal, dernierTs };
+    }
+
+    // ---- Display ----
+    function zbAfficherJournal() {
+        const boite = document.getElementById('zb-journal');
+        const reProb = new RegExp(ZB.PROBLEME.replace('(?i)', ''), 'i');
+        const grave = l => /^(err|error|crit|critical|alert|emerg|emergency)$/i.test(l.sev);
+        const pb = l => grave(l) || /^warn/i.test(l.sev) || reProb.test(l.txt);
+        const liste = zbProblemesSeulement ? zbDernierJournal.filter(pb) : zbDernierJournal;
+        if (!liste.length) {
+            boite.innerHTML = '<p class="' + (zbProblemesSeulement ? 'ol-ok' : 'ol-msg') + '">' +
+                (zbProblemesSeulement ? 'No problem in the last 24 h.' : 'No message received in the last 24 h.') + '</p>';
+            return;
+        }
+        boite.innerHTML = liste.slice(0, 150).map(l => {
+            const cls = grave(l) ? ' class="gr"' : (pb(l) ? ' class="pb"' : '');
+            return '<div' + cls + '><span class="t">' + zbEchap(zbHeure(l.ts)) + '</span>  <span class="a">' +
+                zbEchap(l.app) + '</span>  ' + zbEchap(l.txt) + '</div>';
+        }).join('');
+    }
+
+    async function fetchZigbee() {
+        const light = document.getElementById('zb-light');
+        const statusEl = document.getElementById('zb-status');
+        const alerte = document.getElementById('zb-alerte');
+        let niveau = 0;           // 0 ok, 1 to watch, 2 serious
+        const raisons = [];
+        const monte = (n, r) => { niveau = Math.max(niveau, n); if (r) raisons.push(r); };
+
+        // Home Assistant
+        let ha = null, erreurHa = '';
+        try { ha = await zbLireHa(); } catch (e) { erreurHa = e.message; }
+        const boiteA = document.getElementById('zb-antenne');
+        const boiteD = document.getElementById('zb-appareils');
+        const alertes = [];
+        if (ha) {
+            const g = id => ha.parId[id];
+            const val = id => (g(id) ? g(id).state : null);
+            const eth = val(ZB.entites.ethernet), net = val(ZB.entites.internet);
+            const tc = parseFloat(val(ZB.entites.tempCoeur)), tz = parseFloat(val(ZB.entites.tempZigbee));
+            const fc = g(ZB.entites.fwCoeur), fz = g(ZB.entites.fwZigbee);
+            const z2m = g(ZB.entites.z2m);
+            if (eth === 'off' || eth === 'unavailable') monte(2, 'antenna off the network');
+            if (z2m && z2m.state !== 'on') monte(2, 'Zigbee2MQTT disconnected');
+            if (tc >= ZB.TEMP_CRITIQUE || tz >= ZB.TEMP_CRITIQUE) monte(2, 'antenna too hot');
+            else if (tc >= ZB.TEMP_ATTENTION || tz >= ZB.TEMP_ATTENTION) monte(1, 'antenna hot');
+
+            const verLigne = (u, nom) => {
+                if (!u) return '<span class="k">' + nom + '</span><span class="v">--</span>';
+                const a = u.attributes || {};
+                const inst = a.installed_version || '?', der = a.latest_version || '?';
+                let etat = '<span class="ol-ok">up to date</span>';
+                if (u.state === 'on') etat = '<span class="ol-warn">update ' + zbEchap(der) + ' available</span>';
+                // Zigbee radio: dated version (YYYYMMDD) newer than the latest stable = development version
+                if (/^\d{8}$/.test(inst) && /^\d{8}$/.test(der) && inst > der) {
+                    etat = '<span class="ol-warn">development version</span>';
+                    alertes.push('<b>Zigbee radio on a development version: ' + zbEchap(inst) + '</b>, installed ' +
+                        zbEchap(zbDepuis(u.last_changed)) + ' (' + zbEchap(new Date(u.last_changed).toLocaleString('en-US', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })) +
+                        '). Latest stable version: <b>' + zbEchap(der) + '</b>. Development versions are often less stable.');
+                    monte(1, 'radio on a development version');
+                }
+                return '<span class="k">' + nom + '</span><span class="v">' + zbEchap(inst) + ' · ' + etat + '</span>';
+            };
+            const onOff = v => v === 'on' ? '<span class="ol-ok">connected</span>' : v === 'off' ? '<span class="ol-bad">disconnected</span>' : '<span class="ol-warn">' + zbEchap(v || '--') + '</span>';
+            boiteA.innerHTML = '<div class="zb-kv">' +
+                '<span class="k">Ethernet</span><span class="v">' + onOff(eth) + '</span>' +
+                '<span class="k">Internet</span><span class="v">' + onOff(net) + '</span>' +
+                '<span class="k">Core chip</span><span class="v ' + (isFinite(tc) ? zbCouleurTemp(tc) : '') + '">' + (isFinite(tc) ? tc.toFixed(1) + ' °C' : '--') + '</span>' +
+                '<span class="k">Zigbee chip</span><span class="v ' + (isFinite(tz) ? zbCouleurTemp(tz) : '') + '">' + (isFinite(tz) ? tz.toFixed(1) + ' °C' : '--') + '</span>' +
+                verLigne(fc, 'Core firmware') +
+                verLigne(fz, 'Zigbee radio firmware') +
+                '<span class="k">Channel (core)</span><span class="v">' + zbEchap(val(ZB.entites.canal) || '--') + '</span>' +
+                '</div>';
+            document.getElementById('zb-mode').textContent = 'Connection ' + (val(ZB.entites.mode) === 'eth' ? 'LAN (Ethernet)' : (val(ZB.entites.mode) || '--'));
+            document.getElementById('zb-z2m').innerHTML = z2m
+                ? 'Zigbee2MQTT ' + zbEchap(val(ZB.entites.z2mVersion) || '') + ' : ' + (z2m.state === 'on'
+                    ? '<span class="ol-ok">connected</span> since ' + zbEchap(zbDepuis(z2m.last_changed).replace(' ago', ''))
+                    : '<span class="ol-bad">disconnected</span> ' + zbEchap(zbDepuis(z2m.last_changed)))
+                : 'Zigbee2MQTT --';
+
+            // Devices
+            if (ha.appareils) {
+                const maintenant = Date.now();
+                const ap = ha.appareils.map(a => {
+                    const age = a.t ? (maintenant - new Date(a.t).getTime()) / 3600000 : Infinity;
+                    const pile = parseFloat(a.b);
+                    return Object.assign({}, a, { age, pile, horsLigne: a.e > 0 && a.u === a.e, silencieux: age > ZB.SILENCE_H });
+                }).sort((x, y) => (y.horsLigne - x.horsLigne) || (y.age - x.age));
+                const hors = ap.filter(a => a.horsLigne);
+                const sil = ap.filter(a => !a.horsLigne && a.silencieux);
+                const piles = ap.filter(a => isFinite(a.pile) && a.pile <= ZB.PILE_FAIBLE);
+                if (hors.length) monte(2, hors.length + (hors.length > 1 ? ' Zigbee devices offline' : ' Zigbee device offline'));
+                if (sil.length) monte(1, sil.length + (sil.length > 1 ? ' silent devices' : ' silent device'));
+                if (piles.length) monte(1, piles.length + (piles.length > 1 ? ' low batteries' : ' low battery'));
+                const ligne = a => {
+                    let etat = '<span class="ol-ok">OK</span>';
+                    if (a.horsLigne) etat = '<span class="ol-bad">offline</span>';
+                    else if (a.silencieux) etat = '<span class="ol-warn">silent</span>';
+                    else if (a.u > 0) etat = '<span class="ol-warn">' + a.u + ' entity(ies) unavailable</span>';
+                    const pile = isFinite(a.pile) ? '<span class="' + (a.pile <= ZB.PILE_FAIBLE ? 'ol-warn' : '') + '">' + Math.round(a.pile) + ' %</span>' : '—';
+                    return '<tr><td>' + zbEchap(a.n) + '</td><td>' + zbEchap(a.m) + '</td><td>' + etat + '</td><td class="n">' + pile +
+                        '</td><td class="n">' + zbEchap(a.t ? zbDepuis(a.t) : '--') + '</td></tr>';
+                };
+                boiteD.innerHTML = '<div class="zb-resume">' +
+                    '<span><b>' + ap.length + '</b> devices</span>' +
+                    '<span class="' + (hors.length ? 'ol-bad' : 'ol-ok') + '"><b>' + hors.length + '</b> offline</span>' +
+                    '<span class="' + (sil.length ? 'ol-warn' : 'ol-ok') + '"><b>' + sil.length + '</b> silent (more than ' + ZB.SILENCE_H + ' h)</span>' +
+                    '<span class="' + (piles.length ? 'ol-warn' : 'ol-ok') + '"><b>' + piles.length + '</b> ' + (piles.length > 1 ? 'batteries' : 'battery') + ' at ' + ZB.PILE_FAIBLE + ' % or less</span>' +
+                    '</div><div class="zb-scroll"><table class="zb-tbl"><thead><tr><th>Device</th><th>Model</th><th>State</th><th>Battery</th><th>Last contact</th></tr></thead><tbody>' +
+                    ap.map(ligne).join('') + '</tbody></table></div>';
+            } else {
+                boiteD.innerHTML = '<p class="ol-warn">Device list unavailable: ' + zbEchap(ha.erreurAppareils) + '</p>';
+            }
+        } else {
+            boiteA.innerHTML = '<p class="ol-bad">' + zbEchap(erreurHa) + '</p>';
+            boiteD.innerHTML = '<p class="ol-bad">' + zbEchap(erreurHa) + '</p>';
+            monte(1, 'Home Assistant unreadable');
+        }
+        alerte.innerHTML = alertes.join('<br>');
+        alerte.style.display = alertes.length ? 'block' : 'none';
+
+        // Loki (syslog)
+        const boiteE = document.getElementById('zb-evenements');
+        try {
+            const lk = await zbLireLoki();
+            zbDernierJournal = lk.journal;
+            zbAfficherJournal();
+            if (lk.deco24 > 0) monte(1, lk.deco24 + ' disconnection(s) in 24 h');
+            if (lk.boot24 > 1) monte(1, lk.boot24 + ' restarts in 24 h');
+            if (lk.pb24 > 0) monte(1, lk.pb24 + ' problem line(s) in 24 h');
+            const jours = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            const cases = lk.jBoot.out.map((b, i) => {
+                const d = new Date(lk.jBoot.debut.getTime() + i * 86400000);
+                const dc = lk.jDeco.out[i], pb = lk.jPb.out[i];
+                const cls = dc > 0 || b > 1 ? ' grave' : pb > 0 ? ' alerte' : '';
+                return '<div class="zb-jour' + cls + '"><b>' + jours[d.getDay()] + ' ' + d.getDate() + '</b>↻ ' + b + '<br>⇄ ' + dc + '<br>⚠ ' + pb + '</div>';
+            }).join('');
+            const n = (v, warn) => '<span class="v ' + (v > warn ? 'ol-warn' : 'ol-ok') + '">' + v + '</span>';
+            boiteE.innerHTML = '<div class="zb-kv">' +
+                '<span class="k">Last message</span><span class="v">' + (lk.dernierTs ? zbEchap(zbDepuis(new Date(Number(String(lk.dernierTs).slice(0, 13))).toISOString())) : '<span class="ol-warn">none in 7 days</span>') + '</span>' +
+                '<span class="k">Restarts (24 h)</span>' + n(lk.boot24, 1) +
+                '<span class="k">Restarts (7 d)</span><span class="v">' + lk.boot7 + '</span>' +
+                '<span class="k">Z2M connections (24 h)</span>' + n(lk.cli24, 2) +
+                '<span class="k">Disconnections (24 h)</span>' + n(lk.deco24, 0) +
+                '<span class="k">Problem lines (24 h)</span>' + n(lk.pb24, 0) +
+                '</div><div class="zb-jours">' + cases + '</div>' +
+                '<p class="zb-legende">Per day: ↻ antenna starts · ⇄ Zigbee2MQTT disconnections · ⚠ problem lines</p>';
+        } catch (e) {
+            boiteE.innerHTML = '<p class="ol-bad">Syslog unreadable: ' + zbEchap(e.message) + '. Check the relay /loki-api/ and the alloy container.</p>';
+            document.getElementById('zb-journal').innerHTML = '<p class="ol-bad">Unavailable.</p>';
+            monte(1, 'syslog unreadable');
+        }
+
+        const couleur = niveau === 2 ? '#ff3355' : niveau === 1 ? '#ffc107' : '#00ff88';
+        light.style.background = couleur;
+        light.style.boxShadow = '0 0 15px ' + couleur;
+        statusEl.innerHTML = niveau === 0 ? '<span class="ol-ok">All good</span>'
+            : '<span class="' + (niveau === 2 ? 'ol-bad' : 'ol-warn') + '">' + zbEchap(raisons.slice(0, 3).join(' · ')) + '</span>';
+    }
+
+    document.getElementById('zb-filtre').addEventListener('click', e => {
+        zbProblemesSeulement = !zbProblemesSeulement;
+        e.currentTarget.classList.toggle('actif', zbProblemesSeulement);
+        zbAfficherJournal();
+    });
+
+
     fetchHomeAssistant();
     fetchNextcloud();
+    fetchZigbee();
+    setInterval(() => { if (!document.hidden) fetchZigbee(); }, 60000);
     setInterval(fetchHomeAssistant, 15000);
     setInterval(fetchNextcloud, 30000);
     fetchGooglePing();

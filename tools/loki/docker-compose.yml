@@ -2,6 +2,7 @@
 #   the syslog of pfSense and sends it to Loki), the stack used by the pfSense page, the threat map, the Blocking page
 #   and the morning report ; same versions as the author's homelab (December 2026)
 # Ports: 3100 Loki (read by n8n and the dashboard), 3000 Grafana, 1514 UDP/TCP syslog of pfSense (Alloy),
+#   28104 UDP Zigbee antenna (optional, Zigbee card of the Supervision page),
 #   28105 UDP pfBlockerNG DNSBL (optional, see README_DNSBL_SNORT.txt). The Grafana password and your time zone are in .env (copy env.example).
 # Full history: VERSIONS.txt
 name: loki-stack
@@ -49,6 +50,7 @@ services:
     ports:
       - "1514:1514/udp"
       - "1514:1514/tcp"
+      - "28104:28104/udp"
       - "28105:28105/udp"
       - "127.0.0.1:12345:12345"
     volumes:
