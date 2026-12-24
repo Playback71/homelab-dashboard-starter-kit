@@ -1,5 +1,16 @@
 VERSIONS.txt : log of every change to the dashboard (example)
 
+2026-12-24  v2026.12.24-2
+-------------------------
+Zigbee antenna card in every style of the Supervision page.
+       - supervision.html v2026.12.24-1 (supervision-aurora.html and supervision-light.html made by make_style.py): the
+         Zigbee antenna panel, until now only in the Neon page: antenna in Home Assistant (network, chip temperatures,
+         firmware, development version warning), syslog events with one box per day, Zigbee devices (offline, silent,
+         low battery) and the antenna log of 24 h ("Problems only"). Set your SMLIGHT entity names in ZB.entites (in
+         the script of the page). No antenna or no Zigbee2MQTT: delete the panel.
+       - tools/loki: the optional Zigbee antenna block (port 28104, job="zigbee") is back in config.alloy and
+         docker-compose.yml (see README_LOKI.txt).
+
 2026-12-24  v2026.12.24-1
 -------------------------
 Keys in n8n credentials, optional GeoLite2 line in the report, and the tools that were missing from the kit.
