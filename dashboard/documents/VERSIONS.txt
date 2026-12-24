@@ -1,5 +1,16 @@
 VERSIONS.txt : log of every change to the dashboard (example)
 
+2026-12-23  v2026.12.23-3
+-------------------------
+New guide: how to work with an AI on your homelab.
+       - WORKING_WITH_AI.md (new): the method behind this kit: ask for an example first, one step at a time and
+         safe checks first, complete files with a version, secrets never in the chat, fixed rules decide and the AI
+         only explains, safety nets (snapshot, tests, undo), privacy check before publishing, and real
+         "lessons learned".
+       - screenshots/guide-1-example-first.png, guide-2-keys.png, guide-3-rules.png, guide-4-safety-nets.png (new):
+         sample conversations and outputs for the guide (sample data only).
+       - README.md: link to the guide in the file list and in "Getting started".
+
 2026-12-23  v2026.12.23-2
 -------------------------
 Blocking page: one section per source in the device card, pfBlockerNG and Snort added.
