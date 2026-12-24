@@ -1,0 +1,90 @@
+// config.alloy : v2026.12.24-1 (starter kit) : receives the syslog of pfSense (port 1514 UDP and TCP, RFC 5424,
+//   job="syslog", labels host, app, severity, facility) and, optionally, the pfBlockerNG DNSBL lines (port 28105 UDP,
+//   job="dnsbl"), and sends everything to Loki ; the pages and the n8n nodes read job="syslog" and app="filterlog",
+//   app="snort"...
+// Full history: VERSIONS.txt
+
+logging {
+  level  = "info"
+  format = "logfmt"
+}
+
+loki.relabel "syslog" {
+  forward_to = []
+
+  rule {
+    source_labels = ["__syslog_message_hostname"]
+    target_label  = "host"
+  }
+  rule {
+    source_labels = ["__syslog_message_app_name"]
+    target_label  = "app"
+  }
+  rule {
+    source_labels = ["__syslog_message_severity"]
+    target_label  = "severity"
+  }
+  rule {
+    source_labels = ["__syslog_message_facility"]
+    target_label  = "facility"
+  }
+}
+
+// pfSense: Status > System Logs > Settings > Remote Logging, server ALLOY-IP:1514, message format
+// "syslog (RFC 5424, with RFC 3339 microsecond-precision timestamps)" (this listener reads RFC 5424).
+loki.source.syslog "pfsense" {
+  listener {
+    address                = "0.0.0.0:1514"
+    protocol               = "udp"
+    use_incoming_timestamp = true
+    labels                 = { job = "syslog" }
+  }
+
+  listener {
+    address                = "0.0.0.0:1514"
+    protocol               = "tcp"
+    use_incoming_timestamp = true
+    labels                 = { job = "syslog" }
+  }
+
+  relabel_rules = loki.relabel.syslog.rules
+  forward_to    = [loki.write.default.receiver]
+}
+
+// Optional: pfBlockerNG DNSBL (pfSense, syslog-ng package, see README_DNSBL_SNORT.txt): each line of
+// /var/log/pfblockerng/dnsbl.log, UDP, BSD syslog. Nothing comes until syslog-ng sends it: that is fine.
+// Example line: DNSBL-Full,Dec 23 08:18:58,ads.example.com,10.0.10.32,...,DNSBL_ADs_Basic,...,StevenBlack_ADs,-
+loki.source.syslog "dnsbl" {
+  listener {
+    address                = "0.0.0.0:28105"
+    protocol               = "udp"
+    syslog_format          = "rfc3164"
+    use_incoming_timestamp = false
+    labels                 = { job = "dnsbl" }
+  }
+
+  relabel_rules = loki.relabel.syslog.rules
+  forward_to    = [loki.process.dnsbl.receiver]
+}
+
+// Time taken from the line (2nd field, no year: the current year is used), in YOUR time zone (set "location").
+// So the old lines read again when syslog-ng starts do not all land in the last hour
+// (Loki refuses lines older than 7 days: normal, they are only skipped).
+loki.process "dnsbl" {
+  forward_to = [loki.write.default.receiver]
+
+  stage.regex {
+    expression = `DNSBL[^,]*,(?P<quand>[A-Z][a-z]{2} +\d{1,2} \d{2}:\d{2}:\d{2}),`
+  }
+  stage.timestamp {
+    source   = "quand"
+    format   = "Jan _2 15:04:05"
+    location = "America/New_York"   // your time zone
+  }
+}
+
+loki.write "default" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

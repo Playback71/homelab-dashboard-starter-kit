@@ -1,4 +1,4 @@
-LOCAL GEOLITE2 SERVICE FOR THE THREAT MAP  (v2026.12.22-4)
+LOCAL GEOLITE2 SERVICE FOR THE THREAT MAP  (v2026.12.24-1)
 ==========================================
 
 Why
@@ -19,8 +19,14 @@ What you need
   - a Linux machine that n8n can reach, with python3 (Debian 12 or Ubuntu: tested in a Proxmox
     LXC container, the one that runs n8n). Port 9837 must be free.
 
-Install (as root on that machine)
----------------------------------
+Quick install (one command, as root on that machine, from this folder)
+---------------------------------------------------------------------
+     bash install-geolite.sh
+It does the 5 steps below by itself (it asks for your Account ID and License Key, hidden), then shows the
+address to put in n8n (steps 6 and 7). Run it again any time: it keeps your key.
+
+Install step by step (what the script does, as root on that machine)
+--------------------------------------------------------------------
 1) Module that reads the databases:
      apt-get update && apt-get install -y python3-maxminddb
 
@@ -53,6 +59,12 @@ Install (as root on that machine)
    Save, then Publish. You can then remove your Account ID and License Key from the MAXMIND block of
    the node (they stay only in /etc/geolite/maxmind.conf). With GEOLOCAL = '' the node uses the
    MaxMind web service as before.
+
+8) Optional, recommended: a daily check in the morning report. In n8n, workflow "Verifier system", node
+   "check_geolite" (disabled in the kit): put http://<machine IP>:9837/ in URL, then right-click the node,
+   Activate. Save, Publish. The report gets a line "GeoLite2 (positions des IP)": OK while the databases are
+   8 days old or less, WARN if the automatic update stopped or the service does not answer (with the exact
+   commands to check and fix it). Disabled = no line at all, nothing else changes.
 
 Check
 -----

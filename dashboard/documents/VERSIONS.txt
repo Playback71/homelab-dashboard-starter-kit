@@ -1,5 +1,33 @@
 VERSIONS.txt : log of every change to the dashboard (example)
 
+2026-12-24  v2026.12.24-1
+-------------------------
+Keys in n8n credentials, optional GeoLite2 line in the report, and the tools that were missing from the kit.
+       - n8n/Verifier_system.json: the 14 HTTP nodes with a key in a header (check_pfsense, check_pfsense_services,
+         check_unifi, check_ha, check_poxmox1 and the 9 other Proxmox nodes) now use the n8n credentials
+         "pfSense API", "UniFi API", "Proxmox1 API", "Proxmox2 API" and "Home Assistant token" (Header Auth) ;
+         new node check_geolite (disabled: enable it after installing tools/geolite) between check_ollama_updates
+         and Préparer systèmes ; "Préparer systèmes" v2026.12.24-1: optional line "GeoLite2 (positions des IP)"
+         (databases 8 days old or less = OK, older = WARN, service not answering = WARN ; node disabled or absent =
+         no line) ; "Code in JavaScript1" v2026.12.24-2: text of that line written by the code, and "Ollama: ..."
+         in the report header = real compute time (before: the waiting queue was counted too).
+       - updater/kit_updater.py v2026.12.24-1: when the kit moves a key from a node header to a credential, the
+         update creates the credential with the key already typed in your node and links the node (nothing to
+         type again) ; a credential with the same name is reused ; a key never filled in is listed.
+       - tools/n8n/create-credentials.py (new): creates the 5 credentials (keys typed hidden, never saved to a
+         file) and links every kit node that uses them ; --link only links.
+       - tools/geolite/install-geolite.sh (new): installs the local GeoLite2 service in one command ;
+         README_GEOLITE.txt: quick install and the new report check (step 8).
+       - tools/loki/ (new files): docker-compose.yml, loki-config.yaml, grafana-datasource.yaml, config.alloy,
+         env.example and README_LOKI.txt: Loki + Grafana + Alloy as in the author's homelab, with the pfSense
+         remote logging settings.
+       - tools/nas/ (new): the author's scripts apps-updates.py and truenas-sante.py (TrueNAS SCALE),
+         synology-updates.py and synology-sante.py (Synology DSM 7), comments in English, and README_NAS.txt.
+       - tools/site/ (new): snapshot.sh (local git history of the dashboard folder: save, status, undo,
+         undo-copy) and tests/ (install-tests.sh, test-pages.sh, test_pages.py: every page in its 4 styles),
+         with README_SITE.txt.
+       - UPDATE.txt: "What's new in v2026.12.24" ; README.md and INSTALL_EN.txt: the new files.
+
 2026-12-23  v2026.12.23-3
 -------------------------
 New guide: how to work with an AI on your homelab.
