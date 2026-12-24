@@ -20,7 +20,7 @@ Keys in n8n credentials, optional GeoLite2 line in the report, and the tools tha
          README_GEOLITE.txt: quick install and the new report check (step 8).
        - tools/loki/ (new files): docker-compose.yml, loki-config.yaml, grafana-datasource.yaml, config.alloy,
          env.example and README_LOKI.txt: Loki + Grafana + Alloy as in the author's homelab, with the pfSense
-         remote logging settings.
+         remote logging settings ; optional Zigbee antenna (port 28104) and pfBlockerNG DNSBL (port 28105) blocks.
        - tools/nas/ (new): the author's scripts apps-updates.py and truenas-sante.py (TrueNAS SCALE),
          synology-updates.py and synology-sante.py (Synology DSM 7), comments in English, and README_NAS.txt.
        - tools/site/ (new): snapshot.sh (local git history of the dashboard folder: save, status, undo,
