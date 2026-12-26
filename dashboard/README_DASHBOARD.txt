@@ -1,6 +1,6 @@
 MY HOMELAB - DASHBOARD EXAMPLE (web pages)
 ==========================================
-Version: v2026.12.26-1
+Version: v2026.12.26-2
 
 These are the real dashboard pages of the MY HOMELAB project, translated to English.
 Use them as a BASE or as an EXAMPLE of the look (dark theme, neon cyan, cards).
@@ -48,12 +48,15 @@ WHAT IS IN THIS FOLDER
                        so), pfSense API through /pfs-api/ ; settings at the top of the script:
                        WAN_INTERFACE (igc3 by default), HOME, LOCALE, OCEAN_OPACITE ; world map and
                        libraries stored in the site (data/world-110m.json, js/lib/d3.v7.min.js,
-                       js/lib/topojson-client.min.js); fonts: Font Awesome (cdnjs) and Barlow Semi
-                       Condensed (Google Fonts)
+                       js/lib/topojson-client.min.js); fonts: Font Awesome and Barlow Semi
+                       Condensed, served by your web server (font-awesome/ and polices/)
   proxmox.html         Proxmox: nodes, disks health, backups, VMs and containers, latest operations
   documentation.html   Documents list (/documents/ folder; its sub-folders are shown as collapsible
                        sections, up to 3 levels) and the version log (VERSIONS.txt)
 
+  font-awesome/        Font Awesome Free 6.7.2 (icons) and polices/ (Fontsource fonts, SIL OFL): served by
+                       your own web server since v2026.12.26-2, so the pages never wait for cdnjs or Google
+                       Fonts when Internet or the VPN is down. Copy both folders with the pages.
   analyse-neon.html    Packet Analysis (optional, advanced, v2026.12.26-1, Neon style only): type one IP,
                        the firewall captures it for 30 or 60 s, 9 fixed rules give a verdict, with the
                        contacted domains, the top outgoing destinations (owner/ASN), Stop, Download the

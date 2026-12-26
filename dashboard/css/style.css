@@ -1,5 +1,5 @@
-/* style.css : v2026.11.17-1 : English version (MY HOMELAB starter kit). Phone: compact cards on 2 columns on every page; compact header */
-@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&family=Roboto:wght@300;400;700&display=swap');
+/* style.css : v2026.12.26-1 : fonts read from ../polices/polices.css (served by your web server, no Google Fonts) ; v2026.11.17-1 : English version (MY HOMELAB starter kit). Phone: compact cards on 2 columns on every page; compact header */
+@import url('../polices/polices.css');
 
 
 *{

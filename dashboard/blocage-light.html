@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<!-- blocage-light.html : v2026.12.26-1 : Light version of blocage.html (v2026.12.26-1), built automatically by scripts/make_style.py: same content, style css/light.css and js/light.js -->
-<!-- blocage.html : v2026.12.26-1 : "Analysis" link in the menu (optional Packet Analysis page, analyse-neon.html) ; v2026.12.23-2 : the device card has one section per source (pfSense firewall, pfBlockerNG domain names, Snort alerts), each can be folded ;
+<!-- blocage-light.html : v2026.12.26-2 : Light version of blocage.html (v2026.12.26-2), built automatically by scripts/make_style.py: same content, style css/light.css and js/light.js -->
+<!-- blocage.html : v2026.12.26-2 : simpler first page: one status line with 3 round buttons (to check, protected, noise) instead of the 5 counters ; legend of the tree under a "legend" button, one sentence under the tree for the networks without refusals ; refusal log with a Verdict column ; loads js/blocage.js v2026.12.26-1 ; icons and fonts served by your web server (./font-awesome/, ./polices/) ; v2026.12.26-1 : "Analysis" link in the menu (optional Packet Analysis page, analyse-neon.html) ; v2026.12.23-2 : the device card has one section per source (pfSense firewall, pfBlockerNG domain names, Snort alerts), each can be folded ;
      the code moved to js/blocage.js (the same for the 4 styles), the OUT / IN icons to images/ ; the page looks the same
      v2026.12.23-1 : simplified device card (one answer at the top, a "Find what blocks" button, only the lines that need an action, the rest folded), verdicts "Protected" (was "Blocked on purpose") and "Device search" (same unknown port tried on 3 devices or more: often an antivirus or an app that goes around the network), a NAT-PMP request to pfSense is "Protected" except for a game console, known ports 8008 and 8009 (Chromecast) and 18555 (Home Assistant camera video, rule in TCP/UDP), the 5 top cards open their list in a small window (with the colored dot of each verdict), new OUT and IN icons, a blinking dot on the lines that need an action, the "Scans" label taken from the n8n workflow, arrow (→) in the rule descriptions
      v2026.12.22-2 : network tree, port check, refusal log, device card with a verdict for each blocked port, 3-minute recording
@@ -12,8 +12,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Blocking HomeLab</title>
 <link rel="stylesheet" href="./css/style.css">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&amp;display=swap">
+<link rel="stylesheet" href="./font-awesome/css/all.min.css">
+<link rel="stylesheet" href="./polices/polices.css">
 <style>
 .online.degraded{color:#ffc107;border-color:#ffc107;background:rgba(255,193,7,.12);}
 .online.down{color:#ff4d4d;border-color:#ff4d4d;background:rgba(255,77,77,.12);}
@@ -332,11 +332,28 @@ details.info ul{margin:6px 0 2px;padding-left:20px;}
   .carte b{font-size:26px;}
   #fiche .ptete{flex-wrap:wrap;}
 }
+/* v2026.12.26-1 : simpler first page (status line, verdicts, legend under a button) */
+.kpis .etatb{grid-column:1/-1;display:flex;align-items:center;gap:16px;padding:14px 18px;flex-wrap:wrap}
+.etatb .ei{font-size:34px;filter:drop-shadow(0 0 8px currentColor)}.etatb.ok .ei{color:#35f08a}.etatb.av .ei{color:#ff9f1c}
+.etatb.av{border-color:rgba(255,159,28,.7)}
+.etatb .et{flex:1;min-width:260px}.etatb .et b{display:block;font-size:26px;font-weight:700}.etatb .et span{font-size:16px;color:#d6e4ff}
+.vronds{display:flex;gap:10px;flex-wrap:wrap}
+.vrond{background:rgba(6,18,44,.7);border:1.5px solid;border-radius:999px;padding:6px 14px;font:inherit;font-size:16px;font-weight:600;cursor:pointer}
+.vrond b{font-size:18px}.vrond.choisi{box-shadow:0 0 12px currentColor}
+.vrond.av{color:#ffb84d;border-color:#ff9f1c}.vrond.pr{color:#8ccaff;border-color:#5cb8ff}.vrond.br{color:#b4c3df;border-color:#6f82a6}
+.vt{display:inline-block;border:1px solid;border-radius:999px;padding:0 8px;font-size:13px;font-weight:600;line-height:20px;white-space:nowrap}
+.vt.av{color:#ffb84d;border-color:#ff9f1c}.vt.pr{color:#8ccaff;border-color:#5cb8ff}.vt.br{color:#b4c3df;border-color:#6f82a6}
+.lien-leg{background:none;border:0;color:#3fd8ff;font:inherit;font-size:15px;cursor:pointer;padding:0}
+.lien-leg:hover{text-decoration:underline}
+.arb-note{margin:0;padding:2px 16px 12px;text-align:center;font-size:15px;color:#b9cdf0}
+.jl{grid-template-columns:150px 70px minmax(0,1fr) minmax(0,1fr) minmax(170px,1.2fr)}
+.jl[data-ip]{cursor:pointer}.jl[data-ip]:hover{background:rgba(63,216,255,.06)}
+@media (max-width:760px){.jl{grid-template-columns:120px 56px minmax(0,1fr)}.jl .c3,.jl .c4{display:none}}
 </style>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="./css/light.css?v=v2026.12.26-1">
-<script src="./js/light.js?v=v2026.12.26-1"></script>
+<link rel="stylesheet" href="./css/light.css?v=v2026.12.26-2">
+<script src="./js/light.js?v=v2026.12.26-2"></script>
 </head>
 
 <body class="compact-cards">
@@ -396,9 +413,9 @@ details.info ul{margin:6px 0 2px;padding-left:20px;}
   <div id="kliste" hidden></div>
   <div class="milieu">
     <div class="pan arbre">
-      <div class="ptete"><h2>Network tree</h2><span class="sous">Tap a device to open its card</span></div>
-      <div class="compte" id="compte"></div>
-      <div class="leg"><span><i style="color:#ff9f1c;background:#ff9f1c"></i>Between VLANs</span><span><i style="color:#5cb8ff;background:#5cb8ff"></i>To pfSense</span><span><i style="color:#2fd6ff;background:#2fd6ff"></i>Out to the internet</span><span><i style="color:#2ee6a0;background:#2ee6a0"></i>VPN</span><span><i style="color:#a66bff;background:#a66bff"></i>Internet to the house</span><span><i style="color:#c9d6ff;background:#c9d6ff"></i>Broadcast</span><span><i style="color:#2ee6a0;background:#04261a;border:2px solid #2ee6a0;width:13px;height:13px"></i>Green ring: probably legitimate ports (card)</span></div>
+      <div class="ptete"><h2>Network tree <button type="button" class="lien-leg" id="b-leg" aria-expanded="false"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> legend</button></h2><span class="sous">Tap a device to open its card<span id="arb-maj"></span></span></div>
+      <div id="leg-zone" hidden><div class="compte" id="compte"></div>
+      <div class="leg"><span><i style="color:#ff9f1c;background:#ff9f1c"></i>Between VLANs</span><span><i style="color:#5cb8ff;background:#5cb8ff"></i>To pfSense</span><span><i style="color:#2fd6ff;background:#2fd6ff"></i>Out to the internet</span><span><i style="color:#2ee6a0;background:#2ee6a0"></i>VPN</span><span><i style="color:#a66bff;background:#a66bff"></i>Internet to the house</span><span><i style="color:#c9d6ff;background:#c9d6ff"></i>Broadcast</span><span><i style="color:#2ee6a0;background:#04261a;border:2px solid #2ee6a0;width:13px;height:13px"></i>Green ring: probably legitimate ports (card)</span><span><i style="color:#ff9f1c;background:#ff9f1c"></i>Orange dot: to check</span><span><i style="color:#5cb8ff;background:#5cb8ff"></i>Blue dot: protected, expected or fixed</span><span><i style="color:#9fb2d6;background:#9fb2d6"></i>Grey dot: noise</span></div></div>
       <div id="balayages"></div>
       <div class="defile"><svg id="arb" viewBox="0 0 1200 600" role="img" aria-label="Tree: pfSense, the VLANs and their devices, with the refused connections and their ports">
         <defs>
@@ -408,6 +425,7 @@ details.info ul{margin:6px 0 2px;padding-left:20px;}
         </defs>
         <g id="g-liens"></g><g id="g-traj"></g><g id="g-noeuds"></g><g id="g-tirs"></g><g id="g-vlans"></g>
       </svg></div>
+      <p class="arb-note" id="arb-note"></p>
     </div>
     <div class="pan">
       <div class="ptete"><h2>Check a port</h2></div>
@@ -423,7 +441,7 @@ details.info ul{margin:6px 0 2px;padding-left:20px;}
   <div class="bas">
     <div class="pan">
       <div class="ptete"><h2>Refusal log</h2><span class="sous" id="jl-sous">Last hour, grouped</span></div>
-      <div class="jl t"><span>Times</span><span>Direction</span><span class="c3">From</span><span class="c4">To</span><span>Port</span></div>
+      <div class="jl t"><span>Verdict</span><span>Times</span><span class="c3">From</span><span class="c4">To</span><span>Port</span></div>
       <div id="journal"><p class="vide">Loading…</p></div>
     </div>
     <div class="pan">
@@ -436,8 +454,8 @@ details.info ul{margin:6px 0 2px;padding-left:20px;}
 </div>
 </template>
 
-<script src="./js/blocage.js?v=v2026.12.23-2"></script>
+<script src="./js/blocage.js?v=v2026.12.26-1"></script>
 <script src="./js/clock.js"></script>
-<script src="./js/fit-page-light.js?v=v2026.12.26-1" data-min="0.85"></script>
+<script src="./js/fit-page-light.js?v=v2026.12.26-2" data-min="0.85"></script>
 </body>
 </html>

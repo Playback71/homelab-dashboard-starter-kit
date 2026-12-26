@@ -6,13 +6,14 @@
         "rule": {
           "interval": [
             {
-              "field": "minutes"
+              "field": "minutes",
+              "minutesInterval": 1
             }
           ]
         }
       },
       "id": "7f63f589-8be7-4159-8c66-a81249c5a090",
-      "name": "Toutes les 5 minutes",
+      "name": "Toutes les minutes",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
@@ -74,21 +75,52 @@
         -528,
         224
       ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Avertir pas d'Internet : v2026.12.26-1 (starter kit) : first version in the kit : ONE phone notification when Internet goes\n// down, then one when it comes back (Home Assistant mobile app, sent by the next node \"Notifier le téléphone\")\n// Node placed right after \"Mettre à jour le journal\" in the workflow \"Journal des pannes\" (trigger: every minute).\n// During an Internet outage nothing else is sent: your domain monitors (Kuma monitors named \"... Domain\") go down too,\n// that is not useful news. A domain only gets its own alert when everything upstream works: Internet (firewall, modem,\n// ISP), the 2 switches, and its own server (\"Nextcloud Domain\" goes with \"Nextcloud Local\").\n// The server that went down keeps its own notification in Kuma (monitor \"X Local\").\n// Rules: nothing under 2 minutes, silent from 23:00 to 7:00, sticky notification that opens the Network page.\n// Tip: remove the Home Assistant notification of your Kuma \"Domain\" monitors (otherwise 3 messages for one outage).\n// Reads the state \"Mettre à jour le journal\" just wrote (workflow memory): no call to Kuma here.\n// IMPORTANT: the memory only works when the workflow is PUBLISHED (active) or with \"Execute workflow\" (not \"Execute step\").\n// Output: no item (nothing to send) or 1 item per message { titre, message, data } for \"Notifier le téléphone\".\n// Monitor names: the same as the Internet diagnosis of the Network page (Kuma status page \"homelab\"):\n// \"pfSense\", a name with \"modem\", a name with \"ISP\", names with \"Pro Max-1\" and \"Pro Max-2\" (edit CHAIN if yours differ).\n// Written by Claude (Anthropic) for the MY HOMELAB project - December 2026\n\n// ---------- Settings (no key here: the Home Assistant token is in the n8n credential of the next node) ----------\nconst PAGE       = 'http://IP_PRIVEE_2:PORT_2/reseau-neon.html';   // opened when you tap the notification (your dashboard)\nconst WAIT_MS    = 2 * 60 * 1000;   // outage shorter than 2 min: no message\nconst NIGHT      = [23, 7];         // from 23:00 to 7:00: silent notification\nconst TIMEZONE   = 'America/New_York';   // YOUR time zone (IANA name)\n// -----------------------------------------------------------------------------------------------------------------\n\n// The links that cut Internet for the whole house (same order as the Internet diagnosis of the Network page,\n// from the bottom up; the lowest link that is down is the cause). The switches only name the cause.\nconst CHAIN = [\n  { pattern: /pro\\s*max\\s*-?\\s*2\\b/i, cause: 'the switch USW Pro Max-2 (local network)', cuts: false },\n  { pattern: /pro\\s*max\\s*-?\\s*1\\b/i, cause: 'the switch USW Pro Max-1 (local network)', cuts: false },\n  { pattern: /^\\s*pf\\s*sense\\s*$/i, cause: 'the pfSense firewall', cuts: true },\n  { pattern: /modem/i, cause: 'the ISP modem (or the cable)', cuts: true },\n  { pattern: /\\bisp\\b/i, cause: 'the Internet provider', cuts: true },\n];\nconst DOMAIN = /domain/i;   // also matches \"Domaine\"\n\nconst sd = $getWorkflowStaticData('global');\nconst noms = sd.noms || {}, dernier = sd.dernier || {}, evts = sd.evenements || [];\nconst st = sd.avertir = sd.avertir || { internet: null, domaines: {} };\nst.domaines = st.domaines || {};\nconst now = Date.now();\n\nconst rank = (name) => CHAIN.findIndex((m) => m.pattern.test(name || ''));\nconst isCut = (id) => { const r = rank(noms[id]); return r >= 0 && CHAIN[r].cuts; };\n// Since when this monitor is down (last \"down\" event of the log)\nconst downSince = (id) => {\n  for (let k = evts.length - 1; k >= 0; k--) if (String(evts[k].id) === String(id) && evts[k].etat === 'down') return evts[k].t;\n  return (dernier[id] && dernier[id].t) || now;\n};\nconst hhmm = (t) => new Intl.DateTimeFormat('en-CA', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: TIMEZONE }).format(new Date(t));\n// Length in whole minutes, so it matches the hours shown (08:34 -> 08:39 = 5 min)\nconst length = (start, end) => { const m = Math.max(1, Math.floor(end / 60000) - Math.floor(start / 60000)); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0'); };\nconst h = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone: TIMEZONE }).format(new Date())) % 24;\nconst night = h >= NIGHT[0] || h < NIGHT[1];\n\nconst out = [];\nfunction notify(title, message, tag) {\n  out.push({ json: { titre: title, message: message, silencieux: night,\n    data: { tag: tag, sticky: 'true', clickAction: PAGE, priority: 'high', ttl: 0,\n      channel: night ? 'Outages night' : 'Outages', importance: night ? 'low' : 'high' } } });\n  return true;\n}\n\n// ---------- 1) Internet ----------\nconst ids = Object.keys(dernier);\nconst cuts = ids.filter((id) => isCut(id) && dernier[id].etat === 'down');\nif (cuts.length) {\n  const start = Math.min(...cuts.map(downSince));\n  if (!st.internet) st.internet = { debut: start, envoye: false };\n  st.internet.debut = Math.min(st.internet.debut, start);\n  // Cause: the lowest link that is down (switches included)\n  const down = ids.filter((id) => rank(noms[id]) >= 0 && dernier[id].etat === 'down').sort((a, b) => rank(noms[a]) - rank(noms[b]));\n  const c = down[0];\n  st.internet.cause = { nom: noms[c], texte: CHAIN[rank(noms[c])].cause };\n  if (!st.internet.envoye && now - st.internet.debut >= WAIT_MS) {\n    st.internet.envoye = notify('🔴 No Internet',\n      'Since ' + hhmm(st.internet.debut) + ' · Probable cause: ' + st.internet.cause.texte, 'homelab-internet');\n  }\n} else if (st.internet) {\n  // Back: the last link that came back after the start of the outage\n  const backs = evts.filter((e) => isCut(e.id) && e.etat === 'up' && e.t >= st.internet.debut).map((e) => e.t);\n  const end = backs.length ? Math.max(...backs) : now;\n  // The \"back\" message also goes out when the outage lasted 2 min or more: with Internet down, Home Assistant often\n  // cannot reach the phone, so the red message may never have arrived\n  if (st.internet.envoye || end - st.internet.debut >= WAIT_MS) {\n    notify('🟢 Internet is back',\n      'Down ' + length(st.internet.debut, end) + ' (' + hhmm(st.internet.debut) + ' → ' + hhmm(end) + ') · ' + ((st.internet.cause && st.internet.cause.nom) || '?'),\n      'homelab-internet');\n  }\n  st.internet = null;   // outage under 2 min, or over: forget it\n}\n\n// ---------- 2) Domains (only when everything upstream works) ----------\n// Upstream of a domain: the Internet links, the 2 switches, and its server (\"Nextcloud Domain\" -> \"Nextcloud Local\")\nconst norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/\\s+/g, ' ').trim();\nconst upstream = (domId) => {\n  const base = norm(noms[domId]).replace(/\\s*domaine?\\s*/, ' ').trim();\n  return Object.keys(noms).filter((id) => id !== String(domId) && (rank(noms[id]) >= 0 ||\n    (base && norm(noms[id]).startsWith(base) && /local/.test(norm(noms[id])))));\n};\nconst upstreamDownNow = (domId) => upstream(domId).filter((id) => dernier[id] && dernier[id].etat === 'down');\n// An upstream monitor that went down 2 min before or after the domain: the domain went down because of it\nconst upstreamDownNear = (domId, t) => { const a = upstream(domId); return evts.some((e) => a.includes(String(e.id)) && e.etat === 'down' && Math.abs(e.t - t) <= WAIT_MS); };\nconst upstreamBack = (domId) => { const a = upstream(domId); const r = evts.filter((e) => a.includes(String(e.id)) && e.etat === 'up').map((e) => e.t); return r.length ? Math.max(...r) : now; };\nids.filter((id) => DOMAIN.test(noms[id] || '')).forEach((id) => {\n  if (dernier[id].etat === 'down') {\n    if (!st.domaines[id]) st.domaines[id] = { debut: downSince(id), envoye: false };\n  }\n});\nfor (const id of Object.keys(st.domaines)) {\n  const d = st.domaines[id], name = noms[id] || ('Monitor ' + id);\n  if (dernier[id] && dernier[id].etat === 'down') {\n    if (d.envoye) continue;\n    const down = upstreamDownNow(id);\n    if (down.length) { d.lie = down.map((x) => noms[x]).join(', '); continue; }   // upstream down: nothing for the domain\n    if (!d.verifie && (d.lie || upstreamDownNear(id, d.debut))) {\n      // Upstream is back but the domain is still down: count 2 min again from that return\n      d.debut = Math.max(d.debut, upstreamBack(id)); d.verifie = true; d.lie = false;\n    }\n    if (now - d.debut >= WAIT_MS) {\n      d.envoye = notify('🔴 Domain unreachable: ' + name,\n        'Since ' + hhmm(d.debut) + ' · Internet works: check Cloudflare, the certificate or the proxy', 'homelab-domain-' + id);\n    }\n  } else {\n    if (d.envoye) {\n      const up = evts.filter((e) => String(e.id) === String(id) && e.etat === 'up' && e.t >= d.debut).map((e) => e.t);\n      const end = up.length ? Math.max(...up) : now;\n      notify('🟢 Domain is back: ' + name,\n        'Unreachable ' + length(d.debut, end) + ' (' + hhmm(d.debut) + ' → ' + hhmm(end) + ')', 'homelab-domain-' + id);\n    }\n    delete st.domaines[id];\n  }\n}\n\n// State of this run, visible in the execution (the messages themselves are the items sent to the next node)\nsd.avertir_dernier_passage = {\n  internet: st.internet ? (st.internet.envoye ? 'down, alert sent' : 'down since ' + hhmm(st.internet.debut) + ', waiting for the 2 min') : 'OK',\n  domaines_suivis: Object.keys(st.domaines).map((id) => (noms[id] || id) + (st.domaines[id].envoye ? ' (alert sent)' : st.domaines[id].lie ? ' (because of: ' + st.domaines[id].lie + ')' : ' (waiting)')),\n  domaines_trouves: Object.keys(noms).filter((id) => DOMAIN.test(noms[id])).map((id) => noms[id] + ' <- upstream: ' + upstream(id).map((x) => noms[x]).join(', ')),\n  maillons_trouves: Object.keys(noms).filter((id) => isCut(id)).map((id) => noms[id]),\n  nuit: night,\n};\nreturn out;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -560,
+        -16
+      ],
+      "id": "8527d70e-1ad0-4e46-bb5c-32acbf45c6ee",
+      "name": "Avertir pas d'Internet"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://IP_PRIVEE_1:PORT_1/api/services/notify/mobile_app_mon_telephone",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ title: $json.titre, message: $json.message, data: $json.data }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -320,
+        -16
+      ],
+      "id": "6c130321-ea9a-4d21-b3d3-9530dff47d99",
+      "name": "Notifier le téléphone",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "A_REMPLIR",
+          "name": "Home Assistant token"
+        }
+      },
+      "onError": "continueRegularOutput"
     }
   ],
   "pinData": {},
   "connections": {
-    "Toutes les 5 minutes": {
-      "main": [
-        [
-          {
-            "node": "Mettre à jour le journal",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Webhook journal-pannes": {
       "main": [
         [
@@ -105,6 +137,39 @@
         [
           {
             "node": "Répondre",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Toutes les minutes": {
+      "main": [
+        [
+          {
+            "node": "Mettre à jour le journal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mettre à jour le journal": {
+      "main": [
+        [
+          {
+            "node": "Avertir pas d'Internet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avertir pas d'Internet": {
+      "main": [
+        [
+          {
+            "node": "Notifier le téléphone",
             "type": "main",
             "index": 0
           }

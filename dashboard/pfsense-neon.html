@@ -1,14 +1,13 @@
 <!DOCTYPE html>
-<!-- pfsense-neon.html : v2026.12.26-1 : "Analysis" link in the menu (optional Packet Analysis page, analyse-neon.html) ; v2026.12.22-2 : "Blocking" tab in the menu ; v2026.12.22-1 : pfSense page in the Neon style (hand-made page): system rings (CPU, RAM, temperature, NVMe disk), interfaces with devices per network (DHCP leases), firewall and Snort over 24 h (WAN blocks, SYN scans, Snort alerts with a history window, attempts to watch, WAN blocks per hour), gateways with the Kuma ping of the last hour, services, most targeted (IP, ports, Snort, interfaces). Data: /pfs-api/ (pfSense REST API), /loki-api/ (Loki), /kuma-api/, /carte-menaces/ (research scanners). Edit RESEAUX (networks), GRAFANA_URL and the WAN interface in LWAN (igc3) for your setup. Kuma monitors of the gateways are found by name: "NordVPN" and "ISP". Written by Claude (Anthropic) for the MY HOMELAB project - December 2026 -->
+<!-- pfsense-neon.html : v2026.12.26-2 : icons and fonts served by your own web server (folders font-awesome/ and polices/): no request to cdnjs or Google Fonts anymore, so a page no longer waits when Internet or the VPN is down ; v2026.12.26-1 : "Analysis" link in the menu (optional Packet Analysis page, analyse-neon.html) ; v2026.12.22-2 : "Blocking" tab in the menu ; v2026.12.22-1 : pfSense page in the Neon style (hand-made page): system rings (CPU, RAM, temperature, NVMe disk), interfaces with devices per network (DHCP leases), firewall and Snort over 24 h (WAN blocks, SYN scans, Snort alerts with a history window, attempts to watch, WAN blocks per hour), gateways with the Kuma ping of the last hour, services, most targeted (IP, ports, Snort, interfaces). Data: /pfs-api/ (pfSense REST API), /loki-api/ (Loki), /kuma-api/, /carte-menaces/ (research scanners). Edit RESEAUX (networks), GRAFANA_URL and the WAN interface in LWAN (igc3) for your setup. Kuma monitors of the gateways are found by name: "NordVPN" and "ISP". Written by Claude (Anthropic) for the MY HOMELAB project - December 2026 -->
 
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>pfSense - My HomeLab</title>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="./font-awesome/css/all.min.css">
+<link rel="stylesheet" href="./polices/polices.css">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>

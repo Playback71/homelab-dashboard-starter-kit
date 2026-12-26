@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- menaces-neon.html : v2026.12.26-1 : "Analysis" link in the menu (optional Packet Analysis page, analyse-neon.html) ; v2026.12.22-3 : English punctuation in a tooltip, "Admin ports" window title in English ; v2026.12.22-2 : "Blocking" tab in the menu ; v2026.12.22-1 : Live threats page in the Neon style (hand-made page, kept as it is by scripts/make_style.py): Neon header ("Threats · Global view", short status with the details in a tooltip), threat level, 5 number cards with a curve and a trend, see-through 3D globe, threat details, attack types, top countries, most targeted ports, pfSense / Snort / pfBlockerNG status, display mode (screensaver). Data: /carte-menaces/ (n8n workflow "Carte des menaces"), /loki-api/ (Loki), /pfs-api/ (pfSense REST API), /trafic-wan/ (n8n workflow "Trafic WAN"). Edit WAN_INTERFACE (WAN interface name in the pfSense log), HOME (fallback position of the house on the globe) and LOCALE for your setup. Written by Claude (Anthropic) for the MY HOMELAB project - December 2026 -->
+<!-- menaces-neon.html : v2026.12.26-3 : icons and fonts served by your own web server (folders font-awesome/ and polices/): no request to cdnjs or Google Fonts anymore, so a page no longer waits when Internet or the VPN is down ; v2026.12.26-2 : the "Attack types" card is no longer a button (it opened the same window as "Most targeted ports", which stays): bigger dial (up to 240 px) and bigger legend ; v2026.12.26-1 : "Analysis" link in the menu (optional Packet Analysis page, analyse-neon.html) ; v2026.12.22-3 : English punctuation in a tooltip, "Admin ports" window title in English ; v2026.12.22-2 : "Blocking" tab in the menu ; v2026.12.22-1 : Live threats page in the Neon style (hand-made page, kept as it is by scripts/make_style.py): Neon header ("Threats · Global view", short status with the details in a tooltip), threat level, 5 number cards with a curve and a trend, see-through 3D globe, threat details, attack types, top countries, most targeted ports, pfSense / Snort / pfBlockerNG status, display mode (screensaver). Data: /carte-menaces/ (n8n workflow "Carte des menaces"), /loki-api/ (Loki), /pfs-api/ (pfSense REST API), /trafic-wan/ (n8n workflow "Trafic WAN"). Edit WAN_INTERFACE (WAN interface name in the pfSense log), HOME (fallback position of the house on the globe) and LOCALE for your setup. Written by Claude (Anthropic) for the MY HOMELAB project - December 2026 -->
 
 <html lang="en" class="neon">
 <head>
@@ -7,8 +7,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Live threats HomeLab</title>
 <link rel="stylesheet" href="./css/style.css">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&amp;display=swap">
+<link rel="stylesheet" href="./font-awesome/css/all.min.css">
+<link rel="stylesheet" href="./polices/polices.css">
 <style>
 .online.degraded{color:#ffc107;border-color:#ffc107;background:rgba(255,193,7,.12);}
 .online.down{color:#ff4d4d;border-color:#ff4d4d;background:rgba(255,77,77,.12);}
@@ -86,7 +86,12 @@ button.pan{display:flex;flex-direction:column;text-align:left;cursor:pointer;wid
 .lien:hover{background:rgba(60,130,255,.14);}
 .vide{font-size:16px;color:#e8f6ff;padding:8px 2px;}
 .types{gap:10px;padding:14px 16px 16px;}
-.types .corps{display:flex;align-items:center;gap:16px;width:100%;}
+.types .corps{display:flex;align-items:center;justify-content:center;gap:26px;width:100%;}
+/* v2026.12.26-2 : "Attack types" card without history (not a button), bigger dial */
+section.types{display:flex;flex-direction:column;color:#fff;}
+.types .corps svg{width:min(240px,52%);height:auto;max-height:100%;}
+.types .lg{flex:0 1 auto;min-width:150px;gap:14px;}
+.types .lg .li{font-size:19px;gap:12px;}
 .lg{display:flex;flex-direction:column;gap:9px;flex:1;min-width:0;}
 .lg .li{display:flex;align-items:center;gap:10px;font-size:17px;}
 .lg .li .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -338,7 +343,7 @@ html.neon body > footer, html.neon .contenu > footer, html.neon footer{display:n
           <button type="button" class="lien" data-ouvre="portes">Admin ports <i class="fa-solid fa-arrow-right"></i></button>
         </div>
       </section>
-      <button type="button" class="pan carte types" id="pan-types" aria-label="Attack types: open the history"></button>
+      <section class="pan types" id="pan-types" aria-label="Attack types"></section>
     </div>
     <div class="centre" id="centre">
       <div class="globe-hote" id="globe-hote"><canvas id="globe" role="img" aria-label="Globe: lines from the countries the attempts come from, to the house"></canvas></div>
