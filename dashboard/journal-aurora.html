@@ -1,6 +1,6 @@
-<!-- journal.html : v2026.12.26-1 : "Analysis" link in the menu (optional Packet Analysis page, analyse-neon.html) ; v2026.12.22-2 : "Blocking" tab in the menu ; v2026.12.22-1 : Neon style (journal-neon.html only): the morning report is restyled like index-neon.html (band of numbers with icons, systems as a list, "To watch" as lines with a status icon, glowing ring "Where the work went") ; the classic, Aurora and Light styles do not change ; v2026.12.03-6 : "Threats" tab in the menu (threat map) ; v2026.11.28-14 : new menu order ; Aurora / Light style buttons in the top bar ; v2026.11.17-4 : English version (MY HOMELAB starter kit). Morning report (n8n), recent activity, Kuma events, Synology containers -->
+<!-- journal.html : v2026.12.26-2 : icons and fonts served by your own web server (folders font-awesome/ and polices/): no request to cdnjs or Google Fonts anymore, so a page no longer waits when Internet or the VPN is down ; v2026.12.26-1 : "Analysis" link in the menu (optional Packet Analysis page, analyse-neon.html) ; v2026.12.22-2 : "Blocking" tab in the menu ; v2026.12.22-1 : Neon style (journal-neon.html only): the morning report is restyled like index-neon.html (band of numbers with icons, systems as a list, "To watch" as lines with a status icon, glowing ring "Where the work went") ; the classic, Aurora and Light styles do not change ; v2026.12.03-6 : "Threats" tab in the menu (threat map) ; v2026.11.28-14 : new menu order ; Aurora / Light style buttons in the top bar ; v2026.11.17-4 : English version (MY HOMELAB starter kit). Morning report (n8n), recent activity, Kuma events, Synology containers -->
 <!DOCTYPE html>
-<!-- journal-aurora.html : v2026.12.26-1 : Aurora version of journal.html (v2026.12.26-1), built automatically by scripts/make_style.py: same content, style css/aurora.css and js/aurora.js -->
+<!-- journal-aurora.html : v2026.12.26-2 : Aurora version of journal.html (v2026.12.26-2), built automatically by scripts/make_style.py: same content, style css/aurora.css and js/aurora.js -->
 <html lang="en" class="aurora">
 
 <head>
@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="./css/style.css">
 
 <link rel="stylesheet"
-href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+href="./font-awesome/css/all.min.css">
 
 <style>
 .activity p{font-size:1rem;}
@@ -48,8 +48,8 @@ main{padding:32px;}
 <style id="zoom-mobile">@media (max-width:900px){html{zoom:0.9}}</style>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="./css/aurora.css?v=v2026.12.26-1">
-<script src="./js/aurora.js?v=v2026.12.26-1"></script>
+<link rel="stylesheet" href="./css/aurora.css?v=v2026.12.26-2">
+<script src="./js/aurora.js?v=v2026.12.26-2"></script>
 </head>
 
 
@@ -469,7 +469,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // The report is built by n8n with inline styles: the rules below use !important
     // and attribute selectors to override them without touching the workflow.
     const REPORT_THEME = `
-@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Roboto:wght@400;700&display=swap');
+@import url('/polices/polices.css');
 html,body{background:transparent !important;margin:0 !important;padding:0 !important;max-width:none !important;
   color:#fff !important;font-family:'Roboto',sans-serif !important;font-size:17px !important;line-height:1.6 !important;}
 h1{display:none !important;}
@@ -725,8 +725,8 @@ body.neon code.cmd{font-size:.95em;}
         try {
             const doc = new DOMParser().parseFromString(html, 'text/html');
             // Fonts and icons in the report
-            ['https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&display=swap',
-             'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css'].forEach(h => {
+            ['/polices/polices.css',
+             '/font-awesome/css/all.min.css'].forEach(h => {
                 const l = doc.createElement('link'); l.rel = 'stylesheet'; l.href = h; doc.head.appendChild(l);
             });
             doc.body.classList.add('neon');

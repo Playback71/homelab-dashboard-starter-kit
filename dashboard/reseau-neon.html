@@ -1,14 +1,13 @@
 <!DOCTYPE html>
-<!-- reseau-neon.html : v2026.12.26-1 : "Analysis" link in the menu (optional Packet Analysis page, analyse-neon.html) ; v2026.12.22-4 : topology: under the switches, your 5 most important devices with their state in Uptime Kuma (green "Online", red box "Offline"), instead of the number of DHCP leases per VLAN ; each box finds its Kuma monitor by name (data-monitor, a regular expression) : edit the 5 boxes (name, small line, icon, data-monitor) to match your devices ; in the example, 4 devices under USW Pro Max-1 and 1 under USW Pro Max-2 (move the lines in the svg if yours differ) ; the page no longer reads the pfSense DHCP leases ; v2026.12.22-3 : "unreadable" in English ; v2026.12.22-2 : "Blocking" tab in the menu ; v2026.12.22-1 : Network page in the Neon style (hand-made page): topology Internet -> pfSense -> 2 switches -> VLANs (state from Uptime Kuma, devices per VLAN from the pfSense DHCP leases), WAN traffic (n8n workflow Trafic WAN), security gauges (pfSense API), Kuma ping lines (1 h, 24 h, 7 d, 30 d), Internet diagnosis and recent outages (n8n workflow Journal des pannes). Kuma monitors are found by name in the status page "homelab": "Google", "pfSense", names with "Pro Max-1" / "Pro Max-2", "modem", "ISP", "NordVPN". Edit the 5 device boxes (name, small line, icon and data-monitor) to match your network. Written by Claude (Anthropic) for the MY HOMELAB project - December 2026 -->
+<!-- reseau-neon.html : v2026.12.26-3 : icons and fonts served by your own web server (folders font-awesome/ and polices/): no request to cdnjs or Google Fonts anymore, so a page no longer waits when Internet or the VPN is down ; v2026.12.26-2 : WAN traffic card: the big number is the live rate (read in pfSense every 5 s through /pfs-api/interfaces, like the other styles), with ↓ and ↑, and the total of the period on the right ; recent outages: an outage that ended less than 24 h ago is highlighted in orange with "· 25 min ago" ; the status pill at the top turns red during an outage ; v2026.12.26-1 : "Analysis" link in the menu (optional Packet Analysis page, analyse-neon.html) ; v2026.12.22-4 : topology: under the switches, your 5 most important devices with their state in Uptime Kuma (green "Online", red box "Offline"), instead of the number of DHCP leases per VLAN ; each box finds its Kuma monitor by name (data-monitor, a regular expression) : edit the 5 boxes (name, small line, icon, data-monitor) to match your devices ; in the example, 4 devices under USW Pro Max-1 and 1 under USW Pro Max-2 (move the lines in the svg if yours differ) ; the page no longer reads the pfSense DHCP leases ; v2026.12.22-3 : "unreadable" in English ; v2026.12.22-2 : "Blocking" tab in the menu ; v2026.12.22-1 : Network page in the Neon style (hand-made page): topology Internet -> pfSense -> 2 switches -> VLANs (state from Uptime Kuma, devices per VLAN from the pfSense DHCP leases), WAN traffic (n8n workflow Trafic WAN), security gauges (pfSense API), Kuma ping lines (1 h, 24 h, 7 d, 30 d), Internet diagnosis and recent outages (n8n workflow Journal des pannes). Kuma monitors are found by name in the status page "homelab": "Google", "pfSense", names with "Pro Max-1" / "Pro Max-2", "modem", "ISP", "NordVPN". Edit the 5 device boxes (name, small line, icon and data-monitor) to match your network. Written by Claude (Anthropic) for the MY HOMELAB project - December 2026 -->
 
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Network - My HomeLab</title>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="./font-awesome/css/all.min.css">
+<link rel="stylesheet" href="./polices/polices.css">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
@@ -91,8 +90,13 @@ svg.fils{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .wan-graph{position:relative;margin-top:4px;min-height:150px}
 .wan-graph svg{display:block;width:100%;height:150px}
 .wan-info{font-size:15px;color:var(--doux);min-height:20px;margin-top:2px}
-.tot{display:flex;justify-content:center;gap:46px;margin-top:8px;padding:8px;border-radius:12px;background:rgba(255,255,255,.04);font-size:22px;font-weight:700;flex-wrap:wrap}
-.tot small{font-size:14px;color:var(--doux);font-weight:500;align-self:center}
+.tot{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-top:8px;padding:8px 14px;border-radius:12px;background:rgba(255,255,255,.04);flex-wrap:wrap}
+.tot small{font-size:14px;color:var(--doux);font-weight:500}
+.d-gros{display:flex;flex-direction:column;line-height:1.1}.d-gros b{font-size:30px;font-weight:700;color:#fff;text-shadow:0 0 12px rgba(80,200,255,.6)}
+.d-tot{display:flex;align-items:center;gap:14px;font-size:20px;font-weight:700}
+.pl.recent{background:rgba(255,176,32,.10);border-left:4px solid #ffb020;border-radius:8px;padding-left:8px;margin:2px 0}
+.pl .ago{color:#ffc24d;font-weight:700;white-space:nowrap}
+.pill .etat.ko{color:var(--rouge,#ff4d5e)}
 .sec{padding:16px 20px;flex:1;display:flex;flex-direction:column}
 .jauges{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:8px;flex:1;align-items:center;gap:6px}
 .jg{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}
@@ -766,6 +770,8 @@ async function lireJournal() {
   }
 }
 
+const RECENTE_MS = 24 * 3600000;   // an outage that ended less than 24 h ago is highlighted
+
 function dessinerPannes() {
   const el = $('pannes');
   if (!JOURNAL) {
@@ -779,12 +785,15 @@ function dessinerPannes() {
   } else el.innerHTML = P.slice(0, toutes ? 50 : 8).map(p => {
     const d = Date.parse(p.debut), f = p.fin ? Date.parse(p.fin) : null;
     const ic = p.en_cours ? '<i class="fa-solid fa-circle-xmark ko"></i>' : '<i class="fa-solid fa-circle-check ok"></i>';
+    // Outage that ended less than 24 h ago: line highlighted in orange with "· 25 min ago"
+    const recente = !p.en_cours && f && Date.now() - f < RECENTE_MS;
     const jd = new Date(d), jour = JOURS[jd.getDay()] + ' ' + jd.getDate();
     const fin = f ? hm(f) + ' (' + duree(f - d) + ')' : 'ongoing (' + duree(Date.now() - d) + ')';
     const nom = nomAffiche(p.cause && p.cause.nom || '?');
     const ligne = jour + ', ' + hm(d) + ' → ' + fin + ': <b class="' + (p.en_cours ? 'ko' : 'nomp') + '">' + esc(nom) + '</b>' + (p.cause && p.cause.texte ? ', ' + esc(p.cause.texte) : '');
+    const ilya = recente ? ' <span class="ago">· ' + duree(Date.now() - f) + ' ago</span>' : '';
     const ordre = (p.ordre || []).map((o, k) => '<li><span class="num">' + (k + 1) + '.</span> <b>' + esc(nomAffiche(o.nom)) + '</b> down at ' + hms(Date.parse(o.tombe)) + (o.revenu ? ', back at ' + hms(Date.parse(o.revenu)) : ', not back yet') + '</li>').join('');
-    return '<details class="pl"><summary>' + ic + '<div>' + ligne + ((p.ordre || []).length ? '<small>' + p.ordre.length + ' device' + (p.ordre.length > 1 ? 's' : '') + ' · tap to see the order</small>' : '') + '</div></summary><ol>' + ordre + '</ol></details>';
+    return '<details class="pl' + (recente ? ' recent' : '') + '"><summary>' + ic + '<div>' + ligne + ilya + ((p.ordre || []).length ? '<small>' + p.ordre.length + ' device' + (p.ordre.length > 1 ? 's' : '') + ' · tap to see the order</small>' : '') + '</div></summary><ol>' + ordre + '</ol></details>';
   }).join('');
   ajusterPannes();
   $('b-toutes').innerHTML = toutes ? 'Less <i class="fa-solid fa-arrow-up"></i>' : 'See all <i class="fa-solid fa-arrow-right"></i>';
@@ -822,9 +831,43 @@ const C_DOWN = '#3fd8ff', C_UP = '#c86bff';
 
 let wanJours = 1, WAN = null;
 
-const debit = b => b >= 1e6 ? (b / 1e6).toFixed(b >= 1e7 ? 0 : 1) + ' Mb/s' : Math.round(b / 1e3) + ' kb/s';
+const debit = b => b >= 1e9 ? (b / 1e9).toFixed(2) + ' Gb/s' : b >= 1e6 ? (b / 1e6).toFixed(b >= 1e7 ? 0 : 1) + ' Mb/s' : Math.round(b / 1e3) + ' kb/s';
 
 const volume = o => o >= 1e9 ? (o / 1e9).toFixed(o >= 995e7 ? 0 : 1) + ' GB' : Math.round(o / 1e6) + ' MB';
+
+// Live rate, like the WAN traffic card of the other styles (js/noc-cards.js): counters of the pfSense WAN interface
+// (relay /pfs-api/interfaces, read only) read every 5 s; rate = bytes added since the previous reading
+let WAN_TOT = null, DIRECT = null, dernierEch = null;
+
+async function lireDirect() {
+  if (cleRefusee) return;
+  try {
+    const liste = await pfs('interfaces') || [];
+    const wan = liste.find(i => i.name === 'wan' || /^wan$/i.test(i.descr || '')) || liste.find(i => /wan/i.test(i.descr || ''));
+    if (!wan) throw new Error('WAN not found');
+    const t = performance.now(), rx = Number(wan.inbytes), tx = Number(wan.outbytes);
+    if (dernierEch) {
+      const dt = (t - dernierEch.t) / 1000, dRx = rx - dernierEch.rx, dTx = tx - dernierEch.tx;
+      if (dt > 0 && dRx >= 0 && dTx >= 0) DIRECT = { down: dRx * 8 / dt, up: dTx * 8 / dt };   // negative = counter reset
+    }
+    dernierEch = { t, rx, tx };
+  } catch (e) {
+    DIRECT = null;
+    dernierEch = null;
+  }
+  afficherTot();
+}
+
+// Bottom of the card: live rate in big (the main number, like the other styles), total of the period on the right
+function afficherTot() {
+  const a = WAN && WAN.actuel || {};
+  let gauche;
+  if (DIRECT) gauche = '<span class="d-gros"><b>' + debit(DIRECT.down + DIRECT.up) + '</b><small>live · <span style="color:' + C_DOWN + '">↓ ' + debit(DIRECT.down) + '</span> · <span style="color:' + C_UP + '">↑ ' + debit(DIRECT.up) + '</span></small></span>';
+  else if (a.down != null) gauche = '<span class="d-gros"><b>' + debit(a.down + a.up) + '</b><small>5-min average (live rate coming) · ↓ ' + debit(a.down) + ' · ↑ ' + debit(a.up) + '</small></span>';
+  else gauche = '<span class="d-gros"><b>--</b><small>live rate unavailable</small></span>';
+  const droite = WAN_TOT ? '<span class="d-tot"><small>Total ' + (wanJours === 1 ? '24 h' : wanJours + ' d') + '</small><span style="color:' + C_DOWN + '"><i class="fa-solid fa-arrow-down"></i> ' + volume(WAN_TOT.down) + '</span><span style="color:' + C_UP + '"><i class="fa-solid fa-arrow-up"></i> ' + volume(WAN_TOT.up) + '</span></span>' : '';
+  $('wan-tot').innerHTML = gauche + droite;
+}
 
 async function lireWan() {
   try {
@@ -835,8 +878,9 @@ async function lireWan() {
     WAN = await r.json();
   } catch (e) {
     WAN = null;
+    WAN_TOT = null;
     $('wan-graph').textContent = 'WAN traffic unavailable (' + (e.message || e) + ')';
-    $('wan-tot').innerHTML = '';
+    afficherTot();
     return;
   }
   dessinerWan();
@@ -858,7 +902,8 @@ function dessinerWan() {
   }));
   if (pts.length < 2) {
     g.textContent = "No history yet: it fills every 5 minutes.";
-    $('wan-tot').innerHTML = '';
+    WAN_TOT = null;
+    afficherTot();
     return;
   }
   const W = Math.max(300, Math.round(g.clientWidth || 430)), H = window.innerHeight <= 1e3 ? 120 : 150, G = 54, B = 22, hautMax = Math.max(1e6, ...pts.map(p => Math.max(p.down, p.up)));
@@ -913,8 +958,8 @@ function dessinerWan() {
     td += h.down * (h.mesures || 12) * 300 / 8;
     tu += h.up * (h.mesures || 12) * 300 / 8;
   });
-  const a = WAN.actuel || {};
-  $('wan-tot').innerHTML = '<span style="color:' + C_DOWN + '"><i class="fa-solid fa-arrow-down"></i> ' + volume(td) + '</span><span style="color:' + C_UP + '"><i class="fa-solid fa-arrow-up"></i> ' + volume(tu) + '</span>' + (a.down != null ? '<small>now: ↓ ' + debit(a.down) + ' · ↑ ' + debit(a.up) + '</small>' : '');
+  WAN_TOT = { down: td, up: tu };
+  afficherTot();
   if (!$('wan-info').textContent) $('wan-info').textContent = 'Total over ' + (wanJours === 1 ? '24 hours' : wanJours + ' days') + ' · move the mouse over the curve for the detail';
 }
 
@@ -1041,6 +1086,12 @@ setInterval(() => {
 setInterval(() => {
   if (!document.hidden) lireWan();
 }, 5 * 6e4);
+
+// Live WAN rate: one reading every 5 s (2 readings are needed for the first rate)
+setInterval(() => {
+  if (!document.hidden) lireDirect();
+}, 5e3);
+lireDirect();
 
 </script>
 </body>

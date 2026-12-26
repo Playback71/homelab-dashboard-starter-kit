@@ -1,4 +1,5 @@
-// js/blocage.js : v2026.12.23-2 : new: all the code of the Blocking page, moved out of blocage.html and blocage-neon.html (the same for
+// js/blocage.js : v2026.12.26-1 : simpler first page: one status line ("Nothing to look at" or "N to check") instead of the 5 counters, its 3 round buttons (to check, protected, noise) open the list of each group, the verdict of each line comes from the n8n workflow Blocage (the 30 most refused devices) or is estimated ; tree: always the same networks (ARBRE_VLANS at the top of the code, fixed color per network), each device shows its verdict (what it tries itself) or "targeted by N devices", one sentence for the networks without refusals, legend under a button ; refusal log: Verdict column, "to check" at the top, noise behind "also show the noise", a line opens the card ; most refused devices and ports: verdict label ; the device card opens on the side (OUT or IN) where something is to check ; Tapo ports 20002 and 20004 named ; icons of the window read from ./font-awesome/ (served by your web server)
+// v2026.12.23-2 : new: all the code of the Blocking page, moved out of blocage.html and blocage-neon.html (the same for
 //   the 4 styles) ; pfBlockerNG DNSBL and Snort sections in the device card ; OUT / IN icons in images/blocage-out.webp and blocage-in.webp
 // Goes with: blocage.html and blocage-neon.html v2026.12.23-2 (or newer)
 // Full history: VERSIONS.txt
@@ -20,6 +21,12 @@ const NOMS = {
 };
 // VLAN_DEFAUT: your LAN and VLAN interfaces in the pfSense log (interface: name), used until the pfSense API answers
 const VLAN_DEFAUT = { igc2: 'LAN', 'igc2.10': 'VLAN10', 'igc2.20': 'VLAN20', 'igc2.30': 'VLAN30', 'igc2.40': 'VLAN40', 'igc2.50': 'VLAN50', 'igc2.60': 'VLAN60', 'igc2.66': 'VLAN66' };
+// Networks drawn in the tree, always the same ones (pfSense interface names: Interfaces > Assignments).
+// Networks not in this list are not drawn in the tree, but their refusals still count in the cards, the log and the lists.
+// Example: LAN, VLAN10, VLAN20, VLAN40, VLAN50 (cameras), VLAN60, GUEST: put your own interfaces.
+const ARBRE_VLANS = ['igc2', 'igc2.10', 'igc2.20', 'igc2.40', 'igc2.50', 'igc2.60', 'igc2.66'];
+// Fixed color per network (it does not change when you add a network); a network not listed here is cyan
+const ARBRE_COUL = { igc2: '#9fb4d9', 'igc2.10': '#a66bff', 'igc2.20': '#2ee6a0', 'igc2.40': '#ffd166', 'igc2.50': '#ff7ab8', 'igc2.60': '#ff8a5c', 'igc2.66': '#5cb8ff' };
 const MAX_HOTES = 6;   // devices shown per VLAN (the most refused)
 
 const URL_LOKI = '/loki-api/loki/api/v1/';
@@ -29,7 +36,7 @@ const SNORT_REQ = '{job="syslog", app="snort"}';   // Snort alerts in Loki
 const SNORT_C = '#ffc531';            // Snort color
 const URL_N8N = '/blocage-data/';   // n8n workflow "Blocage" (v2026.12.21-15): card, 24 hour and 1 hour views
 const PAS_N8N = 5;                  // the workflow runs every 5 minutes
-const SERVICES = { 20: 'FTP', 21: 'FTP', 22: 'SSH', 23: 'Telnet', 25: 'SMTP', 53: 'DNS', 67: 'DHCP', 68: 'DHCP', 80: 'HTTP', 110: 'POP3', 123: 'NTP', 137: 'NetBIOS', 138: 'NetBIOS', 139: 'NetBIOS', 143: 'IMAP', 161: 'SNMP', 443: 'HTTPS', 445: 'SMB', 514: 'Syslog', 853: 'DNS over TLS', 993: 'IMAPS', 1194: 'OpenVPN', 1883: 'MQTT', 1900: 'UPnP / SSDP', 2049: 'NFS', 3074: 'Xbox Live', 3306: 'MySQL', 3389: 'RDP', 3478: 'STUN (games, calls)', 3479: 'STUN', 3480: 'STUN', 5000: 'Synology DSM', 5001: 'Synology DSM', 5351: 'NAT-PMP', 5353: 'mDNS', 5355: 'LLMNR', 5900: 'VNC', 7680: 'Windows Update (sharing)', 8006: 'Proxmox', 8080: 'HTTP', 8123: 'Home Assistant', 8443: 'HTTPS', 8883: 'MQTT (cloud)', 9000: 'Portainer', 25565: 'Minecraft', 27015: 'Steam', 32400: 'Plex', 51820: 'WireGuard', 8008: 'Chromecast', 8009: 'Chromecast casting', 18555: 'Home Assistant (camera video)' };
+const SERVICES = { 20: 'FTP', 21: 'FTP', 22: 'SSH', 23: 'Telnet', 25: 'SMTP', 53: 'DNS', 67: 'DHCP', 68: 'DHCP', 80: 'HTTP', 110: 'POP3', 123: 'NTP', 137: 'NetBIOS', 138: 'NetBIOS', 139: 'NetBIOS', 143: 'IMAP', 161: 'SNMP', 443: 'HTTPS', 445: 'SMB', 514: 'Syslog', 853: 'DNS over TLS', 993: 'IMAPS', 1194: 'OpenVPN', 1883: 'MQTT', 1900: 'UPnP / SSDP', 2049: 'NFS', 3074: 'Xbox Live', 3306: 'MySQL', 3389: 'RDP', 3478: 'STUN (games, calls)', 3479: 'STUN', 3480: 'STUN', 5000: 'Synology DSM', 5001: 'Synology DSM', 5351: 'NAT-PMP', 5353: 'mDNS', 5355: 'LLMNR', 5900: 'VNC', 7680: 'Windows Update (sharing)', 8006: 'Proxmox', 8080: 'HTTP', 8123: 'Home Assistant', 8443: 'HTTPS', 8883: 'MQTT (cloud)', 9000: 'Portainer', 25565: 'Minecraft', 27015: 'Steam', 32400: 'Plex', 51820: 'WireGuard', 8008: 'Chromecast', 8009: 'Chromecast casting', 18555: 'Home Assistant (camera video)', 20002: 'Tapo (camera search)', 20004: 'Tapo (app)' };
 const TEMPO = 49152;   // temporary ports (picked at random by the device): not in the chips
 const nomPort = (pr, p) => (pr === 'icmp' ? 'ICMP · ping' : (pr ? pr.toUpperCase() + ' ' : '') + p + (SERVICES[p] ? ' · ' + SERVICES[p] : (+p >= TEMPO ? ' · temporary' : '')));
 const sansPortIcmp = (l) => { if (l.proto === 'icmp') l.dport = ''; return l; };
@@ -66,7 +73,7 @@ async function lokiPlage(q, debut, fin, pas, lim) {
 // ---- shadow (the dark block does not take the Aurora and Light styles) ----
 const HOTE = document.getElementById('bloc-hote');
 const OMBRE = HOTE.attachShadow({ mode: 'open' });
-OMBRE.innerHTML = '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"><style>' + document.getElementById('style-bloc').textContent + '</style>';
+OMBRE.innerHTML = '<link rel="stylesheet" href="./font-awesome/css/all.min.css"><style>' + document.getElementById('style-bloc').textContent + '</style>';
 OMBRE.appendChild(document.getElementById('tpl-bloc').content.cloneNode(true));
 
 // ---- state ----
@@ -219,11 +226,12 @@ function dessinerArbre() {
   L.innerHTML = ''; N.innerHTML = ''; $('g-traj').innerHTML = ''; $('g-tirs').innerHTML = ''; $('g-vlans').innerHTML = '';
   for (const k in POS) delete POS[k];
   const comptes = hotesParVlan();
-  const vl = Object.keys(ETAT.vlans).filter((k) => ETAT.vlans[k].pre && (comptes[k] || ['igc2', 'igc2.10', 'igc2.20', 'igc2.40', 'igc2.66'].includes(k)))
+  const vl = Object.keys(ETAT.vlans).filter((k) => ETAT.vlans[k].pre && ARBRE_VLANS.includes(k))
     .sort((a, b) => (parseInt(a.split('.')[1] || 0, 10)) - (parseInt(b.split('.')[1] || 0, 10)));
   const W = 1200, n = Math.max(vl.length, 1), cw = (W - 30) / n, bw = Math.min(cw - 14, 200);
-  const lignesMax = Math.max(1, ...vl.map((k) => Math.min(MAX_HOTES, Object.keys(comptes[k] || {}).length)));
-  const H = 330 + lignesMax * 54 + 10;
+  const lignesMax = Math.max(0, ...vl.map((k) => Math.min(MAX_HOTES, Object.keys(comptes[k] || {}).length)));
+  const H = lignesMax ? 330 + lignesMax * 54 + 10 : 312;
+  const vides = [];
   svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); GEO = { W, H };
   // Internet and other networks
   const nI = el('g', {}, N);
@@ -245,7 +253,7 @@ function dessinerArbre() {
   // VLANs and devices
   vl.forEach((k, i) => {
     const v = ETAT.vlans[k], cx = 15 + cw * i + cw / 2, x = cx - bw / 2;
-    const col = ['#9fb4d9', '#a66bff', '#2ee6a0', '#ffd166', '#ff8a5c', '#5cb8ff', '#ff7ab8', '#2fd6ff'][i % 8];
+    const col = ARBRE_COUL[k] || '#2fd6ff';
     el('path', { d: `M600 166 L600 205 L${cx} 205 L${cx} 240`, fill: 'none', stroke: 'rgba(120,170,255,.5)', 'stroke-width': 1.5 }, L);
     el('path', { d: `M600 166 L600 205 L${cx} 205 L${cx} 240`, fill: 'none', stroke: col, 'stroke-width': 1.5, class: 'flux', opacity: .7 }, L);
     const g = el('g', {}, $('g-vlans'));   // VLAN box above the moving dots: the dot goes into it (v2026.12.21-16)
@@ -261,15 +269,25 @@ function dessinerArbre() {
       el('path', { d: `M${rail} 298 L${rail} ${y} L${rail + 10} ${y}`, fill: 'none', stroke: 'rgba(120,170,255,.32)', 'stroke-width': 1.2 }, L);
       const gh = el('g', { class: 'hote', tabindex: 0, role: 'button', 'aria-label': nomDe(ip) + ', ' + c + ' refusals' }, N);
       const r = el('rect', { x: rail + 10, y: y - 19, width: bw - 24, height: 38, rx: 10, fill: 'rgba(6,18,44,.94)', stroke: 'rgba(110,160,240,.45)', 'stroke-width': 1, class: 'fond' }, gh);
+      // Verdict = what the device tries ITSELF (like the card and "Most refused devices");
+      // if it is only targeted by others, 2nd line "targeted by N devices", neutral color
+      const siens = lignesArbre().filter((l) => l.src === ip), pg = pireGroupe(siens);
+      const parAutres = [...new Set(lignesArbre().filter((l) => l.dst === ip && l.src !== ip).map((l) => l.src))].length;
+      const nSiens = siens.reduce((a, l) => a + l.n, 0);
       const nm = nomDe(ip);
       const ouv = aOuvrir(ip);
       const maxc = Math.max(8, Math.floor((bw - (ouv ? 116 : 88)) / 8.2));
-      el('title', {}, gh).textContent = nm + (nm !== ip ? ' (' + ip + ')' : '') + ' · ' + c + ' refusals' + (ouv ? ' · ' + ouv + ' port' + (ouv > 1 ? 's' : '') + ' probably legitimate' + (ouv > 1 ? 's' : '') : '') + (BAL[ip] ? ' · scan' : '');
-      txt(gh, rail + 22, y - (nm !== ip ? 6 : 0), couper(nm, maxc), { 'text-anchor': 'start', 'font-size': 15 });
-      if (nm !== ip) txt(gh, rail + 22, y + 10, ip, { 'text-anchor': 'start', 'font-size': 12.5, fill: '#93acd6' });
+      el('title', {}, gh).textContent = nm + (nm !== ip ? ' (' + ip + ')' : '') + ' · ' + c + ' refusal' + (c > 1 ? 's' : '') + (c !== nSiens ? ' (' + nSiens + ' tried by it, ' + (c - nSiens) + ' to it)' : '') + (ouv ? ' · ' + ouv + ' port' + (ouv > 1 ? 's' : '') + ' probably legitimate' : '') + (BAL[ip] ? ' · scan' : '');
+      // 2nd line = verdict of the device (worst group of its refusals); the IP address stays in the tooltip
+      const COURT = { attendu: 'expected', regle: 'fixed', expres: 'protected' };   // short words for the small box
+      const mot = !pg.g ? '' : pg.g === 'av' ? GRP.av.t : pg.g === 'br' ? GRP.br.t : (COURT[(pg.l.vd || verdictL(pg.l)).v] || GRP.pr.t);
+      let vtx = !pg.g ? (parAutres ? 'targeted by ' + parAutres + ' device' + (parAutres > 1 ? 's' : '') : ip) : pg.g === 'br' ? mot : mot + ' · ' + nomCourt(pg.l);
+      if (vtx.length > maxc + 4) vtx = pg.g ? mot : (parAutres ? 'targeted' : '');   // too long for the box: the verdict alone
+      txt(gh, rail + 22, y - 6, couper(nm, maxc), { 'text-anchor': 'start', 'font-size': 15 });
+      txt(gh, rail + 22, y + 10, couper(vtx, maxc + 4), { 'text-anchor': 'start', 'font-size': 12.5, fill: pg.g ? GRP[pg.g].c : '#93acd6' });
       if (BAL[ip]) { el('rect', { x: rail + 6, y: y - 23, width: bw - 16, height: 46, rx: 13, fill: 'none', stroke: '#ff4fd8', 'stroke-width': 2.4, class: 'scan', filter: 'url(#lueur)' }, gh); }
       const bx = rail + bw - 30;
-      el('rect', { x: bx - 20, y: y - 11, width: 34, height: 22, rx: 11, fill: col, opacity: .95 }, gh);
+      el('rect', { x: bx - 20, y: y - 11, width: 34, height: 22, rx: 11, fill: pg.g ? GRP[pg.g].c : col, opacity: .95 }, gh);
       txt(gh, bx - 3, y + .5, c > 999 ? Math.round(c / 1000) + 'k' : String(c), { 'font-size': 13, 'font-weight': 700, fill: '#071226' });
       if (ouv) { el('circle', { cx: bx - 36, cy: y, r: 10.5, fill: '#04261a', stroke: '#2ee6a0', 'stroke-width': 2.2, filter: 'url(#lueur)' }, gh); txt(gh, bx - 36, y + .5, String(ouv), { 'font-size': 13, 'font-weight': 700, fill: '#7dffc9' }); }
       POS[ip] = { x: rail + 10, y, rail, k, rect: r };
@@ -277,12 +295,12 @@ function dessinerArbre() {
       gh.addEventListener('click', choisir);
       gh.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choisir(); } });
     });
-    if (!hotes.length) {
-      txt(N, cx, 330, per === '1h' ? 'no refusal (5 min)' : 'no refusal', { 'font-size': 14.5, fill: '#7f97c2' });
-      const nPer = per === '1h' ? (parVlanPeriode()[k] || 0) : 0;   // 1 hour view: the tree shows 5 min, the count of the hour stays visible
-      if (nPer) txt(N, cx, 352, nb(nPer) + ' refusals in the hour', { 'font-size': 14.5, 'font-weight': 700, fill: col });
-    }
+    if (!hotes.length) vides.push(v.nom);
   });
+  // One sentence for the networks without refusals (instead of "no refusal" under each one)
+  const fen = per === '1h' ? 'in the last 5 minutes' : 'in 24 hours';
+  // $('arb-note') can be missing in an Aurora or Light page not rebuilt yet by make_style.py
+  const an = $('arb-note'); if (an) an.textContent = !vides.length ? '' : vides.length === vl.length ? 'No refusal ' + fen + '.' : 'No refusal ' + fen + ' on ' + vides.join(', ') + '.';
 }
 // Paths: from the source to pfSense (solid), then from pfSense to the destination (dotted)
 function versPf(ip) {
@@ -337,53 +355,40 @@ function courbe(vals, c) {
   return `<svg viewBox="0 0 300 46" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="kg${c.slice(1)}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".45"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs><path d="${d} L300 46 L0 46Z" fill="url(#kg${c.slice(1)})"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2.4" style="filter:drop-shadow(0 0 4px ${c})"/></svg>`;
 }
 function dessinerKpis() {
-  const s = (x) => ETAT.lignes.filter((l) => l.sens === x).reduce((a, l) => a + l.n, 0);
-  const tot = ETAT.lignes.reduce((a, l) => a + l.n, 0);
-  const app = new Set(ETAT.lignes.map((l) => l.src));
-  const ports = new Set(ETAT.lignes.map((l) => l.proto + l.dport));
-  const hors = Object.values(ETAT.hors).reduce((a, b) => a + b, 0);
-  const K = [
-    ['fa-ban', 'Real attempts refused', tot, '#ff9f1c', true],
-    ['fa-right-left', 'Between VLANs', s('vl'), '#ffc14d'],
-    ['fa-globe', 'Out to the internet', s('out'), '#2fd6ff'],
-    ['fa-microchip', 'Devices involved', app.size, '#2ee6a0'],
-    ['fa-plug', 'Different ports', ports.size, '#a66bff'],
-  ];
-  $('kpis').innerHTML = K.map((k, i) => `<div class="pan kpi k${i}${KCHOIX === i ? ' choisi' : ''}" style="--kc:${k[3]}" data-k="${i}" role="button" tabindex="0" aria-expanded="${KCHOIX === i}" title="See the list"><i class="fa-solid fa-${KCHOIX === i ? 'chevron-up' : 'list'} fl3" aria-hidden="true"></i><div class="l1"><i class="fa-solid ${k[0]}" aria-hidden="true"></i><span class="v">${nb(k[2])}</span></div><span class="t">${k[1]} · ${per === '1h' ? 'last hour' : '24 h'}</span>${k[4] ? courbe(ETAT.spark, k[3]) : ''}</div>`).join('');
-  const kp = $('kpis');
-  kp.onclick = (e) => { const c = e.target.closest('.kpi'); if (!c) return; KCHOIX = KCHOIX === +c.dataset.k ? null : +c.dataset.k; dessinerKpis(); };
-  kp.onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.kpi')) { e.preventDefault(); e.target.closest('.kpi').click(); } };
-  dessinerKliste(K);
-  $('hors').textContent = 'Not counted here: ' + nb(hors) + ' out-of-state TCP packets (the end of a connection already closed, sent again by a device) ' + (per === '1h' ? 'in the last hour' : 'in 24 h') + '. pfSense refuses and logs them, it is normal and harmless.';
+  // One status line instead of the 5 counters; each round button opens the list of its group
+  const G = { av: [], pr: [], br: [] };
+  ETAT.lignes.forEach((l) => { l.vd = verdictL(l); l.grp = groupeDe(l.vd); G[l.grp].push(l); });
+  const som = (L) => L.reduce((a, l) => a + l.n, 0);
+  const tot = som(ETAT.lignes), quand = per === '1h' ? 'Last hour' : '24 hours';
+  const phrase = (L) => L.slice().sort((a, b) => b.n - a.n).slice(0, 2).map((l) => nomDe(l.src) + ' → ' + versTxt(l) + ': ' + nomCourt(l)).join('; ') + (L.length > 2 ? '; and ' + (L.length - 2) + ' other' + (L.length > 3 ? 's' : '') : '');
+  let ic, cls, titre, det;
+  if (!tot) { ic = 'fa-circle-check'; cls = 'ok'; titre = 'No refusal'; det = quand + ': no real attempt refused.'; }
+  else if (G.av.length) { ic = 'fa-triangle-exclamation'; cls = 'av'; titre = G.av.length + ' to check'; det = quand + ': ' + phrase(G.av) + '. Tap "to check" for the list, or a device in the tree.'; }
+  else {
+    ic = 'fa-circle-check'; cls = 'ok'; titre = 'Nothing to look at';
+    const p = [];
+    if (G.pr.length) p.push('protected: ' + phrase(G.pr));
+    if (G.br.length) p.push(nb(som(G.br)) + ' noise refusals (announcements, answers, device searches)');
+    det = quand + ': ' + nb(tot) + ' refusals, all normal (' + p.join('; ') + '). Nothing that should pass is blocked.';
+  }
+  if (tot && !VL_OK) det += ' Estimated verdicts: the n8n workflow Blocage does not answer.';
+  const rond = (g) => `<button type="button" class="vrond ${g}${KCHOIX === g ? ' choisi' : ''}" data-g="${g}" aria-expanded="${KCHOIX === g}" title="${esc(GRP[g].T + ': ' + G[g].length + ' case' + (G[g].length > 1 ? 's' : '') + ' (device, destination, port), ' + nb(som(G[g])) + ' refusals · tap for the list')}"><b>${nb(G[g].length)}</b> ${GRP[g].t}</button>`;
+  $('kpis').innerHTML = `<div class="pan etatb ${cls}"><i class="fa-solid ${ic} ei" aria-hidden="true"></i><div class="et"><b>${esc(titre)}</b><span>${esc(det)}</span></div><div class="vronds">${rond('av')}${rond('pr')}${rond('br')}</div></div>`;
+  $('kpis').querySelectorAll('.vrond').forEach((b) => b.onclick = () => { KCHOIX = KCHOIX === b.dataset.g ? null : b.dataset.g; dessinerKpis(); });
+  dessinerKliste(G);
+  $('hors').textContent = 'Not counted here: ' + nb(Object.values(ETAT.hors).reduce((a, b) => a + b, 0)) + ' out-of-state TCP packets (the end of a connection already closed, sent again by a device) ' + (per === '1h' ? 'in the last hour' : 'in 24 h') + '. pfSense refuses and logs them, it is normal and harmless.';
 }
 
 // ---- list of a top card (v2026.12.23-8: tapping a card shows its list) ----
 let KCHOIX = null;
 const KMAX = 40;
-function dessinerKliste(K) {
+function dessinerKliste(G) {
   const z = $('kliste');
-  if (KCHOIX == null) { z.hidden = true; z.innerHTML = ''; return; }
-  const k = K[KCHOIX], quand = per === '1h' ? 'last hour' : '24 h';
-  const vers = (l) => l.sens === 'out' ? 'Internet (' + l.dst + ')' : l.sens === 'gw' ? 'pfSense' : l.sens === 'ail' ? 'the VPN' : nomDe(l.dst);
+  if (KCHOIX == null || !GRP[KCHOIX]) { KCHOIX = null; z.hidden = true; z.innerHTML = ''; return; }
+  const k = [null, GRP[KCHOIX].T, 0, GRP[KCHOIX].c], quand = per === '1h' ? 'last hour' : '24 h';
   const port = (l) => l.proto === 'icmp' ? 'ping' : titrePort(l) + ' · ' + l.proto.toUpperCase() + ' ' + l.dport;
-  const vlanNom = (ip) => { const v = vlanDe(ip); return v && ETAT.vlans[v] ? ETAT.vlans[v].nom : ''; };
-  let rangs = [], aide = '';
-  if (KCHOIX <= 2) {
-    const sens = [null, 'vl', 'out'][KCHOIX];
-    rangs = ETAT.lignes.filter((l) => !sens || l.sens === sens).slice().sort((a, b) => b.n - a.n)
-      .map((l) => ({ ip: l.src, t: nomDe(l.src) + ' → ' + vers(l), s: port(l), n: l.n, u: 'times', L: [l] }));
-    aide = 'The most frequent at the top. Tap a line to open the card of the device that tries.';
-  } else if (KCHOIX === 3) {
-    const a = {};
-    ETAT.lignes.forEach((l) => { const x = a[l.src] || (a[l.src] = { n: 0, p: new Set(), v: new Set(), L: [] }); x.n += l.n; x.p.add(l.proto + l.dport); x.v.add(vers(l)); x.L.push(l); });
-    rangs = Object.entries(a).sort((x, y) => y[1].n - x[1].n).map(([ip, x]) => ({ ip, t: nomDe(ip), s: [vlanNom(ip), ip, x.p.size + ' port' + (x.p.size > 1 ? 's' : ''), 'to ' + couper(Array.from(x.v).slice(0, 3).join(', ') + (x.v.size > 3 ? ', …' : ''), 70)].filter(Boolean).join(' · '), n: x.n, u: 'refusals', L: x.L }));
-    aide = 'Tap a device to open its card.';
-  } else {
-    const p = {};
-    ETAT.lignes.forEach((l) => { const key = l.proto + '|' + l.dport; const x = p[key] || (p[key] = { l, n: 0, a: new Set(), L: [] }); x.n += l.n; x.a.add(nomDe(l.src)); x.L.push(l); });
-    rangs = Object.values(p).sort((x, y) => y.n - x.n).map((x) => ({ ip: x.a.size === 1 ? ETAT.lignes.find((l) => l.proto === x.l.proto && l.dport === x.l.dport).src : null, t: port(x.l), s: 'tried by ' + couper(Array.from(x.a).slice(0, 4).join(', ') + (x.a.size > 4 ? ', …' : ''), 80), n: x.n, u: 'times', L: x.L }));
-    aide = 'When only one device tries this port, tap the line to open its card.';
-  }
+  const rangs = G[KCHOIX].slice().sort((a, b) => b.n - a.n).map((l) => ({ ip: l.src, t: nomDe(l.src) + ' → ' + (l.sens === 'out' ? 'Internet (' + l.dst + ')' : versTxt(l)), s: etiquette(l) + ' · ' + port(l), n: l.n, u: 'times', L: [l] }));
+  const aide = 'The most frequent at the top. Tap a line to open the card of the device that tries.';
   z.style.setProperty('--kc', k[3]);
   z.hidden = false;
   z.innerHTML = `<div class="kf3" role="dialog" aria-modal="true" aria-label="${esc(k[1])}"><div class="kt3"><h3>${esc(k[1])}</h3><span>${esc(quand)} · ${nb(rangs.length)} line${rangs.length > 1 ? 's' : ''}</span><button type="button" class="kx3" id="kx3">Close</button></div><div class="kc3">`
@@ -431,14 +436,53 @@ async function colorerKliste(rangs) {
 }
 
 // ---- most refused ports ----
+const VL = {};          // key device|destination|proto|port -> { v, regle_pf }
+const VL_MAX = 30;      // devices read in n8n at most (the most refused); the others: estimated verdict
+let VL_OK = false;      // at least one verdict read in n8n
+const cleL = (l) => [l.src, l.sens === 'out' ? 'Internet' : l.dst, l.proto, String(l.dport == null ? '' : l.dport)].join('|');
+async function chargerVerdicts() {
+  const poids = {};
+  ETAT.lignes.forEach((l) => { poids[l.src] = (poids[l.src] || 0) + l.n; });
+  (ETAT.lignes5 || []).forEach((l) => { if (!(l.src in poids)) poids[l.src] = l.n; });
+  const ips = Object.keys(poids).sort((a, b) => poids[b] - poids[a]).slice(0, VL_MAX);
+  const res = await Promise.all(ips.map((ip) => verdictsDe(ip).then((L) => [ip, L])));
+  for (const k in VL) delete VL[k];
+  VL_OK = false;
+  res.forEach(([ip, L]) => (L || []).forEach((y) => {
+    if (y.cote !== 'src' || !VERDICTS[y.classe]) return;
+    VL_OK = true;
+    const k = [ip, y.sens === 'out' ? 'Internet' : y.autre, y.proto, String(y.port == null ? '' : y.port)].join('|');
+    if (!VL[k] || VERDICTS[y.classe].o < VERDICTS[VL[k].v].o) VL[k] = { v: y.classe, regle_pf: y.regle_pf };
+  }));
+}
+function verdictL(l) {
+  const x = VL[cleL(l)];
+  return x || { v: verdict({ cote: 'src', sens: l.sens, proto: l.proto, dport: l.dport, n: l.n, b: null, autre: l.dst }, l.src), estime: true };
+}
+// 3 groups: to check (probably legitimate, to check, rule that does not act), protected (protected, expected, fixed), noise
+const GRP = { av: { t: 'to check', T: 'To check', c: '#ff9f1c', o: 0 }, pr: { t: 'protected', T: 'Protected, expected or fixed', c: '#5cb8ff', o: 1 }, br: { t: 'noise', T: 'Noise', c: '#9fb2d6', o: 2 } };
+const groupeDe = (x) => (ACTION(x) ? 'av' : NORMAL(x) ? 'pr' : 'br');
+const versTxt = (l) => (l.sens === 'out' ? 'Internet' : l.sens === 'gw' ? 'pfSense' : l.sens === 'ail' ? 'the VPN' : nomDe(l.dst));
+const nomCourt = (l) => (l.proto === 'icmp' ? 'ping' : (SERVICES[+l.dport] || (l.proto || '').toUpperCase() + ' ' + l.dport));
+// Label of a line: "to check", or the exact verdict ("protected", "expected (profile)"…); v = verdictL(l)
+const etiquette = (l) => { const x = l.vd || verdictL(l); if (groupeDe(x) === 'av' && !(x.v === 'legit' || x.v === 'verifier')) return 'rule to review'; return VERDICTS[x.v].t.toLowerCase(); };
+// Worst group of a list of lines, with the line that gives it (the most frequent of this group)
+function pireGroupe(L) {
+  let g = null, l0 = null;
+  L.forEach((l) => { const x = l.vd || verdictL(l), gg = groupeDe(x); if (g == null || GRP[gg].o < GRP[g].o || (gg === g && l.n > l0.n)) { g = gg; l0 = l; } });
+  return { g, l: l0 };
+}
+const vtag = (g, txt) => `<span class="vt ${g}">${esc(txt || GRP[g].t)}</span>`;
+
+// ---- most refused ports ----
 function dessinerTop() {
   const src = ETAT.lignes.concat(avecInternet ? ETAT.wan : []);
   const parPort = {};
-  src.forEach((l) => { const k = l.proto + '|' + l.dport; parPort[k] = parPort[k] || { proto: l.proto, dport: l.dport, n: 0, sens: {} }; parPort[k].n += l.n; parPort[k].sens[l.sens] = (parPort[k].sens[l.sens] || 0) + l.n; });
+  src.forEach((l) => { const k = l.proto + '|' + l.dport; parPort[k] = parPort[k] || { proto: l.proto, dport: l.dport, n: 0, sens: {}, L: [] }; parPort[k].n += l.n; parPort[k].sens[l.sens] = (parPort[k].sens[l.sens] || 0) + l.n; if (l.sens !== 'in') parPort[k].L.push(l); });
   const L = Object.values(parPort).sort((a, b) => b.n - a.n).slice(0, 8);
   const mx = L.length ? L[0].n : 1;
   $('top-sous').textContent = avecInternet ? 'House and internet' : 'Inside the house';
-  $('top').innerHTML = L.length ? L.map((p) => { const s = Object.keys(p.sens).sort((a, b) => p.sens[b] - p.sens[a])[0]; return `<button type="button" class="tp" data-port="${esc(p.dport)}" data-proto="${esc(p.proto)}"><span style="color:${COUL[s]}">${esc(nomPort(p.proto, p.dport))}</span><span class="barre"><span style="width:${Math.max(4, p.n / mx * 100)}%;background:${COUL[s]};box-shadow:0 0 10px ${COUL[s]}"></span></span><span class="n">${nb(p.n)}</span></button>`; }).join('') : '<p class="vide">No refusal for this period.</p>';
+  $('top').innerHTML = L.length ? L.map((p) => { const s = Object.keys(p.sens).sort((a, b) => p.sens[b] - p.sens[a])[0]; return `<button type="button" class="tp" data-port="${esc(p.dport)}" data-proto="${esc(p.proto)}"><span style="color:${COUL[s]}">${esc(nomPort(p.proto, p.dport))}${(() => { const pg = pireGroupe(p.L); return pg.g ? ' ' + vtag(pg.g, pg.g === 'pr' ? etiquette(pg.l) : null) : ''; })()}</span><span class="barre"><span style="width:${Math.max(4, p.n / mx * 100)}%;background:${COUL[s]};box-shadow:0 0 10px ${COUL[s]}"></span></span><span class="n">${nb(p.n)}</span></button>`; }).join('') : '<p class="vide">No refusal for this period.</p>';
   $('top').querySelectorAll('.tp').forEach((b) => b.onclick = () => (b.dataset.proto === 'icmp' ? chercherIcmp() : chercherPort(b.dataset.port)));
   const puces = L.filter((p) => p.proto !== 'icmp' && +p.dport > 0 && +p.dport < TEMPO).slice(0, 6).map((p) => p.dport).concat(['3074', '25565', '32400']).filter((v, i, a) => v && a.indexOf(v) === i).slice(0, 8);
   $('puces').innerHTML = puces.map((p) => `<button type="button" class="puce" data-port="${esc(p)}">${esc(nomPort('', p))}</button>`).join('');
@@ -461,21 +505,29 @@ function dessinerApps() {
   const mx = L[0].n || 1;
   $('apps').innerHTML = L.map((a) => {
     const v = ETAT.vlans[vlanDe(a.ip)] || {}, top = Object.entries(a.vers).sort((x, y) => y[1] - x[1])[0];
+    const pg = pireGroupe(ETAT.lignes.filter((l) => l.src === a.ip));
     return `<button type="button" class="app" data-ip="${esc(a.ip)}" title="${esc(nomDe(a.ip) + (nomDe(a.ip) !== a.ip ? ' (' + a.ip + ')' : '') + ' : ouvrir sa fiche')}"><span class="an">${esc(couper(nomDe(a.ip), 26))}<small>${esc(v.nom || '')}</small></span><b>${nb(a.n)}</b>` +
-      `<span class="av">to ${esc(top ? top[0] : '?')}${Object.keys(a.vers).length > 1 ? ' + ' + (Object.keys(a.vers).length - 1) + ' other' + (Object.keys(a.vers).length > 2 ? 's' : '') : ''}</span><span class="ab"><i style="width:${Math.max(4, Math.round(a.n / mx * 100))}%"></i></span></button>`;
+      `<span class="av">${pg.g ? vtag(pg.g, pg.g === 'br' ? null : etiquette(pg.l)) + ' ' : ''}to ${esc(top ? top[0] : '?')}${Object.keys(a.vers).length > 1 ? ' + ' + (Object.keys(a.vers).length - 1) + ' other' + (Object.keys(a.vers).length > 2 ? 's' : '') : ''}</span><span class="ab"><i style="width:${Math.max(4, Math.round(a.n / mx * 100))}%"></i></span></button>`;
   }).join('');
   $('apps').querySelectorAll('.app').forEach((b) => b.onclick = () => chercherAppareil(b.dataset.ip));
 }
+let JL_BRUIT = false;   // noise shown in the log (button)
 function dessinerJournal() {
   // Chosen period (1 h or 24 h), same lines grouped; time of the last refusal seen in the last 15 minutes (v2026.12.22-18)
   const dernier = {};
   ETAT.evts.forEach((e) => { const k = [e.src, e.sens === 'out' ? 'Internet' : e.dst, e.proto, e.dport].join('|'); if (!dernier[k] || e.t > dernier[k]) dernier[k] = e.t; });
-  const L = ETAT.lignes.slice().sort((a, b) => b.n - a.n).slice(0, 14);
-  $('jl-sous').textContent = (per === '1h' ? 'Last hour' : '24 hours') + ', grouped: the most frequent at the top';
+  const tous = ETAT.lignes.map((l) => { if (!l.vd) { l.vd = verdictL(l); l.grp = groupeDe(l.vd); } return l; });
+  const bruit = tous.filter((l) => l.grp === 'br');
+  const L = tous.filter((l) => JL_BRUIT || l.grp !== 'br').sort((a, b) => GRP[a.grp].o - GRP[b.grp].o || b.n - a.n).slice(0, 14);
+  const bouton = bruit.length ? ` · <button type="button" class="lien-leg" id="b-bruit">${JL_BRUIT ? 'hide the noise' : 'also show the noise (' + nb(bruit.length) + ')'}</button>` : '';
+  $('jl-sous').innerHTML = esc(per === '1h' ? 'Last hour' : '24 hours') + ' · "To check" at the top' + bouton;
+  const bb = $('b-bruit'); if (bb) bb.onclick = () => { JL_BRUIT = !JL_BRUIT; dessinerJournal(); };
   $('journal').innerHTML = L.length ? L.map((l) => {
     const t = dernier[[l.src, l.sens === 'out' ? 'Internet' : l.dst, l.proto, l.dport].join('|')];
-    return `<div class="jl"><span title="${t ? 'Last refusal seen at ' + hms(t) : 'Not seen in the last 15 minutes'}"><b class="fois">×${nb(l.n)}</b>${t ? '<small>' + hms(t) + '</small>' : ''}</span><span><span class="tag ${l.sens}">${SENS[l.sens]}</span></span><span class="c3">${esc(nomDe(l.src))}</span><span class="c4">${esc(l.sens === 'out' ? 'Internet' : nomDe(l.dst))}</span><span class="port" style="color:${COUL[l.sens]}">${esc(nomPort(l.proto, l.dport))}</span></div>`;
-  }).join('') : '<p class="vide">No real attempt refused ' + (per === '1h' ? 'in the last hour.' : 'in 24 hours.') + '</p>';
+    return `<div class="jl" data-ip="${esc(l.src)}" role="button" tabindex="0" title="Open the card of ${esc(nomDe(l.src))}"><span>${vtag(l.grp, l.grp === 'br' ? null : etiquette(l))}</span><span title="${t ? 'Last refusal seen at ' + hms(t) : 'Not seen in the last 15 minutes'}"><b class="fois">×${nb(l.n)}</b>${t ? '<small>' + hms(t) + '</small>' : ''}</span><span class="c3">${esc(nomDe(l.src))}</span><span class="c4">${esc(versTxt(l))}</span><span class="port" style="color:${COUL[l.sens]}" title="${esc(SENS[l.sens] || '')}">${esc(nomPort(l.proto, l.dport))}</span></div>`;
+  }).join('') : (bruit.length ? '<p class="vide">Nothing to check and nothing protected ' + (per === '1h' ? 'in the last hour' : 'in 24 hours') + ': only noise.</p>' : '<p class="vide">No real attempt refused ' + (per === '1h' ? 'in the last hour.' : 'in 24 hours.') + '</p>');
+  $('journal').onclick = (e) => { const r = e.target.closest('.jl[data-ip]'); if (r) chercherAppareil(r.dataset.ip); };
+  $('journal').onkeydown = (e) => { const r = e.target.closest('.jl[data-ip]'); if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); chercherAppareil(r.dataset.ip); } };
 }
 
 // ---- "Check a port" tool ----
@@ -724,6 +776,7 @@ function conseilFiche(r, ip, v) {
   else if (SENSIBLES[p]) t += 'Administration port: open it only if you know who uses it and why. ';
   else if (r.sens === 'gw' && (p === 5351 || p === 1900)) t += '';
   else if (p === 18555) t += 'It is the live video of the cameras in Home Assistant (WebRTC), for example the doorbell camera in the dashboard. Blocked, the camera still shows, but more slowly. For fast video, add the rule on the right (TCP and UDP). ';
+  else if (p === 20002 || p === 20004) t += 'This is the Tapo app looking for cameras on the network. Between two VLANs this search does not pass: the app then goes through the cloud and the camera still shows. Nothing to do if the Tapo app shows the camera. ';
   else if (p === 8008 || p === 8009) t += 'It is the Chromecast: the Google Home app (or an app that casts) looks for it, controls it or casts to it, often by itself in the background. If you want to cast to or control this Chromecast from this device, add the rule on the right. ';
   else if (SERVICES[p]) {
     const tr = r.b ? r.b.filter((x) => x > 0).length : LEGIT_TRANCHES;
@@ -807,7 +860,7 @@ function hash(s) { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) 
 // One answer at the top (green: nothing to fix; orange: N things to check), the "Find what blocks" button,
 // only the lines that need an action, the rest folded (Normal: protected by pfSense; Ignored: scan, search
 // and noise), neon OUT and IN icons with no frame and no numbers.
-const PHRASES_PORT = { 5351: 'Open ports by itself (NAT-PMP)', 1900: 'Device search (UPnP / SSDP)', 5353: 'Device search (mDNS)', 5355: 'Name search (LLMNR)', 53: 'Domain names (DNS)', 853: 'Encrypted DNS (DNS over TLS)', 123: 'Time (NTP)', 3074: 'Online games (Xbox Live)', 3478: 'Games and calls (STUN)', 8009: 'Chromecast casting', 7000: 'Diffusion AirPlay', 32400: 'Plex', 3389: 'Remote desktop (RDP)', 22: 'Connexion SSH', 443: 'Secure website (HTTPS)', 80: 'Site web (HTTP)', 7680: 'Windows Update sharing', 445: 'Windows file sharing (SMB)', 8123: 'Home Assistant', 25565: 'Minecraft', 27015: 'Steam' };
+const PHRASES_PORT = { 20002: 'Tapo app (camera search)', 20004: 'Tapo app', 5351: 'Open ports by itself (NAT-PMP)', 1900: 'Device search (UPnP / SSDP)', 5353: 'Device search (mDNS)', 5355: 'Name search (LLMNR)', 53: 'Domain names (DNS)', 853: 'Encrypted DNS (DNS over TLS)', 123: 'Time (NTP)', 3074: 'Online games (Xbox Live)', 3478: 'Games and calls (STUN)', 8009: 'Chromecast casting', 7000: 'Diffusion AirPlay', 32400: 'Plex', 3389: 'Remote desktop (RDP)', 22: 'Connexion SSH', 443: 'Secure website (HTTPS)', 80: 'Site web (HTTP)', 7680: 'Windows Update sharing', 445: 'Windows file sharing (SMB)', 8123: 'Home Assistant', 25565: 'Minecraft', 27015: 'Steam' };
 const ACTION = (r) => r.v === 'legit' || r.v === 'verifier' || (r.regle_pf && (r.regle_pf.etat === 'encore' || r.regle_pf.etat === 'dessous'));
 const NORMAL = (r) => !ACTION(r) && (r.v === 'expres' || r.v === 'attendu' || r.v === 'regle');
 const IGNORE = (r) => !ACTION(r) && (r.v === 'balayage' || r.v === 'bruit' || r.v === 'recherche');
@@ -986,13 +1039,13 @@ function dessinerFiche() {
   if (!enEnr) {
     if (actions.length) {
       const a = actions[0];
-      const quoi = FICHE.cote === 'src' ? nom + ' tries to reach: ' + titrePort(a) + ' (' + versOu(a) + ')' : nomDe(a.autre) + ' tries to reach ' + nom + ' : ' + titrePort(a);
+      const quoi = FICHE.cote === 'src' ? nom + ' tries to reach: ' + titrePort(a) + ' (' + versOu(a) + ')' : nomDe(a.autre) + ' tries to reach ' + nom + ': ' + titrePort(a);
       h += `<div class="rep2 or"><i class="fa-solid fa-triangle-exclamation gros2" aria-hidden="true"></i>
         <div><h2>${actions.length} thing${actions.length > 1 ? 's' : ''} to check${nGrp(actions) < actions.length ? ' (' + nGrp(actions) + ' line' + (nGrp(actions) > 1 ? 's' : '') + ')' : ''}</h2><p>${esc(quoi + '.' + (actions.length > 1 ? ' And ' + (actions.length - 1) + ' other' + (actions.length > 2 ? 's' : '') + '.' : ' Everything else is normal.') + phraseBal + phraseDnsbl() + phraseSnort())}</p></div>
         <button type="button" class="btn2 or" id="que-faire">What to do?</button></div>`;
     } else {
       h += `<div class="rep2 ve"><i class="fa-solid fa-circle-check gros2" aria-hidden="true"></i>
-        <div><h2>Nothing to fix</h2><p>${esc((rows.length ? 'Tout ce que pfSense bloque ' + (FICHE.cote === 'src' ? 'pour ' + nom : 'vers ' + nom) + ' ' + quand + ' est normal.' : (FICHE.cote === 'src' ? 'pfSense ne bloque rien pour ' + nom : 'Personne n\'a été bloqué en essayant de joindre ' + nom) + ' ' + quand + '.') + phraseBal + phraseDnsbl() + phraseSnort())}</p></div></div>`;
+        <div><h2>Nothing to fix</h2><p>${esc((rows.length ? 'Everything pfSense blocks ' + (FICHE.cote === 'src' ? 'for ' + nom : 'to ' + nom) + ' ' + quand + ' is normal.' : (FICHE.cote === 'src' ? 'pfSense blocks nothing for ' + nom : 'Nobody was blocked trying to reach ' + nom) + ' ' + quand + '.') + phraseBal + phraseDnsbl() + phraseSnort())}</p></div></div>`;
     }
   }
 
@@ -1026,7 +1079,7 @@ function dessinerFiche() {
   h += `<details class="info"><summary>How the verdict is decided (fixed rules, no AI)</summary><ul>
     <li><b style="color:#2ee6a0">Probably legitimate</b>: known service, at least ${LEGIT_MIN} refusals, in at least ${LEGIT_TRANCHES} time slots. An app that retries is an app that needs it. Never for an administration port.</li>
     <li><b style="color:#ff9f1c">To check</b>: unknown port, administration port, or too few refusals to conclude.</li>
-    <li><b style="color:#3fd0c9">Attendu (profil)</b>: the type of the device is recognized by the n8n workflow, and this refusal is part of its profile. Nothing to open.</li>
+    <li><b style="color:#3fd0c9">Expected (profile)</b>: the type of the device is recognized by the n8n workflow, and this refusal is part of its profile. Nothing to open.</li>
     <li><b style="color:#b6f36b">Fixed (pfSense rule)</b>: a Pass rule covers this refusal and there was no refusal since it was created.</li>
     <li><b style="color:#5cb8ff">Protected</b>: wanted block (encrypted DNS 853, DNS to the internet, administration of pfSense, pfSense port without a service).</li>
     <li><b style="color:#ff4fd8">Scan</b>: the device goes around the network (${BAL_PORTS} ports or ${BAL_APPAREILS} devices and more).</li>
@@ -1237,12 +1290,26 @@ function chercherAppareil(ip) {
 async function montrer(ip) {
   const f = $('fiche'), a = $('vue-arbre');
   if (!ip) { FICHE.ip = null; FICHE.jeton++; f.hidden = true; a.hidden = false; $('b-int').hidden = false; return; }
-  if (FICHE.ip !== ip) { FICHE.choisi = null; FICHE.cote = 'src'; FICHE.ouverts = new Set(); FICHE.choix = {}; }
+  if (FICHE.ip !== ip) { FICHE.choisi = null; FICHE.cote = 'src'; FICHE.ouverts = new Set(); FICHE.choix = {}; FICHE.autoIn = true; }
   FICHE.ip = ip; a.hidden = true; f.hidden = false; $('b-int').hidden = true;
   f.innerHTML = `<div class="pan fhaut"><button type="button" class="pil retour" id="retour"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> All devices</button><div class="id"><b>${esc(nomDe(ip))}</b><span>${esc(ip)} · reading…</span></div></div>`;
   brancherRetour();
   HOTE.scrollIntoView({ block: 'start' });
-  if (await chargerFiche(ip) && FICHE.ip === ip) dessinerFiche();
+  if (await chargerFiche(ip) && FICHE.ip === ip) {
+    // When the card opens: open it on the side (OUT or IN) where something is "to check";
+    // otherwise the side that has lines (OUT first). A camera targeted by an attempt "to check" opens on IN,
+    // a device that only others try to reach opens on IN; changing the tab stays free
+    if (FICHE.autoIn) {
+      FICHE.autoIn = false;
+      const vv = (r) => { if (r.v == null) r.v = verdict(r, ip); return r; };
+      const out = FICHE.rows.filter((r) => r.cote === 'src').map(vv);
+      const inn = FICHE.rows.filter((r) => r.cote !== 'src').map(vv);
+      const outAct = out.some(ACTION) || (FICHE.dnsbl || []).length || (FICHE.snort || []).some((x) => x.cote === 'src' && (per === '1h' ? x.n1 > 0 : x.n > 0));
+      const inAct = inn.some(ACTION) || (FICHE.snort || []).some((x) => x.cote === 'dst' && (per === '1h' ? x.n1 > 0 : x.n > 0));
+      FICHE.cote = outAct ? 'src' : inAct ? 'dst' : out.length ? 'src' : inn.length ? 'dst' : 'src';
+    }
+    dessinerFiche();
+  }
 }
 window.addEventListener('popstate', () => montrer(ipDeAdresse()));
 
@@ -1284,6 +1351,7 @@ function afficherCompte() {
       : 'Tree read in Loki at ' + hm(ETAT.luA);
     if (ETAT.n8nMaj) { const p = ETAT.n8nMaj + PAS_N8N * 60000 - Date.now(); t += ' · n8n workflow: updated at ' + hm(ETAT.n8nMaj) + ', next run ' + (p > 0 ? 'in ' + dans(p) : 'any moment'); }
     c.textContent = t;
+    const am = $('arb-maj'); if (am) am.textContent = ' · read at ' + hm(per === '1h' && ETAT.arbreA ? ETAT.arbreA : ETAT.luA);
   }
   // Time before the next reading, in the Scan button (v2026.12.22-4)
   const bs = $('b-scan');
@@ -1301,6 +1369,7 @@ async function tout() {
   await charger(); await chargerJournal(); await pN8n;
   if (per === '1h') await chargerArbre5(); else ETAT.lignes5 = null;
   trouverBalayages(); dessinerBalayages();
+  await chargerVerdicts();
   dessinerArbre(); dessinerKpis(); dessinerTop(); dessinerJournal(); dessinerApps(); etat();
   const df = OMBRE.querySelector('.defile'); if (df && df.scrollWidth > df.clientWidth && !df.dataset.centre) { df.scrollLeft = (df.scrollWidth - df.clientWidth) / 2; df.dataset.centre = '1'; }
   if ($('q').value) chercherPort($('q').value);
@@ -1332,6 +1401,8 @@ OMBRE.querySelectorAll('[data-per]').forEach((b) => b.onclick = () => {
 });
 $('b-int').onclick = () => { avecInternet = !avecInternet; $('b-int').setAttribute('aria-pressed', avecInternet ? 'true' : 'false'); dessinerTop(); if ($('q').value) chercherPort($('q').value); };
 $('go').onclick = () => chercherPort($('q').value);
+// Legend and explanation of the tree under a button
+if ($('b-leg') && $('leg-zone')) $('b-leg').onclick = () => { const z = $('leg-zone'), o = z.hidden; z.hidden = !o; $('b-leg').setAttribute('aria-expanded', o ? 'true' : 'false'); };
 $('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') chercherPort($('q').value); });
 
 (async () => {

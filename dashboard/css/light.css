@@ -1,10 +1,10 @@
-/* light.css : v2026.11.29-3 : links to the other styles also on phones and tablets (short labels in the top bar, between the logo and the clock); narrow phones (480 px or less): logo icon only, so the clock stays on the top line ; v2026.11.28-14 : English version (MY HOMELAB starter kit). "Light" style, for the *-light.html pages only (the other pages do not load it).
+/* light.css : v2026.12.26-1 : fonts read from ../polices/polices.css (served by your web server, no Google Fonts) ; v2026.11.29-3 : links to the other styles also on phones and tablets (short labels in the top bar, between the logo and the clock); narrow phones (480 px or less): logo icon only, so the clock stays on the top line ; v2026.11.28-14 : English version (MY HOMELAB starter kit). "Light" style, for the *-light.html pages only (the other pages do not load it).
    Very pale grey background, white menu on the left, white panels with a pale blue title band, very pale grey
    cards with a thin border, blue accent, Inter font, no neon effect, everything 10 % larger than the classic pages.
    The colours written by the scripts (meant for a black background) are darkened automatically by js/light.js.
    Written by Claude (Anthropic) for the MY HOMELAB project - November 2026 */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('../polices/polices.css');
 
 html.light {
   --c-fond: #f4f6fa;

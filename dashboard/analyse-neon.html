@@ -1,13 +1,12 @@
 <!DOCTYPE html>
-<!-- analyse-neon.html : v2026.12.26-1 : first version in the starter kit : Packet Analysis page (Neon style, hand-made, OPTIONAL ADVANCED module) : type one IP, the firewall captures that device for 30 or 60 s, 9 fixed rules give a verdict (OK / WARN / CRIT) ; domains (plain DNS + TLS/QUIC SNI), top outgoing destinations with owner (ASN), Stop button, "Download the .cap" (only this device) and "Open in Wireshark" ; analyse-neon.html?ip=<IP> starts a capture directly. Reads /analyse-data/?ip= (Nginx relay to analyse_service.py). Install: tools/analyse/README_ANALYSE.txt. Written by Claude (Anthropic) for the MY HOMELAB project - December 2026 -->
+<!-- analyse-neon.html : v2026.12.26-2 : icons and fonts served by your own web server (folders font-awesome/ and polices/): no request to cdnjs or Google Fonts anymore, so a page no longer waits when Internet or the VPN is down ; v2026.12.26-1 : first version in the starter kit : Packet Analysis page (Neon style, hand-made, OPTIONAL ADVANCED module) : type one IP, the firewall captures that device for 30 or 60 s, 9 fixed rules give a verdict (OK / WARN / CRIT) ; domains (plain DNS + TLS/QUIC SNI), top outgoing destinations with owner (ASN), Stop button, "Download the .cap" (only this device) and "Open in Wireshark" ; analyse-neon.html?ip=<IP> starts a capture directly. Reads /analyse-data/?ip= (Nginx relay to analyse_service.py). Install: tools/analyse/README_ANALYSE.txt. Written by Claude (Anthropic) for the MY HOMELAB project - December 2026 -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Packet Analysis - My HomeLab</title>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="./font-awesome/css/all.min.css">
+<link rel="stylesheet" href="./polices/polices.css">
 <style>
 :root{
   --cyan:#3fd8ff; --vert:#35f08a; --rouge:#ff4d5e; --orange:#ffb020; --violet:#b07bff;

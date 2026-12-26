@@ -1,4 +1,4 @@
-UPDATE.txt : v2026.12.26-1
+UPDATE.txt : v2026.12.26-2
 ==========================================================================
 HOW TO UPDATE YOUR STARTER KIT (without losing your work)
 ==========================================================================
@@ -36,6 +36,48 @@ C. Nginx example (dashboard/nginx-example/default.conf)
      .service), for example scripts/make_style.py: recommended for everyone.
    Your real config is yours: copy these two blocks into it by hand, then
    restart the Nginx container.
+
+D. Blocking page: a simpler first page
+   One line says "Nothing to look at" or "N to check", with 3 round buttons
+   (to check, protected, noise) instead of the 5 counters. Each device in the
+   tree shows its verdict (or "targeted by N devices"), the refusal log has a
+   Verdict column with the noise hidden behind a link, and a device card opens
+   on the side (OUT or IN) where something is to check. Tapo camera ports are
+   named. The Neon page has an "Analysis" button in the device card.
+   NEW SETTING at the top of js/blocage.js: ARBRE_VLANS, the networks drawn in
+   the tree (your pfSense interface names), always the same ones. Put yours.
+
+E. Network page (Neon): live WAN rate and recent outages
+   The WAN traffic card shows the live rate in big (read in pfSense every 5 s,
+   like the other styles) and the total of the period on the right. An outage
+   that ended less than 24 h ago is highlighted in orange with "25 min ago".
+
+F. Threats page (Neon): the "Attack types" card is no longer a button (it opened
+   the same window as "Most targeted ports"); bigger dial.
+
+G. Icons and fonts served by your web server
+   New folders dashboard/font-awesome/ and dashboard/polices/ (about 1.1 MB):
+   the pages no longer ask cdnjs or Google Fonts, so they open at once even when
+   Internet or the VPN is down. COPY BOTH FOLDERS with the pages, otherwise the
+   icons and fonts are missing. Rebuild the Aurora and Light pages afterwards
+   (python3 scripts/make_style.py <site folder> all <version>).
+
+H. Phone notifications (n8n, optional, Home Assistant mobile app)
+   - Journal des pannes: new nodes "Avertir pas d'Internet" + "Notifier le
+     téléphone": ONE notification when Internet is down for 2 minutes or more
+     (with the probable cause), one when it comes back; a domain monitor only
+     alerts when everything upstream works. The trigger now runs every minute
+     (node renamed "Toutes les minutes"). If the update keeps your old trigger
+     "Toutes les 5 minutes" (the tool never deletes your nodes), delete it in
+     n8n, then Save and Publish: one trigger is enough.
+   - Carte des menaces: new nodes "Alerter attaque" + "Notifier le téléphone":
+     one notification per real attack on the firewall (2 000 blocked attempts
+     or 400 IPs in 1 hour, during 10 minutes), one when it is over.
+   After the update, in each "Notifier le téléphone" node: put the address of
+   your Home Assistant and your phone (notify/mobile_app_...), and select the
+   credential "Home Assistant token". In the two code nodes, set TIMEZONE (and
+   the dashboard address in "Avertir pas d'Internet"). Not using Home Assistant?
+   Disable the "Notifier le téléphone" nodes: nothing else changes.
 
 
 0b. WHAT'S NEW IN v2026.12.24

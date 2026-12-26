@@ -1,11 +1,11 @@
-/* neon.css : v2026.12.22-1 : "Neon" style of the dashboard (pages *-neon.html), the default look of the starter kit.
+/* neon.css : v2026.12.26-1 : fonts read from ../polices/polices.css (served by your web server, no Google Fonts) ; v2026.12.22-1 : "Neon" style of the dashboard (pages *-neon.html), the default look of the starter kit.
    Night-blue background with diagonal light beams (added by js/neon.js), transparent glass cards with a neon cyan border,
    frosted-glass side menu on a computer, Barlow Semi Condensed font, large numbers.
    Base: aurora.css (same layout: side menu on a computer, top bar on a phone), colours and fonts replaced.
    Golden rule: never force the text colour of values (.number, status): the scripts write their status
    colours (OK, WARN, CRIT) as inline styles, and they must stay visible.
    Written by Claude (Anthropic) for the MY HOMELAB project - December 2026 */
-@import url('https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('../polices/polices.css');
 
 html.neon {
   --a-fond: #04050d;

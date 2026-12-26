@@ -1,11 +1,11 @@
-/* aurora.css : v2026.11.29-3 : links to the other styles also on phones and tablets (short labels in the top bar, between the logo and the clock); narrow phones (480 px or less): logo icon only, so the clock stays on the top line ; v2026.11.28-14 : English version (MY HOMELAB starter kit). "Aurora" style, for the *-aurora.html pages only (the classic pages do not load it).
+/* aurora.css : v2026.12.26-1 : fonts read from ../polices/polices.css (served by your web server, no Google Fonts) ; v2026.11.29-3 : links to the other styles also on phones and tablets (short labels in the top bar, between the logo and the clock); narrow phones (480 px or less): logo icon only, so the clock stays on the top line ; v2026.11.28-14 : English version (MY HOMELAB starter kit). "Aurora" style, for the *-aurora.html pages only (the classic pages do not load it).
    Dark background with slowly moving auroras (teal, cyan, violet), frosted-glass side menu on a computer,
    frosted-glass panels and cards, Inter and Space Grotesk fonts, everything 10 % larger than the classic pages.
    Golden rule: never force the text colour of values (.number, status): the scripts write their status
    colours (OK, WARN, CRIT) as inline styles, and they must stay visible.
    Written by Claude (Anthropic) for the MY HOMELAB project - November 2026 */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('../polices/polices.css');
 
 html.aurora {
   --a-fond: #04050d;

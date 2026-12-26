@@ -1,14 +1,13 @@
 <!DOCTYPE html>
-<!-- supervision-neon.html : v2026.12.26-1 : "Analysis" link in the menu (optional Packet Analysis page, analyse-neon.html) ; v2026.12.22-3 : English day names in the Zigbee window ; Home Assistant disk sensors in English (French names still read) ; v2026.12.22-2 : "Blocking" tab in the menu ; v2026.12.22-1 : Supervision page in the Neon style (hand-made page): UniFi CloudKey, UniFi UNVR, Home Assistant and Nextcloud cards, Ollama-Server (GPU, VRAM, temperature, power rings; loaded models; window with the installed models, the GPU detail and the processes), rack temperature (24 h curve; tap for the history), Ping Google, Ping LAN, Power and Batteries tiles (open js/electricite.js and js/piles.js in a window), Zigbee antenna (counters, last messages; window with the antenna, events per day, devices and log). Data: /kuma-api/, /unvr-api/, Home Assistant and Nextcloud (address and token with the Configuration button, kept in the browser), /gpu-api/, /ollama-api/, /loki-api/ ({job="zigbee"}), /electricite/. Put your entities in RACK_CAPTEUR and ZB.entites, and your Kuma monitor ids in LAN_IDS. Written by Claude (Anthropic) for the MY HOMELAB project - December 2026 -->
+<!-- supervision-neon.html : v2026.12.26-2 : icons and fonts served by your own web server (folders font-awesome/ and polices/): no request to cdnjs or Google Fonts anymore, so a page no longer waits when Internet or the VPN is down ; v2026.12.26-1 : "Analysis" link in the menu (optional Packet Analysis page, analyse-neon.html) ; v2026.12.22-3 : English day names in the Zigbee window ; Home Assistant disk sensors in English (French names still read) ; v2026.12.22-2 : "Blocking" tab in the menu ; v2026.12.22-1 : Supervision page in the Neon style (hand-made page): UniFi CloudKey, UniFi UNVR, Home Assistant and Nextcloud cards, Ollama-Server (GPU, VRAM, temperature, power rings; loaded models; window with the installed models, the GPU detail and the processes), rack temperature (24 h curve; tap for the history), Ping Google, Ping LAN, Power and Batteries tiles (open js/electricite.js and js/piles.js in a window), Zigbee antenna (counters, last messages; window with the antenna, events per day, devices and log). Data: /kuma-api/, /unvr-api/, Home Assistant and Nextcloud (address and token with the Configuration button, kept in the browser), /gpu-api/, /ollama-api/, /loki-api/ ({job="zigbee"}), /electricite/. Put your entities in RACK_CAPTEUR and ZB.entites, and your Kuma monitor ids in LAN_IDS. Written by Claude (Anthropic) for the MY HOMELAB project - December 2026 -->
 
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Supervision - My HomeLab</title>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="./font-awesome/css/all.min.css">
+<link rel="stylesheet" href="./polices/polices.css">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>

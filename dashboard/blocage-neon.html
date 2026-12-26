@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- blocage-neon.html : v2026.12.26-1 : "Analysis" link in the menu (optional Packet Analysis page, analyse-neon.html) ; v2026.12.23-2 : the device card has one section per source (pfSense firewall, pfBlockerNG domain names, Snort alerts), each can be folded ;
+<!-- blocage-neon.html : v2026.12.26-2 : simpler first page: one status line with 3 round buttons (to check, protected, noise) instead of the 5 counters ; legend of the tree under a "legend" button, one sentence under the tree for the networks without refusals ; refusal log with a Verdict column ; loads js/blocage.js v2026.12.26-1 ; icons and fonts served by your web server (./font-awesome/, ./polices/) ; "Analysis" button in the device card (opens analyse-neon.html?ip=) ; v2026.12.26-1 : "Analysis" link in the menu (optional Packet Analysis page, analyse-neon.html) ; v2026.12.23-2 : the device card has one section per source (pfSense firewall, pfBlockerNG domain names, Snort alerts), each can be folded ;
      the code moved to js/blocage.js (the same for the 4 styles), the OUT / IN icons to images/ ; the page looks the same
      v2026.12.23-1 : simplified device card (one answer at the top, a "Find what blocks" button, only the lines that need an action, the rest folded), verdicts "Protected" (was "Blocked on purpose") and "Device search" (same unknown port tried on 3 devices or more: often an antivirus or an app that goes around the network), a NAT-PMP request to pfSense is "Protected" except for a game console, known ports 8008 and 8009 (Chromecast) and 18555 (Home Assistant camera video, rule in TCP/UDP), the 5 top cards open their list in a small window (with the colored dot of each verdict), new OUT and IN icons, a blinking dot on the lines that need an action, the "Scans" label taken from the n8n workflow, arrow (→) in the rule descriptions. Same code as blocage.html, with the Neon header
      v2026.12.22-2 : Blocking page in the Neon style, made by hand from blocage.html, kept as it is by scripts/make_style.py
@@ -10,9 +10,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Blocking HomeLab</title>
+<!-- v2026.12.26-1 : Shadow DOM forced to "open" so the "Analysis" button can be added to the device card (must run before js/blocage.js) -->
+<script>(function(){var o=Element.prototype.attachShadow;if(o){Element.prototype.attachShadow=function(i){i=i||{};i.mode="open";return o.call(this,i);};}})();</script>
 <link rel="stylesheet" href="./css/style.css">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&amp;display=swap">
+<link rel="stylesheet" href="./font-awesome/css/all.min.css">
+<link rel="stylesheet" href="./polices/polices.css">
 <style>
 .online.degraded{color:#ffc107;border-color:#ffc107;background:rgba(255,193,7,.12);}
 .online.down{color:#ff4d4d;border-color:#ff4d4d;background:rgba(255,77,77,.12);}
@@ -358,6 +360,23 @@ details.info ul{margin:6px 0 2px;padding-left:20px;}
 .pil.scan[aria-busy="true"]{background:linear-gradient(180deg,#8ff0ff,#2fd6ff)!important;border-color:#cff6ff!important;box-shadow:0 0 22px rgba(47,214,255,.95)!important}
 /* Fits a 1920x1080 screen: the log and the port list scroll inside their card */
 @media (min-width:1181px){.bas{height:236px}.bas .pan{display:flex;flex-direction:column;min-height:0;overflow:hidden}#journal,.bas .top{flex:1 1 auto;min-height:0;overflow:auto;scrollbar-width:thin}.bas .note{flex:none}}
+/* v2026.12.26-1 : simpler first page (status line, verdicts, legend under a button) */
+.kpis .etatb{grid-column:1/-1;display:flex;align-items:center;gap:16px;padding:14px 18px;flex-wrap:wrap}
+.etatb .ei{font-size:34px;filter:drop-shadow(0 0 8px currentColor)}.etatb.ok .ei{color:#35f08a}.etatb.av .ei{color:#ff9f1c}
+.etatb.av{border-color:rgba(255,159,28,.7)}
+.etatb .et{flex:1;min-width:260px}.etatb .et b{display:block;font-size:26px;font-weight:700}.etatb .et span{font-size:16px;color:#d6e4ff}
+.vronds{display:flex;gap:10px;flex-wrap:wrap}
+.vrond{background:rgba(6,18,44,.7);border:1.5px solid;border-radius:999px;padding:6px 14px;font:inherit;font-size:16px;font-weight:600;cursor:pointer}
+.vrond b{font-size:18px}.vrond.choisi{box-shadow:0 0 12px currentColor}
+.vrond.av{color:#ffb84d;border-color:#ff9f1c}.vrond.pr{color:#8ccaff;border-color:#5cb8ff}.vrond.br{color:#b4c3df;border-color:#6f82a6}
+.vt{display:inline-block;border:1px solid;border-radius:999px;padding:0 8px;font-size:13px;font-weight:600;line-height:20px;white-space:nowrap}
+.vt.av{color:#ffb84d;border-color:#ff9f1c}.vt.pr{color:#8ccaff;border-color:#5cb8ff}.vt.br{color:#b4c3df;border-color:#6f82a6}
+.lien-leg{background:none;border:0;color:#3fd8ff;font:inherit;font-size:15px;cursor:pointer;padding:0}
+.lien-leg:hover{text-decoration:underline}
+.arb-note{margin:0;padding:2px 16px 12px;text-align:center;font-size:15px;color:#b9cdf0}
+.jl{grid-template-columns:150px 70px minmax(0,1fr) minmax(0,1fr) minmax(170px,1.2fr)}
+.jl[data-ip]{cursor:pointer}.jl[data-ip]:hover{background:rgba(63,216,255,.06)}
+@media (max-width:760px){.jl{grid-template-columns:120px 56px minmax(0,1fr)}.jl .c3,.jl .c4{display:none}}
 </style>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -440,9 +459,9 @@ html.neon body > footer, html.neon .contenu > footer, html.neon footer{display:n
   <div id="kliste" hidden></div>
   <div class="milieu">
     <div class="pan arbre">
-      <div class="ptete"><h2>Network tree</h2><span class="sous">Tap a device to open its card</span></div>
-      <div class="compte" id="compte"></div>
-      <div class="leg"><span><i style="color:#ff9f1c;background:#ff9f1c"></i>Between VLANs</span><span><i style="color:#5cb8ff;background:#5cb8ff"></i>To pfSense</span><span><i style="color:#2fd6ff;background:#2fd6ff"></i>Out to the internet</span><span><i style="color:#2ee6a0;background:#2ee6a0"></i>VPN</span><span><i style="color:#a66bff;background:#a66bff"></i>Internet to the house</span><span><i style="color:#c9d6ff;background:#c9d6ff"></i>Broadcast</span><span><i style="color:#2ee6a0;background:#04261a;border:2px solid #2ee6a0;width:13px;height:13px"></i>Green ring: probably legitimate ports (card)</span></div>
+      <div class="ptete"><h2>Network tree <button type="button" class="lien-leg" id="b-leg" aria-expanded="false"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> legend</button></h2><span class="sous">Tap a device to open its card<span id="arb-maj"></span></span></div>
+      <div id="leg-zone" hidden><div class="compte" id="compte"></div>
+      <div class="leg"><span><i style="color:#ff9f1c;background:#ff9f1c"></i>Between VLANs</span><span><i style="color:#5cb8ff;background:#5cb8ff"></i>To pfSense</span><span><i style="color:#2fd6ff;background:#2fd6ff"></i>Out to the internet</span><span><i style="color:#2ee6a0;background:#2ee6a0"></i>VPN</span><span><i style="color:#a66bff;background:#a66bff"></i>Internet to the house</span><span><i style="color:#c9d6ff;background:#c9d6ff"></i>Broadcast</span><span><i style="color:#2ee6a0;background:#04261a;border:2px solid #2ee6a0;width:13px;height:13px"></i>Green ring: probably legitimate ports (card)</span><span><i style="color:#ff9f1c;background:#ff9f1c"></i>Orange dot: to check</span><span><i style="color:#5cb8ff;background:#5cb8ff"></i>Blue dot: protected, expected or fixed</span><span><i style="color:#9fb2d6;background:#9fb2d6"></i>Grey dot: noise</span></div></div>
       <div id="balayages"></div>
       <div class="defile"><svg id="arb" viewBox="0 0 1200 600" role="img" aria-label="Tree: pfSense, the VLANs and their devices, with the refused connections and their ports">
         <defs>
@@ -452,6 +471,7 @@ html.neon body > footer, html.neon .contenu > footer, html.neon footer{display:n
         </defs>
         <g id="g-liens"></g><g id="g-traj"></g><g id="g-noeuds"></g><g id="g-tirs"></g><g id="g-vlans"></g>
       </svg></div>
+      <p class="arb-note" id="arb-note"></p>
     </div>
     <div class="pan">
       <div class="ptete"><h2>Check a port</h2></div>
@@ -467,7 +487,7 @@ html.neon body > footer, html.neon .contenu > footer, html.neon footer{display:n
   <div class="bas">
     <div class="pan">
       <div class="ptete"><h2>Refusal log</h2><span class="sous" id="jl-sous">Last hour, grouped</span></div>
-      <div class="jl t"><span>Times</span><span>Direction</span><span class="c3">From</span><span class="c4">To</span><span>Port</span></div>
+      <div class="jl t"><span>Verdict</span><span>Times</span><span class="c3">From</span><span class="c4">To</span><span>Port</span></div>
       <div id="journal"><p class="vide">Loading…</p></div>
     </div>
     <div class="pan">
@@ -480,7 +500,7 @@ html.neon body > footer, html.neon .contenu > footer, html.neon footer{display:n
 </div>
 </template>
 
-<script src="./js/blocage.js?v=v2026.12.23-2"></script>
+<script src="./js/blocage.js?v=v2026.12.26-1"></script>
 <script src="./js/clock.js"></script>
 <script>
 // Header "Blocking · Refusals inside the house" (the bar is built by js/neon.js)
@@ -491,6 +511,55 @@ html.neon body > footer, html.neon .contenu > footer, html.neon footer{display:n
     t.textContent = 'Blocking'; n.textContent = 'Refusals inside the house'; return true;
   };
   if (!poser()) { const o = new MutationObserver(() => { if (poser()) o.disconnect(); }); o.observe(document.body, { childList: true, subtree: true }); }
+})();
+</script>
+<!-- "Analysis" button in the device card (v2026.12.26-1, optional Packet Analysis page): separate, does not touch js/blocage.js. The card is in a Shadow DOM (forced to "open" in the head). -->
+<script>
+(function(){
+  var host=document.getElementById('bloc-hote');
+  if(!host) return;
+  function racine(){ return host.shadowRoot || host; }
+  function ipDe(el){
+    var m=((el&&el.textContent)||'').match(/(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])/);   // no \b: the name is glued to the IP in textContent ("tapo-garage192.168...")
+    return m?m[0]:null;
+  }
+  function injecter(){
+    var root=racine(); if(!root||!root.querySelector) return;
+    var fiche=root.querySelector('#fiche');
+    if(!fiche||fiche.hidden) return;
+    // style of the button, added once in the shadow (isolated from the rest)
+    if(!root.querySelector('#style-analyse')){
+      var st=document.createElement('style'); st.id='style-analyse';
+      st.textContent='.lien-analyse{text-decoration:none;display:inline-flex;align-items:center;gap:6px;'
+        +'border:1.5px solid rgba(47,214,255,.7)!important;color:#bff2ff!important;'
+        +'background:linear-gradient(180deg,rgba(10,30,70,.6),rgba(6,16,40,.6))!important}'
+        +'.lien-analyse:hover,.lien-analyse:focus-visible{box-shadow:0 0 14px rgba(47,214,255,.6)!important;color:#fff!important}';
+      root.appendChild(st);
+    }
+    var tete=fiche.querySelector('.id2')||fiche.querySelector('.fhaut .id');
+    var ip=ipDe(tete)||ipDe(fiche);
+    if(!ip) return;
+    var hote=tete||fiche.querySelector('.fhaut2')||fiche.querySelector('.fhaut')||fiche;
+    var ex=fiche.querySelector('.lien-analyse');
+    if(ex){
+      if(ex.dataset.ip!==ip){ ex.dataset.ip=ip; ex.href='analyse-neon.html?ip='+encodeURIComponent(ip); ex.title='Analyze the packets of '+ip; }
+      return;
+    }
+    var a=document.createElement('a');
+    a.className='pil lien-analyse'; a.dataset.ip=ip;
+    a.href='analyse-neon.html?ip='+encodeURIComponent(ip);
+    a.target='_blank'; a.rel='noopener';
+    a.title='Analyze the packets of '+ip;
+    a.textContent='\uD83D\uDD0E Analysis';   // magnifier + text (does not need Font Awesome in the shadow)
+    hote.appendChild(a);
+  }
+  var o=new MutationObserver(injecter);
+  var t=setInterval(function(){
+    var root=racine();
+    if(root && root!==host){ o.observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']}); clearInterval(t); injecter(); }
+  },250);
+  setTimeout(function(){ clearInterval(t); }, 20000);
+  injecter();
 })();
 </script>
 </body>

@@ -98,6 +98,48 @@
       ],
       "id": "09472c85-6ea7-46bd-ad06-ba9f1439a437",
       "name": "Répondre"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Alerter attaque : v2026.12.26-1 (starter kit) : first version in the kit : phone notification for a real attack on the firewall\n// Node placed right AFTER \"Etiqueter menaces\" in the workflow \"Carte des menaces\" (same 5-minute run).\n// It reads nothing new: it reuses the numbers \"Etiqueter menaces\" just kept in the workflow memory\n// (late replies and research scanners already removed).\n// Fixed rules, never the AI, firewall blocks only (not Snort, not the admin ports list):\n//  - an attack starts when the last hour counts at least TENTATIVES_SEUIL real blocked attempts\n//    OR at least IPS_SEUIL different addresses, during RUNS_MIN runs in a row (2 runs = 10 minutes);\n//  - one single notification at the start, however long it lasts;\n//  - the attack is over after CALM_MIN minutes under both thresholds: one end notification with the length and the peak;\n//  - from NIGHT_START to NIGHT_END, notifications arrive without sound (low importance).\n// Example: a torrent test (blocked peers on the WAN) can give 2 000+ attempts in 1 hour: this node then sends a\n// notification. That is normal during such a test.\n// The memory (static data) only fills in executions of the PUBLISHED workflow: with \"Execute step\" nothing is kept\n// and the 2-run rule cannot be checked.\n// Output: no item (nothing to send) or 1 item { titre, message, silencieux } for the node \"Notifier le téléphone\".\n// Written by Claude (Anthropic) for the MY HOMELAB project - December 2026\n\n// ---------- Settings ----------\nconst TENTATIVES_SEUIL = 2000;   // real blocked attempts in the last hour (same threshold as the HIGH level of the page)\nconst IPS_SEUIL = 400;           // different addresses in the last hour (same threshold as the HIGH level)\nconst RUNS_MIN = 2;              // runs in a row above a threshold before the notification (2 x 5 min = 10 min)\nconst CALM_MIN = 60;             // minutes under both thresholds that end the attack\nconst NIGHT_START = 23;          // from 23:00...\nconst NIGHT_END = 7;             // ... to 7:00: no sound\nconst TIMEZONE = 'America/New_York';   // YOUR time zone (IANA name), for the hours in the messages\n// -------------------------------\n\nconst memoire = $getWorkflowStaticData('global');\nconst s = memoire.instantane;\nif (!s || !s.totaux) return [];   // no result from \"Collecter menaces\" and \"Etiqueter menaces\" yet\n\nconst now = Date.now();\nconst t = s.totaux;\n// Net numbers from \"Etiqueter menaces\" (no late replies, no scanners); otherwise the raw numbers of \"Collecter menaces\"\nconst attempts = typeof t.tentatives_1h === 'number' ? t.tentatives_1h : (t.wan_1h || 0);\nconst ips = typeof t.ips_net_1h === 'number' ? t.ips_net_1h : (t.ips_1h || 0);\nconst above = attempts >= TENTATIVES_SEUIL || ips >= IPS_SEUIL;\n\nconst nb = (n) => Number(n || 0).toLocaleString('en-CA');\nconst hhmm = (ms) => new Date(ms).toLocaleTimeString('en-CA', { timeZone: TIMEZONE, hour: '2-digit', minute: '2-digit', hour12: false });\nconst localHour = Number(new Date(now).toLocaleString('en-GB', { timeZone: TIMEZONE, hour: '2-digit', hour12: false })) % 24;\nconst night = localHour >= NIGHT_START || localHour < NIGHT_END;\nconst length = (ms) => {\n  const min = Math.max(1, Math.round(ms / 60000));\n  return min < 60 ? min + ' min' : Math.floor(min / 60) + ' h ' + String(min % 60).padStart(2, '0');\n};\n\n// Main countries and most targeted port of the last hour (position cache of \"Collecter menaces\")\nconst geo = memoire.geo || {};\nconst att = ((s.periodes && s.periodes['1h'] && s.periodes['1h'].attaquants) || []).filter((a) => a.cat !== 'reponse' && a.cat !== 'scanner');\nconst byCountry = {};\natt.forEach((a) => {\n  const p = (geo[a.ip] && geo[a.ip].p) || '';\n  if (p) byCountry[p] = (byCountry[p] || 0) + (a.tentatives != null ? a.tentatives : (a.n || 0));\n});\nconst countries = Object.keys(byCountry).sort((x, y) => byCountry[y] - byCountry[x]).slice(0, 2);\nconst port = ((s.periodes && s.periodes['1h'] && s.periodes['1h'].ports) || [])[0];\nconst SERVICES = { '22': 'SSH', '23': 'Telnet', '3389': 'RDP', '445': 'SMB', '80': 'HTTP', '443': 'HTTPS', '21': 'FTP', '5900': 'VNC' };\nconst details = []\n  .concat(countries.length ? ['mostly ' + countries.join(' and ')] : [])\n  .concat(port && port.port ? ['most targeted port ' + port.port + (SERVICES[port.port] ? ' (' + SERVICES[port.port] + ')' : '')] : []);\n\n// State kept between runs\nconst e = memoire.alerte_attaque || { suite: 0, attaque: null };\ne.suite = above ? (e.suite || 0) + 1 : 0;\ne.dernier_passage = new Date(now).toISOString();\ne.derniers_chiffres = { tentatives: attempts, ips: ips };\nmemoire.alerte_attaque = e;\n\nconst a = e.attaque;\n\n// Attack in progress: peak, then end after CALM_MIN minutes under the thresholds\nif (a) {\n  if (above) a.dernier_au_dessus = now;\n  if (attempts > a.pointe_tentatives) a.pointe_tentatives = attempts;\n  if (ips > a.pointe_ips) a.pointe_ips = ips;\n  if (now - a.dernier_au_dessus >= CALM_MIN * 60000) {\n    e.attaque = null;\n    e.derniere_attaque = { debut: new Date(a.debut).toISOString(), fin: new Date(a.dernier_au_dessus).toISOString(),\n      pointe_tentatives: a.pointe_tentatives, pointe_ips: a.pointe_ips };\n    return [{ json: {\n      titre: '✅ Attack over',\n      message: hhmm(a.debut) + ' to ' + hhmm(a.dernier_au_dessus) + ' (' + length(a.dernier_au_dessus - a.debut) + ') · peak: ' +\n        nb(a.pointe_tentatives) + ' blocked attempts and ' + nb(a.pointe_ips) + ' IPs in 1 h. Everything was blocked by the firewall.',\n      silencieux: night,\n    } }];\n  }\n  return [];\n}\n\n// New attack: above a threshold during RUNS_MIN runs in a row\nif (e.suite >= RUNS_MIN) {\n  const start = now - (RUNS_MIN - 1) * 5 * 60000;   // the first run above\n  e.attaque = { debut: start, dernier_au_dessus: now, pointe_tentatives: attempts, pointe_ips: ips };\n  const reasons = [];\n  if (attempts >= TENTATIVES_SEUIL) reasons.push(nb(attempts) + ' blocked attempts (threshold ' + nb(TENTATIVES_SEUIL) + ')');\n  if (ips >= IPS_SEUIL) reasons.push(nb(ips) + ' different IPs (threshold ' + nb(IPS_SEUIL) + ')');\n  if (reasons.length === 1) reasons.push(attempts >= TENTATIVES_SEUIL ? nb(ips) + ' different IPs' : nb(attempts) + ' blocked attempts');\n  return [{ json: {\n    titre: '⚠️ Attack in progress on the firewall',\n    message: reasons.join(' and ') + ' in the last hour, since ' + hhmm(start) + '.' +\n      (details.length ? ' ' + details.join(', ').replace(/^./, (c) => c.toUpperCase()) + '.' : '') +\n      ' Everything is blocked by the firewall. Details: Threats page. One single notification for this attack.',\n    silencieux: night,\n  } }];\n}\nreturn [];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        0
+      ],
+      "id": "cc0609f0-d77d-4e7c-b7c9-b9d300e3a0aa",
+      "name": "Alerter attaque"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://IP_PRIVEE_1:PORT_1/api/services/notify/mobile_app_mon_telephone",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ title: $json.titre, message: $json.message, data: $json.silencieux ? { priority: 'low', ttl: 0, channel: 'Threats night', importance: 'low' } : { priority: 'high', ttl: 0 } }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        920,
+        0
+      ],
+      "id": "04bd9795-0702-483d-ae73-12b8c3bab24a",
+      "name": "Notifier le téléphone",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "A_REMPLIR",
+          "name": "Home Assistant token"
+        }
+      },
+      "onError": "continueRegularOutput"
     }
   ],
   "connections": {
@@ -139,6 +181,28 @@
         [
           {
             "node": "Etiqueter menaces",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Etiqueter menaces": {
+      "main": [
+        [
+          {
+            "node": "Alerter attaque",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alerter attaque": {
+      "main": [
+        [
+          {
+            "node": "Notifier le téléphone",
             "type": "main",
             "index": 0
           }

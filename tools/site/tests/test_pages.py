@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# test_pages.py : v2026.12.24-1 (starter kit) : the author's tester.py (v2026.12.23-26), in English : opens every page of the
+# test_pages.py : v2026.12.26-1 (starter kit) : "analyse" added to PAGES (the optional Packet Analysis page, Neon only) ; v2026.12.24-1 : the author's tester.py (v2026.12.23-26), in English : opens every page of the
 #   dashboard in its 4 styles and checks that it starts without an error
 # Full history: VERSIONS.txt
 # Written by Claude (Anthropic) for the MY HOMELAB project - December 2026
@@ -18,7 +18,7 @@ from urllib.parse import unquote
 from playwright.sync_api import sync_playwright
 
 SITE = os.environ.get('SITE', '/path/to/dashboard')   # your dashboard folder, or the share mounted on your PC
-PAGES = ['index', 'journal', 'reseau', 'supervision', 'proxmox', 'pfsense', 'menaces', 'blocage', 'documentation', 'galerie']
+PAGES = ['index', 'journal', 'reseau', 'supervision', 'proxmox', 'pfsense', 'menaces', 'blocage', 'analyse', 'documentation', 'galerie']
 STYLES = [('', 'classic'), ('-neon', 'neon'), ('-aurora', 'aurora'), ('-light', 'light')]
 ATTENTE = int(os.environ.get('ATTENTE', '3000'))   # milliseconds to wait after the page loaded
 EXT_SITE = ('.js', '.css', '.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg', '.ico', '.woff', '.woff2', '.ttf', '.html')

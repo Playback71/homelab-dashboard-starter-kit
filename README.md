@@ -77,11 +77,20 @@ way to adapt it is with Claude, step by step — see `2_PROMPT_FOR_CLAUDE.txt`.
   internet). Each blocked port gets a verdict from fixed rules, and the advice says whether to leave it
   or which narrow pfSense rule would fix it. A 3-minute recording helps when an app does not work.
   Lines that need an action blink; information-only lines stay still. A device that knocks on the same
-  unknown port of many devices is shown as a "Device search" (antivirus or app network scans), and the
-  5 top cards open a small list of what they count.
+  unknown port of many devices is shown as a "Device search" (antivirus or app network scans).
+  The first page answers in one line: "Nothing to look at" or "N to check", with 3 round buttons
+  (to check, protected, noise) that open the list of each group; every device in the tree, every line of
+  the refusal log and every most refused port carries its verdict. A device card opens on the side
+  (what it tries, or what tries to reach it) where something is to check, and has an "Analysis"
+  button for the optional Packet Analysis page.
   The device card has one section per source, each one can be folded: the pfSense firewall, the
   domain names blocked by pfBlockerNG (an app that retries nonstop is flagged) and the Snort alerts
   (with a ready-to-paste suppress line). The last two are optional — see tools/loki/README_DNSBL_SNORT.txt.
+- **Phone notifications** (optional, Home Assistant app): one "No Internet" message with the probable
+  cause when Internet goes down for 2 minutes or more, one when it comes back (a domain monitor only
+  alerts when everything upstream works), and one message per real attack on the firewall.
+- **Works without Internet**: icons and fonts are served by your own web server, so the dashboard opens
+  at once even when Internet or the VPN is down — exactly when you need it.
 - **Packet Analysis page** (optional, advanced): type the IP of one device, the firewall captures its
   traffic for 30 or 60 seconds and 9 fixed rules give a verdict (Snort matches, watch list, new domains,
   unusual ports, encrypted DNS, large uploads, DNS that bypasses the firewall, regular "phone home"
@@ -175,12 +184,12 @@ way to adapt it is with Claude, step by step — see `2_PROMPT_FOR_CLAUDE.txt`.
 </p>
 
 <p align="center">
-  <img src="screenshots/blocking.png" alt="Blocking page in the Neon style: refusals inside the house, network tree with pfSense and the VLANs, port check, most refused devices, refusal log and most refused ports" width="100%">
-  <br><sub><b>Blocking</b> — what pfSense refuses inside the house, device by device.</sub>
+  <img src="screenshots/blocking.png" alt="Blocking page in the Neon style: one status line with 4 cases to check, network tree with pfSense and the VLANs where each device shows its verdict, port check, most refused devices, refusal log with a Verdict column and most refused ports" width="100%">
+  <br><sub><b>Blocking</b> — what pfSense refuses inside the house, device by device, with one line that says if anything needs a look.</sub>
 </p>
 
 <p align="center">
-  <img src="screenshots/blocking-card.png" alt="Device card on the Blocking page: blocked ports with a verdict, when it blocks, the advice and the pfSense rule to copy" width="100%">
+  <img src="screenshots/blocking-card.png" alt="Device card on the Blocking page for a camera: it opens on the IN side because a phone tries to reach it, one thing to check, the Find what blocks button and the Analysis button" width="100%">
   <br><sub><b>Device card</b> — each blocked port with its verdict (fixed rules, never the AI), the advice, and the pfSense rule to copy only when it is needed.</sub>
 </p>
 
@@ -206,20 +215,21 @@ dashboard/                     the 9 dashboard web pages (HTML/CSS/JS), in Engli
    analyse-neon.html               the Packet Analysis page (optional, Neon only; linked from every menu)
    menaces.html                    the threat map (js/lib/ and data/world-110m.json go with it)
    css/neon.css, css/aurora.css, css/light.css   the three extra styles (js/neon.js, js/aurora.js, js/light.js go with them)
+   font-awesome/, polices/         icons and fonts served by your web server (the pages work without Internet)
    js/electricite.js, js/piles.js, js/ups-etat.js  Power, Batteries and UPS cards (optional)
    scripts/make_style.py           rebuilds the Aurora and Light pages after you change a classic page
    README_DASHBOARD.txt            what each page shows, the relays, the styles, what to change first
    nginx-example/default.conf      example Nginx config with all the relays (no keys)
 n8n/                           the 12 n8n workflows, cleaned
    Verifier_system.json            the morning report (37 nodes; keys in n8n credentials)
-   Journal_des_pannes.json         outage log, 30 days
+   Journal_des_pannes.json         outage log, 30 days, and a "No Internet" phone notification (optional)
    Kuma_Statut_resume.json         Uptime Kuma summary
    Statut_tunnels_et_VPN.json      tunnels and firewall gateways status
    Rapport-matin.json              serves the latest report to the dashboard
    Alertes_temps_reel.json         phone notifications
    Alertes_connexions.json         one phone notification per attack on the firewall sign-in
    Erreurs_des_workflows.json      phone notification when a workflow fails
-   Carte_des_menaces.json          threat map data (Loki + MaxMind GeoLite)
+   Carte_des_menaces.json          threat map data (Loki + MaxMind GeoLite), and a phone notification per real attack (optional)
    Trafic_WAN.json                 WAN traffic history (pfSense API), for the threat page
    Electricite.json                power of the UPS, one reading per hour, for the Power card (optional)
    Blocage.json                    Blocking page data: device types and verdicts (Loki + pfSense API)
