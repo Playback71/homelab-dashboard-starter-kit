@@ -1,4 +1,4 @@
-UPDATE.txt : v2026.12.24-1
+UPDATE.txt : v2026.12.26-1
 ==========================================================================
 HOW TO UPDATE YOUR STARTER KIT (without losing your work)
 ==========================================================================
@@ -10,7 +10,35 @@ and keeps what you changed. You decide what gets updated, and you can always
 go back.
 
 
-0. WHAT'S NEW IN v2026.12.24 (read this before updating)
+0. WHAT'S NEW IN v2026.12.26 (read this before updating)
+--------------------------------------------------------------------------
+A. New optional page "Packet Analysis" (analyse-neon.html, Neon style)
+   Type the IP of one device: the firewall captures its traffic for 30 or
+   60 s, and 9 fixed rules give a verdict OK / WARN / CRIT (Snort matches,
+   watch list, new domains, ports outside the allow list, encrypted DNS,
+   large outgoing volume, DNS outside the firewall, regular "beaconing"
+   rhythm, threat lists). Buttons: Stop, Download the .cap (only this
+   device), Open in Wireshark.
+   It is an ADVANCED module: it needs an SSH key and user on pfSense and a
+   small service on a Linux host. Everything is in tools/analyse/ with
+   README_ANALYSE.txt (setup in 3 steps, security notes).
+   IF YOU DON'T INSTALL IT: the page only shows "service unreachable".
+   Nothing else in the kit depends on it.
+
+B. "Analysis" link in the menu of every page, in the 4 styles
+   It always opens analyse-neon.html. If you changed a classic page, the
+   updater shows the menu line as a change to accept; then rebuild the
+   Aurora and Light pages: python3 scripts/make_style.py <site folder> all <version>
+
+C. Nginx example (dashboard/nginx-example/default.conf)
+   - new relay /analyse-data/ (only needed for the Packet Analysis page);
+   - new block that refuses to serve the code files of the site (.py, .sh,
+     .service), for example scripts/make_style.py: recommended for everyone.
+   Your real config is yours: copy these two blocks into it by hand, then
+   restart the Nginx container.
+
+
+0b. WHAT'S NEW IN v2026.12.24
 --------------------------------------------------------------------------
 Download the latest updater folder first: this version of kit_updater.py is
 needed for point A.

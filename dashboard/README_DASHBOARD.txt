@@ -1,6 +1,6 @@
 MY HOMELAB - DASHBOARD EXAMPLE (web pages)
 ==========================================
-Version: v2026.12.20-1
+Version: v2026.12.26-1
 
 These are the real dashboard pages of the MY HOMELAB project, translated to English.
 Use them as a BASE or as an EXAMPLE of the look (dark theme, neon cyan, cards).
@@ -54,6 +54,11 @@ WHAT IS IN THIS FOLDER
   documentation.html   Documents list (/documents/ folder; its sub-folders are shown as collapsible
                        sections, up to 3 levels) and the version log (VERSIONS.txt)
 
+  analyse-neon.html    Packet Analysis (optional, advanced, v2026.12.26-1, Neon style only): type one IP,
+                       the firewall captures it for 30 or 60 s, 9 fixed rules give a verdict, with the
+                       contacted domains, the top outgoing destinations (owner/ASN), Stop, Download the
+                       .cap and Open in Wireshark. Every menu links to it. Install: tools/analyse/README_ANALYSE.txt
+
   *-aurora.html        the same 8 pages in the Aurora style   (built by scripts/make_style.py)
   *-light.html         the same 8 pages in the Light style    (built by scripts/make_style.py)
 
@@ -98,6 +103,7 @@ The relays used by the pages (see nginx-example/default.conf):
   /journal-pannes/    n8n: 30-day outage log                      (reseau)
   /carte-menaces/     n8n: threat map data and hourly history     (menaces)
   /trafic-wan/        n8n: WAN traffic history (Trafic WAN)       (menaces)
+  /analyse-data/      analyse_service.py on the analysis host     (analyse-neon, optional)
 Home Assistant and Nextcloud are set on the Supervision page itself (Configuration box at the
 bottom): URL and token stay in YOUR browser only (localStorage).
 

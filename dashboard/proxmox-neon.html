@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- proxmox-neon.html : v2026.12.22-2 : "Blocking" tab in the menu ; v2026.12.22-1 : Proxmox page in the Neon style (hand-made page): one card per node (rings for CPU, RAM and main storage, every storage as a small bar, disks with SMART and wear, backups with the active jobs of Datacenter > Backup), VMs and containers (running ones first, CPU and RAM bars, uptime, backup pill per VM), last operations. Data: /pve/proxmox1/ and /pve/proxmox2/ (Proxmox API through Nginx, read-only token with Datastore.Audit). Put your hardware in NODES. Written by Claude (Anthropic) for the MY HOMELAB project - December 2026 -->
+<!-- proxmox-neon.html : v2026.12.26-1 : "Analysis" link in the menu (optional Packet Analysis page, analyse-neon.html) ; v2026.12.22-2 : "Blocking" tab in the menu ; v2026.12.22-1 : Proxmox page in the Neon style (hand-made page): one card per node (rings for CPU, RAM and main storage, every storage as a small bar, disks with SMART and wear, backups with the active jobs of Datacenter > Backup), VMs and containers (running ones first, CPU and RAM bars, uptime, backup pill per VM), last operations. Data: /pve/proxmox1/ and /pve/proxmox2/ (Proxmox API through Nginx, read-only token with Datastore.Audit). Put your hardware in NODES. Written by Claude (Anthropic) for the MY HOMELAB project - December 2026 -->
 
 <html lang="en">
 <head>
@@ -296,6 +296,7 @@ main{display:grid;gap:16px;min-width:0;min-height:calc(100vh - 36px);grid-templa
     <a href="pfsense-neon.html"><i class="fa-solid fa-shield-halved"></i> pfSense</a>
     <a href="menaces-neon.html"><i class="fa-solid fa-crosshairs"></i> Threats</a>
     <a href="blocage-neon.html"><i class="fa-solid fa-ban"></i> Blocking</a>
+    <a href="analyse-neon.html"><i class="fa-solid fa-magnifying-glass-chart"></i> Analysis</a>
     <a href="documentation-neon.html"><i class="fa-solid fa-book"></i> Documentation</a>
   </nav>
   <div class="horloge verre"><span id="clock">00:00:00</span><span id="date"></span></div>

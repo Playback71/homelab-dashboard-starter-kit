@@ -82,6 +82,12 @@ way to adapt it is with Claude, step by step — see `2_PROMPT_FOR_CLAUDE.txt`.
   The device card has one section per source, each one can be folded: the pfSense firewall, the
   domain names blocked by pfBlockerNG (an app that retries nonstop is flagged) and the Snort alerts
   (with a ready-to-paste suppress line). The last two are optional — see tools/loki/README_DNSBL_SNORT.txt.
+- **Packet Analysis page** (optional, advanced): type the IP of one device, the firewall captures its
+  traffic for 30 or 60 seconds and 9 fixed rules give a verdict (Snort matches, watch list, new domains,
+  unusual ports, encrypted DNS, large uploads, DNS that bypasses the firewall, regular "phone home"
+  rhythm, known threat lists). You see the domains it reached and who receives its data — not the
+  content, which stays encrypted. Download the capture or open it in Wireshark in one click.
+  Needs SSH access to the firewall and a small Linux service — see tools/analyse/README_ANALYSE.txt.
 - **One dashboard for 20+ systems**, sorted into categories (network, storage, hosts,
   security, updates). Fixed rules decide OK / WARN / CRIT — the AI never decides a status.
 - **A morning report** built every night by a local model (Ollama). It only receives
@@ -178,6 +184,11 @@ way to adapt it is with Claude, step by step — see `2_PROMPT_FOR_CLAUDE.txt`.
   <br><sub><b>Device card</b> — each blocked port with its verdict (fixed rules, never the AI), the advice, and the pfSense rule to copy only when it is needed.</sub>
 </p>
 
+<p align="center">
+  <img src="screenshots/packet-analysis.png" alt="Packet Analysis page in the Neon style: one device captured for 60 seconds, 5 number cards, contacted domains with DNS and SNI sources, top outgoing destinations with their owner, and the 9 rules with their verdict" width="100%">
+  <br><sub><b>Packet Analysis</b> (optional) — one device captured on the firewall, 9 fixed rules give the verdict; the domains and destinations are visible, the encrypted content is not.</sub>
+</p>
+
 <sub>Screenshots are taken from the pages of this kit with sample data, except the outage tests (original dashboard, addresses blurred).</sub>
 
 ## What's in the package
@@ -192,6 +203,7 @@ dashboard/                     the 9 dashboard web pages (HTML/CSS/JS), in Engli
    *-neon.html                     the same 9 pages in the Neon style (made by hand; the journal is built)
    *-aurora.html, *-light.html     the same 9 pages in the Aurora and Light styles (built, don't edit)
    blocage.html                    the Blocking page (refusals inside the house); its code is in js/blocage.js
+   analyse-neon.html               the Packet Analysis page (optional, Neon only; linked from every menu)
    menaces.html                    the threat map (js/lib/ and data/world-110m.json go with it)
    css/neon.css, css/aurora.css, css/light.css   the three extra styles (js/neon.js, js/aurora.js, js/light.js go with them)
    js/electricite.js, js/piles.js, js/ups-etat.js  Power, Batteries and UPS cards (optional)
@@ -217,6 +229,7 @@ tools/geolite/                 optional local GeoLite2 service for the threat ma
 tools/loki/                    Loki + Grafana + Alloy in one docker compose (firewall logs) — see tools/loki/README_LOKI.txt;
                                pfBlockerNG DNSBL and Snort alerts for the Blocking page — see tools/loki/README_DNSBL_SNORT.txt
 tools/nas/                     the scripts that write the NAS files of the report (TrueNAS SCALE, Synology DSM 7) — see tools/nas/README_NAS.txt
+tools/analyse/                 optional Packet Analysis module (capture on pfSense, tshark analysis, 9 rules) — see tools/analyse/README_ANALYSE.txt
 tools/site/                    snapshot.sh (local git history of your dashboard, undo in one command) and page tests — see tools/site/README_SITE.txt
 android/                       optional Android app (WebView) — see android/README.md
 UPDATE.txt                     how to update an installed kit without losing your work
@@ -265,6 +278,8 @@ also build it yourself in Android Studio. See `android/README.md`.
   never in a chat.
 - Don't expose n8n, Uptime Kuma, Ollama or the dashboard to the Internet. Use a VPN
   (WireGuard) for remote access.
+- The optional Packet Analysis module captures real traffic: keep its service on your LAN only, use a
+  dedicated SSH key and user on the firewall, and only capture devices you own or manage.
 - Before sharing any n8n export, remove keys, tokens, passwords, addresses and domains.
 
 ### Optional — firewall auto-blocklist

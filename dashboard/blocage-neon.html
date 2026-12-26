@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- blocage-neon.html : v2026.12.23-2 : the device card has one section per source (pfSense firewall, pfBlockerNG domain names, Snort alerts), each can be folded ;
+<!-- blocage-neon.html : v2026.12.26-1 : "Analysis" link in the menu (optional Packet Analysis page, analyse-neon.html) ; v2026.12.23-2 : the device card has one section per source (pfSense firewall, pfBlockerNG domain names, Snort alerts), each can be folded ;
      the code moved to js/blocage.js (the same for the 4 styles), the OUT / IN icons to images/ ; the page looks the same
      v2026.12.23-1 : simplified device card (one answer at the top, a "Find what blocks" button, only the lines that need an action, the rest folded), verdicts "Protected" (was "Blocked on purpose") and "Device search" (same unknown port tried on 3 devices or more: often an antivirus or an app that goes around the network), a NAT-PMP request to pfSense is "Protected" except for a game console, known ports 8008 and 8009 (Chromecast) and 18555 (Home Assistant camera video, rule in TCP/UDP), the 5 top cards open their list in a small window (with the colored dot of each verdict), new OUT and IN icons, a blinking dot on the lines that need an action, the "Scans" label taken from the n8n workflow, arrow (→) in the rule descriptions. Same code as blocage.html, with the Neon header
      v2026.12.22-2 : Blocking page in the Neon style, made by hand from blocage.html, kept as it is by scripts/make_style.py
@@ -399,6 +399,7 @@ html.neon body > footer, html.neon .contenu > footer, html.neon footer{display:n
 <a href="/pfsense.html"><i class="fa-solid fa-shield-halved"></i> pfSense</a>
 <a href="/menaces.html"><i class="fa-solid fa-crosshairs"></i> Threats</a>
 <a class="active" href="/blocage-neon.html"><i class="fa-solid fa-ban"></i> Blocking</a>
+<a href="/analyse-neon.html"><i class="fa-solid fa-magnifying-glass-chart"></i> Analysis</a>
 <a href="/documentation.html"><i class="fa-solid fa-book"></i> Documentation</a>
 </nav>
 <div class="time">

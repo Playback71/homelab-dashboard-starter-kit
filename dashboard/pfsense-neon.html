@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- pfsense-neon.html : v2026.12.22-2 : "Blocking" tab in the menu ; v2026.12.22-1 : pfSense page in the Neon style (hand-made page): system rings (CPU, RAM, temperature, NVMe disk), interfaces with devices per network (DHCP leases), firewall and Snort over 24 h (WAN blocks, SYN scans, Snort alerts with a history window, attempts to watch, WAN blocks per hour), gateways with the Kuma ping of the last hour, services, most targeted (IP, ports, Snort, interfaces). Data: /pfs-api/ (pfSense REST API), /loki-api/ (Loki), /kuma-api/, /carte-menaces/ (research scanners). Edit RESEAUX (networks), GRAFANA_URL and the WAN interface in LWAN (igc3) for your setup. Kuma monitors of the gateways are found by name: "NordVPN" and "ISP". Written by Claude (Anthropic) for the MY HOMELAB project - December 2026 -->
+<!-- pfsense-neon.html : v2026.12.26-1 : "Analysis" link in the menu (optional Packet Analysis page, analyse-neon.html) ; v2026.12.22-2 : "Blocking" tab in the menu ; v2026.12.22-1 : pfSense page in the Neon style (hand-made page): system rings (CPU, RAM, temperature, NVMe disk), interfaces with devices per network (DHCP leases), firewall and Snort over 24 h (WAN blocks, SYN scans, Snort alerts with a history window, attempts to watch, WAN blocks per hour), gateways with the Kuma ping of the last hour, services, most targeted (IP, ports, Snort, interfaces). Data: /pfs-api/ (pfSense REST API), /loki-api/ (Loki), /kuma-api/, /carte-menaces/ (research scanners). Edit RESEAUX (networks), GRAFANA_URL and the WAN interface in LWAN (igc3) for your setup. Kuma monitors of the gateways are found by name: "NordVPN" and "ISP". Written by Claude (Anthropic) for the MY HOMELAB project - December 2026 -->
 
 <html lang="en">
 <head>
@@ -344,6 +344,7 @@ button.st:hover .coin{opacity:1;transform:scale(1.1)}
     <a class="active" href="pfsense-neon.html"><i class="fa-solid fa-shield-halved"></i> pfSense</a>
     <a href="menaces-neon.html"><i class="fa-solid fa-crosshairs"></i> Threats</a>
     <a href="blocage-neon.html"><i class="fa-solid fa-ban"></i> Blocking</a>
+    <a href="analyse-neon.html"><i class="fa-solid fa-magnifying-glass-chart"></i> Analysis</a>
     <a href="documentation-neon.html"><i class="fa-solid fa-book"></i> Documentation</a>
   </nav>
   <div class="horloge verre"><span id="clock">00:00:00</span><span id="date"></span></div>
