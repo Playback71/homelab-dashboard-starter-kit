@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<!-- menaces-light.html : v2026.12.22-2 : Light version of menaces.html (v2026.12.22-2), built automatically by scripts/make_style.py: same content, style css/light.css and js/light.js -->
-<!-- menaces.html : v2026.12.22-2 : "Blocking" tab in the menu ; v2026.12.20-1 (starter kit) : new "Live threats" page: 5 number cards with a smooth curve and a trend (Loki), 3D see-through globe in the middle (canvas, city lights, red and orange arcs, replayed shots), Threat details, Attack types, Top countries with a 2D map, Network activity (Trafic WAN workflow), status bar (pfSense, Snort, pfBlockerNG) and critical alert banner ; click a card = history 1, 3, 7 or 30 days (Loki, Trafic WAN, and hourly records of the n8n workflow "Carte des menaces" for Countries, Types and Top countries) ; kept from the previous page: threat level (button in the header), display mode, late replies switch, detailed lists (feed, most active IPs with filters, admin ports, IP card), info windows ; needs "Etiqueter menaces" v2026.12.20-1 and "Lire carte" v2026.12.20-1 for the n8n history ; v2026.12.12-1 : last version of the previous page -->
+<!-- menaces-light.html : v2026.12.26-1 : Light version of menaces.html (v2026.12.26-1), built automatically by scripts/make_style.py: same content, style css/light.css and js/light.js -->
+<!-- menaces.html : v2026.12.26-1 : "Analysis" link in the menu (optional Packet Analysis page, analyse-neon.html) ; v2026.12.22-2 : "Blocking" tab in the menu ; v2026.12.20-1 (starter kit) : new "Live threats" page: 5 number cards with a smooth curve and a trend (Loki), 3D see-through globe in the middle (canvas, city lights, red and orange arcs, replayed shots), Threat details, Attack types, Top countries with a 2D map, Network activity (Trafic WAN workflow), status bar (pfSense, Snort, pfBlockerNG) and critical alert banner ; click a card = history 1, 3, 7 or 30 days (Loki, Trafic WAN, and hourly records of the n8n workflow "Carte des menaces" for Countries, Types and Top countries) ; kept from the previous page: threat level (button in the header), display mode, late replies switch, detailed lists (feed, most active IPs with filters, admin ports, IP card), info windows ; needs "Etiqueter menaces" v2026.12.20-1 and "Lire carte" v2026.12.20-1 for the n8n history ; v2026.12.12-1 : last version of the previous page -->
 <html lang="en" class="light">
 <head>
 <meta charset="UTF-8">
@@ -234,8 +234,8 @@ button.tl:hover,.tl.choisi{background:rgba(60,130,255,.14);}
 <style id="zoom-mobile">@media (max-width:900px){html{zoom:0.9}}</style>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="./css/light.css?v=v2026.12.22-2">
-<script src="./js/light.js?v=v2026.12.22-2"></script>
+<link rel="stylesheet" href="./css/light.css?v=v2026.12.26-1">
+<script src="./js/light.js?v=v2026.12.26-1"></script>
 </head>
 
 <body class="compact-cards">
@@ -253,6 +253,7 @@ button.tl:hover,.tl.choisi{background:rgba(60,130,255,.14);}
 <a href="/pfsense-light.html"><i class="fa-solid fa-shield-halved"></i> pfSense</a>
 <a class="active" href="/menaces-light.html"><i class="fa-solid fa-crosshairs"></i> Threats</a>
 <a href="/blocage-light.html"><i class="fa-solid fa-ban"></i> Blocking</a>
+<a href="/analyse-neon.html"><i class="fa-solid fa-magnifying-glass-chart"></i> Analysis</a>
 <a href="/documentation-light.html"><i class="fa-solid fa-book"></i> Documentation</a>
 </nav>
 <div class="time">
@@ -1641,6 +1642,6 @@ rendreSvc(); rendreReseau();
 })();
 </script>
 <script src="./js/clock.js"></script>
-<script src="./js/fit-page-light.js?v=v2026.12.22-2" data-min="0.85"></script>
+<script src="./js/fit-page-light.js?v=v2026.12.26-1" data-min="0.85"></script>
 </body>
 </html>

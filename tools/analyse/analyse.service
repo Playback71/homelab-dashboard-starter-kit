@@ -1,0 +1,14 @@
+[Unit]
+Description=Packet Analysis service (MY HOMELAB dashboard)
+After=network.target
+
+[Service]
+# Runs the small HTTP service that the dashboard calls through Nginx (/analyse-data/).
+# It must run as root: it reads the SSH key and launches the capture on the firewall.
+ExecStart=/usr/bin/python3 /opt/analyse/analyse_service.py
+Restart=always
+RestartSec=3
+User=root
+
+[Install]
+WantedBy=multi-user.target

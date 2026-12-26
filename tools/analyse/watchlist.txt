@@ -1,0 +1,19 @@
+# watchlist.txt - Watch list for the Packet Analysis page (rule R2)
+# ------------------------------------------------------------------
+# One domain or IP per line. Empty lines and lines starting with #
+# are ignored.
+#
+# A device that contacts an item on this list comes out as CRIT (red)
+# on the page, with the "WATCHED" tag on the domain.
+#
+# Matching: the word is searched inside the domain name.
+#   - "thor"             -> matches thor.example.com, api-thor.test, etc.
+#   - "doubleclick.net"  -> matches *.doubleclick.net
+#   - "203.0.113.5"      -> matches that exact IP in the destinations
+#
+# Edit this file on the host that runs the service: /opt/analyse/watchlist.txt
+# (no restart needed: it is re-read on every capture).
+#
+# --- Put your domains/IPs to watch below ---
+
+# .onion

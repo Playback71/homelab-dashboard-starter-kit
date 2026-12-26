@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- supervision-neon.html : v2026.12.22-3 : English day names in the Zigbee window ; Home Assistant disk sensors in English (French names still read) ; v2026.12.22-2 : "Blocking" tab in the menu ; v2026.12.22-1 : Supervision page in the Neon style (hand-made page): UniFi CloudKey, UniFi UNVR, Home Assistant and Nextcloud cards, Ollama-Server (GPU, VRAM, temperature, power rings; loaded models; window with the installed models, the GPU detail and the processes), rack temperature (24 h curve; tap for the history), Ping Google, Ping LAN, Power and Batteries tiles (open js/electricite.js and js/piles.js in a window), Zigbee antenna (counters, last messages; window with the antenna, events per day, devices and log). Data: /kuma-api/, /unvr-api/, Home Assistant and Nextcloud (address and token with the Configuration button, kept in the browser), /gpu-api/, /ollama-api/, /loki-api/ ({job="zigbee"}), /electricite/. Put your entities in RACK_CAPTEUR and ZB.entites, and your Kuma monitor ids in LAN_IDS. Written by Claude (Anthropic) for the MY HOMELAB project - December 2026 -->
+<!-- supervision-neon.html : v2026.12.26-1 : "Analysis" link in the menu (optional Packet Analysis page, analyse-neon.html) ; v2026.12.22-3 : English day names in the Zigbee window ; Home Assistant disk sensors in English (French names still read) ; v2026.12.22-2 : "Blocking" tab in the menu ; v2026.12.22-1 : Supervision page in the Neon style (hand-made page): UniFi CloudKey, UniFi UNVR, Home Assistant and Nextcloud cards, Ollama-Server (GPU, VRAM, temperature, power rings; loaded models; window with the installed models, the GPU detail and the processes), rack temperature (24 h curve; tap for the history), Ping Google, Ping LAN, Power and Batteries tiles (open js/electricite.js and js/piles.js in a window), Zigbee antenna (counters, last messages; window with the antenna, events per day, devices and log). Data: /kuma-api/, /unvr-api/, Home Assistant and Nextcloud (address and token with the Configuration button, kept in the browser), /gpu-api/, /ollama-api/, /loki-api/ ({job="zigbee"}), /electricite/. Put your entities in RACK_CAPTEUR and ZB.entites, and your Kuma monitor ids in LAN_IDS. Written by Claude (Anthropic) for the MY HOMELAB project - December 2026 -->
 
 <html lang="en">
 <head>
@@ -259,6 +259,7 @@ body.fige{overflow:hidden}
     <a href="pfsense-neon.html"><i class="fa-solid fa-shield-halved"></i> pfSense</a>
     <a href="menaces-neon.html"><i class="fa-solid fa-crosshairs"></i> Threats</a>
     <a href="blocage-neon.html"><i class="fa-solid fa-ban"></i> Blocking</a>
+    <a href="analyse-neon.html"><i class="fa-solid fa-magnifying-glass-chart"></i> Analysis</a>
     <a href="documentation-neon.html"><i class="fa-solid fa-book"></i> Documentation</a>
   </nav>
   <div class="horloge verre"><span id="clock">00:00:00</span><span id="date"></span></div>
