@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- analyse-neon.html : v2026.12.26-2 : icons and fonts served by your own web server (folders font-awesome/ and polices/): no request to cdnjs or Google Fonts anymore, so a page no longer waits when Internet or the VPN is down ; v2026.12.26-1 : first version in the starter kit : Packet Analysis page (Neon style, hand-made, OPTIONAL ADVANCED module) : type one IP, the firewall captures that device for 30 or 60 s, 9 fixed rules give a verdict (OK / WARN / CRIT) ; domains (plain DNS + TLS/QUIC SNI), top outgoing destinations with owner (ASN), Stop button, "Download the .cap" (only this device) and "Open in Wireshark" ; analyse-neon.html?ip=<IP> starts a capture directly. Reads /analyse-data/?ip= (Nginx relay to analyse_service.py). Install: tools/analyse/README_ANALYSE.txt. Written by Claude (Anthropic) for the MY HOMELAB project - December 2026 -->
+<!-- analyse-neon.html : v2026.12.27-1 : 3 style buttons under the clock (Aurora, Classic, Light), like the other Neon pages: they open analyse-aurora.html, analyse.html and analyse-light.html ; v2026.12.26-2 : icons and fonts served by your own web server (folders font-awesome/ and polices/): no request to cdnjs or Google Fonts anymore, so a page no longer waits when Internet or the VPN is down ; v2026.12.26-1 : first version in the starter kit : Packet Analysis page (Neon style, hand-made, OPTIONAL ADVANCED module) : type one IP, the firewall captures that device for 30 or 60 s, 9 fixed rules give a verdict (OK / WARN / CRIT) ; domains (plain DNS + TLS/QUIC SNI), top outgoing destinations with owner (ASN), Stop button, "Download the .cap" (only this device) and "Open in Wireshark" ; analyse-neon.html?ip=<IP> starts a capture directly. Reads /analyse-data/?ip= (Nginx relay to analyse_service.py). Install: tools/analyse/README_ANALYSE.txt. Written by Claude (Anthropic) for the MY HOMELAB project - December 2026 -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -38,6 +38,8 @@ nav a.active i{color:#fff}
 .horloge{margin-top:auto;text-align:center;padding:14px 8px}
 .horloge #clock{display:block;font-size:34px;font-weight:700}
 .horloge #date{display:block;font-size:16px;color:var(--doux);margin-top:2px}
+.styles{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.styles a{display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:12px;text-decoration:none;font-size:16px}
 h2{display:flex;align-items:center;gap:12px;font-size:23px;font-weight:700}
 h2>i:first-child{font-size:28px;color:var(--cyan);filter:drop-shadow(0 0 8px currentColor)}
 .note{font-size:14px;color:var(--doux);margin-top:6px}
@@ -133,6 +135,7 @@ td code{font-family:ui-monospace,"DejaVu Sans Mono",monospace;font-size:15px;col
   aside{position:static;height:auto;padding:10px}
   nav{flex-direction:row;flex-wrap:wrap;gap:4px}nav a{padding:7px 10px;font-size:15px;gap:7px}
   .horloge{margin-top:0;padding:8px}.horloge #clock{font-size:26px}
+  .styles{flex-direction:row}.styles a{flex:1;justify-content:center;font-size:14px;padding:8px}
   .titre h1{font-size:34px}.titre h1 i{font-size:30px}
 }
 </style>
@@ -161,6 +164,11 @@ td code{font-family:ui-monospace,"DejaVu Sans Mono",monospace;font-size:15px;col
     <a href="documentation-neon.html"><i class="fa-solid fa-book"></i> Documentation</a>
   </nav>
   <div class="horloge verre"><span id="clock">--:--:--</span><span id="date">—</span></div>
+  <div class="styles">
+    <a class="verre" href="analyse-aurora.html"><i class="fa-solid fa-palette"></i> Aurora style</a>
+    <a class="verre" href="analyse.html"><i class="fa-solid fa-display"></i> Classic style</a>
+    <a class="verre" href="analyse-light.html"><i class="fa-solid fa-sun"></i> Light style</a>
+  </div>
 </aside>
 <main class="analyse">
   <div class="titre">

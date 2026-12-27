@@ -1,6 +1,6 @@
 MY HOMELAB - DASHBOARD EXAMPLE (web pages)
 ==========================================
-Version: v2026.12.26-2
+Version: v2026.12.27-1
 
 These are the real dashboard pages of the MY HOMELAB project, translated to English.
 Use them as a BASE or as an EXAMPLE of the look (dark theme, neon cyan, cards).
@@ -57,10 +57,12 @@ WHAT IS IN THIS FOLDER
   font-awesome/        Font Awesome Free 6.7.2 (icons) and polices/ (Fontsource fonts, SIL OFL): served by
                        your own web server since v2026.12.26-2, so the pages never wait for cdnjs or Google
                        Fonts when Internet or the VPN is down. Copy both folders with the pages.
-  analyse-neon.html    Packet Analysis (optional, advanced, v2026.12.26-1, Neon style only): type one IP,
-                       the firewall captures it for 30 or 60 s, 9 fixed rules give a verdict, with the
-                       contacted domains, the top outgoing destinations (owner/ASN), Stop, Download the
-                       .cap and Open in Wireshark. Every menu links to it. Install: tools/analyse/README_ANALYSE.txt
+  analyse.html         Packet Analysis (optional, advanced): type one IP, the firewall captures it for
+                       30 or 60 s, 9 fixed rules give a verdict, with the contacted domains, the top
+                       outgoing destinations (owner/ASN), Stop, Download the .cap and Open in Wireshark.
+                       In the 4 styles since v2026.12.27-1: analyse.html (classic, code in js/analyse.js,
+                       Aurora and Light built from it) and analyse-neon.html (made by hand, its own code).
+                       Install: tools/analyse/README_ANALYSE.txt
 
   *-aurora.html        the same 8 pages in the Aurora style   (built by scripts/make_style.py)
   *-light.html         the same 8 pages in the Light style    (built by scripts/make_style.py)
@@ -106,7 +108,7 @@ The relays used by the pages (see nginx-example/default.conf):
   /journal-pannes/    n8n: 30-day outage log                      (reseau)
   /carte-menaces/     n8n: threat map data and hourly history     (menaces)
   /trafic-wan/        n8n: WAN traffic history (Trafic WAN)       (menaces)
-  /analyse-data/      analyse_service.py on the analysis host     (analyse-neon, optional)
+  /analyse-data/      analyse_service.py on the analysis host     (analyse, optional)
 Home Assistant and Nextcloud are set on the Supervision page itself (Configuration box at the
 bottom): URL and token stay in YOUR browser only (localStorage).
 

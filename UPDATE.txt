@@ -1,4 +1,4 @@
-UPDATE.txt : v2026.12.26-2
+UPDATE.txt : v2026.12.27-1
 ==========================================================================
 HOW TO UPDATE YOUR STARTER KIT (without losing your work)
 ==========================================================================
@@ -10,7 +10,35 @@ and keeps what you changed. You decide what gets updated, and you can always
 go back.
 
 
-0. WHAT'S NEW IN v2026.12.26 (read this before updating)
+0. WHAT'S NEW IN v2026.12.27 (read this before updating)
+--------------------------------------------------------------------------
+A. Packet Analysis page in the 4 styles
+   New classic page analyse.html (its code is in js/analyse.js); the Aurora
+   and Light pages are built from it (analyse-aurora.html, analyse-light.html).
+   analyse-neon.html gets the 3 style buttons under the clock, like the other
+   Neon pages. The "Analysis" link of the classic pages now opens analyse.html
+   (each style opens its own copy). The module itself (tools/analyse/) did not
+   change: if you don't use it, the page only shows "service unreachable".
+   After the update, rebuild the Aurora and Light pages:
+      python3 scripts/make_style.py <site folder> all <version>
+   (make_style.py now knows the "analyse" page.)
+
+B. Blocking page: the "Documentation" link appeared twice in the menu. Fixed.
+
+C. Nginx example: gzip compression (recommended for everyone)
+   7 lines after "index index.html;" in dashboard/nginx-example/default.conf.
+   Nginx compresses the text answers (JSON of the relays, JS, CSS, HTML)
+   before sending them to the browser; nothing changes on screen. Measured on
+   the author's homelab: a JSON relay answer 8 times smaller, a large .js file
+   3 times smaller, the traffic from Nginx to the open pages about 7 times
+   lower, 0 % CPU. Your real config is yours: copy the 7 lines into it by hand
+   (edit the file IN PLACE), test with: docker exec dashboard-web nginx -t
+   then restart: docker restart dashboard-web
+   Check it works:  curl -sI -H "Accept-Encoding: gzip" http://IP:PORT/js/blocage.js
+   should show "Content-Encoding: gzip".
+
+
+0b. WHAT'S NEW IN v2026.12.26
 --------------------------------------------------------------------------
 A. New optional page "Packet Analysis" (analyse-neon.html, Neon style)
    Type the IP of one device: the firewall captures its traffic for 30 or
@@ -80,7 +108,7 @@ H. Phone notifications (n8n, optional, Home Assistant mobile app)
    Disable the "Notifier le téléphone" nodes: nothing else changes.
 
 
-0b. WHAT'S NEW IN v2026.12.24
+0c. WHAT'S NEW IN v2026.12.24
 --------------------------------------------------------------------------
 Download the latest updater folder first: this version of kit_updater.py is
 needed for point A.

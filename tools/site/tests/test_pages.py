@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# test_pages.py : v2026.12.26-1 (starter kit) : "analyse" added to PAGES (the optional Packet Analysis page, Neon only) ; v2026.12.24-1 : the author's tester.py (v2026.12.23-26), in English : opens every page of the
+# test_pages.py : v2026.12.27-1 (starter kit) : the Packet Analysis page now exists in the 4 styles (analyse.html, -neon, -aurora, -light), nothing else changes ; v2026.12.26-1 : "analyse" added to PAGES (the optional Packet Analysis page, Neon only) ; v2026.12.24-1 : the author's tester.py (v2026.12.23-26), in English : opens every page of the
 #   dashboard in its 4 styles and checks that it starts without an error
 # Full history: VERSIONS.txt
 # Written by Claude (Anthropic) for the MY HOMELAB project - December 2026
