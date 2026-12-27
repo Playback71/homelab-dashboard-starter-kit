@@ -212,14 +212,14 @@ dashboard/                     the 9 dashboard web pages (HTML/CSS/JS), in Engli
    *-neon.html                     the same 9 pages in the Neon style (made by hand; the journal is built)
    *-aurora.html, *-light.html     the same 9 pages in the Aurora and Light styles (built, don't edit)
    blocage.html                    the Blocking page (refusals inside the house); its code is in js/blocage.js
-   analyse-neon.html               the Packet Analysis page (optional, Neon only; linked from every menu)
+   analyse.html                    the Packet Analysis page (optional; in the 4 styles, its code is in js/analyse.js)
    menaces.html                    the threat map (js/lib/ and data/world-110m.json go with it)
    css/neon.css, css/aurora.css, css/light.css   the three extra styles (js/neon.js, js/aurora.js, js/light.js go with them)
    font-awesome/, polices/         icons and fonts served by your web server (the pages work without Internet)
    js/electricite.js, js/piles.js, js/ups-etat.js  Power, Batteries and UPS cards (optional)
    scripts/make_style.py           rebuilds the Aurora and Light pages after you change a classic page
    README_DASHBOARD.txt            what each page shows, the relays, the styles, what to change first
-   nginx-example/default.conf      example Nginx config with all the relays (no keys)
+   nginx-example/default.conf      example Nginx config with all the relays (no keys) and gzip compression
 n8n/                           the 12 n8n workflows, cleaned
    Verifier_system.json            the morning report (37 nodes; keys in n8n credentials)
    Journal_des_pannes.json         outage log, 30 days, and a "No Internet" phone notification (optional)

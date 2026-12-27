@@ -36,7 +36,7 @@ What it CANNOT see (honest limits)
 
 How it works
 ------------
-  page analyse-neon.html
+  page analyse.html (or analyse-neon.html, analyse-aurora.html, analyse-light.html)
      -> Nginx relay /analyse-data/  (dashboard-web container)
      -> analyse_service.py          (small HTTP service, port 8099, on a Linux host: the "analysis host")
      -> capture_and_analyze.sh      (SSH to the firewall + sudo tcpdump for N seconds, copies the pcap back)
@@ -128,8 +128,8 @@ C) ON THE DASHBOARD (Nginx)
     proxy_read_timeout 180s: a capture plus its analysis takes time.
 13) The same file also has a block that refuses to serve code files (.py .sh .service): keep it.
 14) docker exec dashboard-web nginx -t   then   docker restart dashboard-web
-15) Open http://IP-OF-THE-MACHINE:8085/analyse-neon.html, type an IP, click Capture.
-    Every page has an "Analysis" link in its menu. analyse-neon.html?ip=<IP> starts a capture directly.
+15) Open http://IP-OF-THE-MACHINE:8085/analyse.html (or the page of your style), type an IP, click Capture.
+    Every page has an "Analysis" link in its menu. analyse.html?ip=<IP> starts a capture directly.
 
 Durations: 30 s and 60 s work out of the box. 2 min and 5 min need a bigger proxy_read_timeout in
 Nginx (the (i) next to "Capture length" on the page explains it).

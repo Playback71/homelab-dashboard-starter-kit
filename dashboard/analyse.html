@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<!-- analyse.html : v2026.12.27-1 : first classic version of the optional "Packet Analysis" page (same job as analyse-neon.html) ; analyse-aurora.html and analyse-light.html are built from it by scripts/make_style.py ; code in js/analyse.js (one copy for the 3 styles) ; Font Awesome icons in the number cards (no images) so that Aurora and Light recolor them
+     Full history: VERSIONS.txt -->
+<!-- Reads /analyse-data/?ip=<ip>&dur=<s> (Nginx relay -> analysis service, see tools/analyse/README_ANALYSE.txt). analyse.html?ip=<ip> starts the capture right away. -->
+<!-- Written by Claude (Anthropic) for the MY HOMELAB project - December 2026 -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Packet Analysis HomeLab</title>
+<link rel="stylesheet" href="./css/style.css">
+<link rel="stylesheet" href="./font-awesome/css/all.min.css">
+<link rel="stylesheet" href="./polices/polices.css">
+<style>
+/* ---- Capture box ---- */
+.an-ctrl{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;}
+.an-champ{display:flex;flex-direction:column;gap:5px;}
+.an-champ label{font-size:1rem;color:#cfe9ff;}
+.an-champ input,.an-champ select{font:inherit;font-size:1.05rem;color:#fff;background:rgba(0,0,0,.45);border:1px solid rgba(0,238,255,.35);border-radius:10px;padding:9px 12px;min-width:210px;}
+.an-btn{font:inherit;font-size:1.05rem;font-weight:700;border-radius:10px;padding:10px 18px;cursor:pointer;border:1px solid #00eaff;background:rgba(0,238,255,.18);color:#00eaff;}
+.an-btn:hover{background:rgba(0,238,255,.3);}
+.an-btn.sec{border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.06);color:#fff;}
+.an-btn.stop{border-color:#ff4d4d;background:rgba(255,77,77,.14);color:#ff8a8a;}
+.an-btn:disabled{opacity:.6;cursor:default;}
+.info-180{color:#00eaff;cursor:pointer;margin-left:4px;}
+.i180box{margin-top:12px;padding:10px 14px;border:1px solid #ffc107;border-radius:12px;background:rgba(255,193,7,.1);color:#fff;font-size:1rem;line-height:1.5;}
+.i180box code,.an code{font-family:'JetBrains Mono','DejaVu Sans Mono',monospace;font-size:.95rem;color:#e6f6ff;}
+.dev{font-size:1.3rem;font-weight:700;margin-top:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.dev .ip{color:#00eaff;}
+.tag{display:inline-block;font-size:.9rem;font-weight:600;padding:2px 11px;border-radius:99px;border:1px solid rgba(255,255,255,.3);color:#cfe9ff;}
+.verdict{font-size:.95rem;font-weight:800;padding:3px 14px;border-radius:99px;letter-spacing:.03em;}
+.verdict.OK{background:rgba(0,255,136,.15);color:#00ff88;border:1px solid #00ff88;}
+.verdict.WARN{background:rgba(255,193,7,.15);color:#ffc107;border:1px solid #ffc107;}
+.verdict.CRIT{background:rgba(255,77,77,.16);color:#ff4d4d;border:1px solid #ff4d4d;}
+.progress{height:8px;border-radius:99px;background:rgba(0,0,0,.45);overflow:hidden;margin-top:12px;}
+.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#00eaff,#00ff88);transition:width .9s ease;}
+.src-note{font-size:1.05rem;margin-top:10px;color:#fff;}
+.dl-cap{display:inline-flex;align-items:center;gap:7px;margin-left:10px;text-decoration:none;font-size:1rem;padding:4px 12px;border-radius:10px;color:#00eaff;border:1px solid rgba(0,238,255,.5);}
+.dl-cap:hover{background:rgba(0,238,255,.15);}
+/* ---- Number cards: classic classes (.cards .card .number) ---- */
+#stats .card{cursor:default;}
+#stats .card .number.c{color:#00eaff;}#stats .card .number.v{color:#c792ff;}#stats .card .number.o{color:#ffc107;}#stats .card .number.g{color:#00ff88;}
+/* ---- Columns ---- */
+.an-cols{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px;align-items:start;}
+@media (max-width:1100px){.an-cols{grid-template-columns:1fr;}}
+.an table{border-collapse:collapse;width:100%;font-size:1rem;}
+.an th,.an td{text-align:left;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.14);vertical-align:top;}
+.an th{color:#9fdcf0;font-weight:600;}
+.note{font-size:1rem;color:#cfe9ff;}
+.muted{color:#9fb2c8;}
+.pill2{font-size:.85rem;font-weight:700;padding:1px 9px;border-radius:99px;white-space:nowrap;}
+.pill2.tls{background:rgba(0,255,136,.15);color:#00ff88;}
+.pill2.dns{background:rgba(0,238,255,.15);color:#00eaff;}
+.pill2.autre{background:rgba(255,193,7,.16);color:#ffc107;}
+.mtag{font-size:.8rem;font-weight:700;padding:1px 8px;border-radius:99px;margin-left:6px;white-space:nowrap;}
+.mtag.doh{background:rgba(255,193,7,.16);color:#ffc107;}
+.mtag.surv{background:rgba(255,77,77,.16);color:#ff4d4d;}
+.mtag.neuf{background:rgba(199,146,255,.18);color:#c792ff;}
+.avert{border:1px solid #ffc107;background:rgba(255,193,7,.08);border-radius:12px;padding:10px 14px;color:#fff;font-size:1rem;margin-top:12px;line-height:1.5;}
+.enc{color:#ffc107;font-weight:700;}
+/* ---- Rules ---- */
+.al{display:flex;flex-direction:column;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.14);}
+.al:last-of-type{border-bottom:0;}
+.al-head{display:flex;gap:12px;align-items:flex-start;cursor:pointer;width:100%;}
+.al .sev{width:11px;height:11px;border-radius:50%;margin-top:6px;flex:none;}
+.sev.r{background:#ff4d4d;}.sev.o{background:#ffc107;}.sev.v{background:#00ff88;}.sev.i{background:#9fb2c8;}
+.al .txt b{display:block;font-size:1.05rem;}.al .txt span{font-size:1rem;color:#cfe9ff;}
+.al-head .chev{margin-left:auto;color:#cfe9ff;transition:transform .2s;margin-top:5px;font-size:.85rem;}
+.al.ouvert .al-head .chev{transform:rotate(180deg);}
+.al-det{display:none;margin:8px 0 2px 23px;padding:10px 12px;border-left:2px solid rgba(0,238,255,.35);background:rgba(0,0,0,.25);border-radius:0 10px 10px 0;font-size:1rem;}
+.al.ouvert .al-det{display:block;}
+.al-advice{margin:0 0 6px;color:#e6f6ff;}
+.al-els{margin:0;padding-left:18px;}.al-els li{margin:3px 0;}
+.al-none{color:#9fb2c8;}
+.etatbadge{font-size:.75rem;font-weight:800;padding:1px 9px;border-radius:99px;margin-left:6px;vertical-align:middle;}
+.etatbadge.OK{color:#00ff88;background:rgba(0,255,136,.14);}.etatbadge.WARN{color:#ffc107;background:rgba(255,193,7,.16);}
+.etatbadge.CRIT{color:#ff4d4d;background:rgba(255,77,77,.16);}.etatbadge.INFO{color:#9fb2c8;background:rgba(159,178,200,.14);}
+</style>
+<style id="zoom-mobile">@media (max-width:900px){html{zoom:0.9}}</style>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+</head>
+
+<body class="compact-cards">
+<div class="background"></div>
+<div class="overlay"></div>
+
+<header>
+<div class="logo"><i class="fa-solid fa-server"></i> MY HOMELAB</div>
+<nav>
+<a href="/index.html"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+<a href="/journal.html"><i class="fa-solid fa-clock-rotate-left"></i> Feed</a>
+<a href="/reseau.html"><i class="fa-solid fa-network-wired"></i> Network</a>
+<a href="/supervision.html"><i class="fa-solid fa-eye"></i> Supervision</a>
+<a href="/proxmox.html"><i class="fa-solid fa-layer-group"></i> Proxmox</a>
+<a href="/pfsense.html"><i class="fa-solid fa-shield-halved"></i> pfSense</a>
+<a href="/menaces.html"><i class="fa-solid fa-crosshairs"></i> Threats</a>
+<a href="/blocage.html"><i class="fa-solid fa-ban"></i> Blocking</a>
+<a class="active" href="/analyse.html"><i class="fa-solid fa-magnifying-glass-chart"></i> Analysis</a>
+<a href="/documentation.html"><i class="fa-solid fa-book"></i> Documentation</a>
+</nav>
+<div class="time">
+<i class="fa-regular fa-clock"></i>
+<span id="clock">00:00:00</span>
+</div>
+
+</header>
+
+<main class="an">
+<section class="hero">
+<h1>PACKET ANALYSIS</h1>
+<p>Capture with tcpdump on the firewall, analysis with tshark, 9 fixed rules</p>
+</section>
+
+<section class="panel">
+<h2><i class="fa-solid fa-satellite-dish"></i> Capture</h2>
+<div class="an-ctrl">
+  <div class="an-champ"><label for="ip">Device (IP)</label><input id="ip" value="" placeholder="192.168.100.40"></div>
+  <div class="an-champ"><label for="duree">Capture length <i id="i180" class="fa-solid fa-circle-info info-180" tabindex="0" role="button" title="Click for the note about the 180 s limit"></i></label>
+    <select id="duree"><option value="30">30 s</option><option value="60" selected>60 s</option><option value="120">2 min</option><option value="300">5 min</option></select></div>
+  <button class="an-btn" id="go"><i class="fa-solid fa-play"></i> Capture</button>
+  <button class="an-btn sec" id="recharger"><i class="fa-solid fa-rotate"></i> Reload</button>
+  <button class="an-btn stop" id="stop" style="display:none"><i class="fa-solid fa-stop"></i> Stop</button>
+</div>
+<div id="i180box" class="i180box" hidden><i class="fa-solid fa-triangle-exclamation"></i> The Nginx relay stops a request after <b>180 s</b> (<code>proxy_read_timeout</code>): <b>30 s</b> and <b>60 s</b> captures work fine. For <b>2 min / 5 min</b>, first raise <code>proxy_read_timeout</code> in <code>default.conf</code> and restart the Nginx container, otherwise the analysis gets cut off. The analysis service also caps a capture at 120 s.</div>
+<div class="dev" id="dev"></div>
+<div class="progress"><i id="prbar"></i></div>
+<div class="src-note" id="src-note"></div>
+</section>
+
+<section class="cards" id="stats"></section>
+
+<div class="an-cols">
+  <div>
+    <section class="panel">
+      <h2><i class="fa-solid fa-diagram-project"></i> Contacted domains (DNS + SNI)</h2>
+      <div id="tab-domaines"></div>
+      <div class="avert"><i class="fa-solid fa-triangle-exclamation"></i> The content is <span class="enc">encrypted (HTTPS/TLS)</span>: you see <b>the destination, the volume and the time</b>, not what is exchanged. Names come from plain DNS and from the <b>SNI</b>; with DoH the DNS names are hidden but the SNI stays visible. <b>Note:</b> more and more browsers turn on <b>ECH</b> (Encrypted Client Hello), which also encrypts the SNI: domain visibility will shrink over time.</div>
+    </section>
+    <section class="panel">
+      <h2><i class="fa-solid fa-arrow-up-from-bracket"></i> Top outgoing volume</h2>
+      <div id="tab-volume"></div>
+    </section>
+  </div>
+  <section class="panel">
+    <h2 id="regles-h2"><i class="fa-solid fa-bell"></i> Our 9 rules</h2>
+    <div id="regles"></div>
+    <p class="note" style="margin-top:10px">Fixed rules decide OK / WARN / CRIT, not an AI. Click a rule to see the details.</p>
+  </section>
+</div>
+</main>
+
+<footer>MY HOMELAB © 2026</footer>
+
+<script src="./js/analyse.js?v=v2026.12.27-1"></script>
+<script src="./js/clock.js"></script>
+<script src="./js/fit-page.js?v=v2026.11.28-14" data-min="0.85"></script>
+<script src="./js/style-switch.js?v=v2026.12.22-1"></script>
+</body>
+</html>
