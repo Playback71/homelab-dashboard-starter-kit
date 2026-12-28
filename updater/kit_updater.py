@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-# kit_updater.py : v2026.12.24-1 : keys moved to n8n credentials: when the kit moves a key from a node header
+# kit_updater.py : v2026.12.28-1 : end-of-update reminder: after a successful update the tool now prints the manual
+#   follow-up steps it never does for you - copy any new Nginx relays (for example /analyse-data/) and the gzip block
+#   from the example config into your real config by hand and restart Nginx, rebuild the Aurora and Light pages with
+#   scripts/make_style.py, and install GeoLite yourself if you use the threat map (details in UPDATE.txt "WHAT'S NEW")
+# v2026.12.24-1 : keys moved to n8n credentials: when the kit moves a key from a node header
 #   (X-API-Key, Authorization) to an n8n credential, the update creates that credential with the key you already
 #   typed in the node and links the node to it (nothing to type again); a credential that already exists with the
 #   same name is reused; a node where the key was never filled in (A_REMPLIR) is listed, to create yourself
@@ -60,6 +64,23 @@ About the Android app: it is not updated by this tool, and you usually don't nee
     signed with the same key, so a new version installs over the old one. If your app works, you can keep it.
   - If you have 1.0 or 1.1, uninstall it once first (different signing key), then install the APK and
     type your dashboard address once.
+"""
+
+MANUAL_STEPS = """\
+Things this tool never does for you (on purpose). Do them by hand if a version you just crossed
+added them - the "WHAT'S NEW" sections of UPDATE.txt list the exact lines for each version:
+  1. Nginx relays and options. New relays (for example /analyse-data/) and the gzip block live in
+     dashboard/nginx-example/default.conf as a REFERENCE ONLY; this tool never touches your real
+     config. Copy any new lines into your real config by hand (edit the file in place), then check
+     and restart Nginx:
+       docker exec dashboard-web nginx -t
+       docker restart dashboard-web
+  2. Aurora and Light pages. Rebuild them after the update:
+       python3 scripts/make_style.py <site folder> all <version>
+  3. GeoLite (optional, only for the map of threats). Install it yourself:
+       bash tools/geolite/install-geolite.sh
+This is on purpose: the tool never rewrites a running reverse-proxy config or installs system
+services on its own.
 """
 
 
@@ -884,6 +905,7 @@ def cmd_update(cfg, take_all=False):
     save_state(cfg, kit, dash_plan, n8n_plan, state)
     say("\nUpdate done. Backup kept in %s (restore with: python3 kit_updater.py restore)." % bdir)
     say("Clear your browser cache (Ctrl+F5) and the Android app cache to see the new pages.")
+    say("\n" + MANUAL_STEPS)
 
 
 def save_state(cfg, kit, dash_plan, n8n_plan, old):
