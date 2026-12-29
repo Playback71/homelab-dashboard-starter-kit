@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- pfsense-aurora.html : v2026.12.27-1 : Aurora version of pfsense.html (v2026.12.27-1), built automatically by scripts/make_style.py: same content, style css/aurora.css and js/aurora.js -->
+<!-- v2026.12.29-1 : Gateways + Services (left) and Interfaces (right) on one row to save space (layout only). pfsense-aurora.html : v2026.12.27-1 : Aurora version of pfsense.html (v2026.12.27-1), built automatically by scripts/make_style.py: same content, style css/aurora.css and js/aurora.js -->
 <!-- pfsense.html : v2026.12.27-1 : "Analysis" link in the menu now opens the classic Packet Analysis page (analyse.html; the Aurora and Light pages open their own copy) ; v2026.12.26-2 : icons and fonts served by your own web server (folders font-awesome/ and polices/): no request to cdnjs or Google Fonts anymore, so a page no longer waits when Internet or the VPN is down ; v2026.12.26-1 : "Analysis" link in the menu (optional Packet Analysis page, analyse-neon.html) ; v2026.12.22-2 : "Blocking" tab in the menu ; v2026.12.13-1 : "Attacks to watch" becomes "Attempts to watch" (the word "attack" stays for priority 1 Snort alerts) ; "Research scanner" label, in purple like on the threat map, in "Attempts to watch" and "Most active IPs", read from the threat map (/carte-menaces/ relay, labels of the n8n node "Etiqueter menaces") ; v2026.12.03-6 : "Threats" tab in the menu (threat map) ; v2026.11.29-4 : generic subtitle (no hardware model) ; v2026.11.28-14 : new menu order ; Aurora / Light style buttons ; fit-page.js minimum zoom 85 % (bigger text) ; v2026.11.24-3 : no "Tap to see the history" tooltip on an open card ; abbreviated labels rounded to one decimal (10.6 k instead of 10.606 k) ; "MY HOMELAB" logo instead of "PROXMOX LAB" ; v2026.11.24-1 : English version (MY HOMELAB starter kit). pfSense page: system, NVMe disk, gateways, interfaces, services, firewall and Snort (Loki) ; v2026.11.24-1 : WAN blocks, SYN scans and Snort alerts cards: a click shows their history read from Loki (1 day = 5-minute curve, 3 days = hourly curve, 7 and 30 days = one bar per day), comparison with the period before ; gateway cards show a short name (NORDVPN1 instead of NORDVPN1_VPNV4, full name on hover) -->
 <html lang="en" class="aurora">
 <head>
@@ -82,6 +82,12 @@
 .lk-resume .hausse{color:#ff6b6b;}
 .lk-note{margin-top:8px;text-align:center;font-size:1rem;color:#e8f6ff;}
 @media (max-width:900px){.carte-lk.ouverte{padding:14px 10px;}.lk-boutons button{padding:6px 12px;font-size:.95rem;}.lk-info,.lk-resume,.lk-note{font-size:.95rem;}}
+
+/* v2026.12.29-1 : Gateways + Services (left) and Interfaces (right) on a single row to save space. Style unchanged, only the layout changes. */
+.reorg-pf{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:25px;align-items:stretch;margin-bottom:25px;}
+.reorg-pf .reorg-col{display:flex;flex-direction:column;gap:25px;min-width:0;}
+.reorg-pf .panel{margin-bottom:0;}
+@media (max-width:860px){.reorg-pf{grid-template-columns:1fr;}}
 </style>
 <style id="zoom-mobile">@media (max-width:900px){html{zoom:0.9}}</style>
 <link rel="icon" type="image/png" href="favicon.png">
@@ -127,20 +133,25 @@
 <section class="cards" id="system"></section>
 </section>
 
+<!-- v2026.12.29-1: Gateways + Services on the left, Interfaces on the right (single row) -->
+<div class="reorg-pf">
+<div class="reorg-col">
 <section class="panel">
 <h2><i class="fa-solid fa-globe"></i> Gateways</h2>
 <section class="cards" id="gateways"></section>
 </section>
 
 <section class="panel">
-<h2><i class="fa-solid fa-network-wired"></i> Interfaces</h2>
-<div class="rows" id="interfaces"></div>
-</section>
-
-<section class="panel">
 <h2><i class="fa-solid fa-gears"></i> Services</h2>
 <div class="chips" id="services"></div>
 </section>
+</div>
+
+<section class="panel">
+<h2><i class="fa-solid fa-network-wired"></i> Interfaces</h2>
+<div class="rows" id="interfaces"></div>
+</section>
+</div>
 
 <section class="panel">
 <h2><i class="fa-solid fa-fire"></i> Firewall and Snort (24 h)</h2>

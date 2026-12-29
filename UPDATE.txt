@@ -1,4 +1,4 @@
-UPDATE.txt : v2026.12.27-1
+UPDATE.txt : v2026.12.29-1
 ==========================================================================
 HOW TO UPDATE YOUR STARTER KIT (without losing your work)
 ==========================================================================
@@ -10,7 +10,29 @@ and keeps what you changed. You decide what gets updated, and you can always
 go back.
 
 
-0. WHAT'S NEW IN v2026.12.27 (read this before updating)
+0. WHAT'S NEW IN v2026.12.29 (read this before updating)
+--------------------------------------------------------------------------
+A. Blocking page: Light and Aurora themes
+   The Blocking page builds its content in a shadow DOM, so the site-wide
+   clair.css / aurora.css do not reach it. js/blocage.js now injects its own
+   Light and Aurora styles into that shadow DOM, like the other pages:
+   - Light: pale cards, dark navy text, light tree boxes with coloured
+     borders, readable verdict colours and command box.
+   - Aurora: translucent "glass" cards over the cardboard background.
+   - Classic (dark): same glass cards as Aurora.
+   No address, key or data changed; this is colours and layout only.
+   This change is self-contained in js/blocage.js (no other file needed).
+
+B. pfSense page: Gateways + Services on the left, Interfaces on the right
+   The three sections (Gateways, Interfaces, Services) used to be stacked
+   full-width, which wasted space. They are now on one row: Gateways and
+   Services in a left column, Interfaces in a taller right column. Pure
+   HTML/CSS, the data and the style are unchanged. Applied to the classic,
+   Light and Aurora pages (pfsense.html, pfsense-light.html,
+   pfsense-aurora.html). The hand-made Neon page keeps its own layout.
+
+
+0a. WHAT'S NEW IN v2026.12.27 (read this before updating)
 --------------------------------------------------------------------------
 A. Packet Analysis page in the 4 styles
    New classic page analyse.html (its code is in js/analyse.js); the Aurora
