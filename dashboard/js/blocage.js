@@ -1,4 +1,4 @@
-// js/blocage.js : v2026.12.26-1 : simpler first page: one status line ("Nothing to look at" or "N to check") instead of the 5 counters, its 3 round buttons (to check, protected, noise) open the list of each group, the verdict of each line comes from the n8n workflow Blocage (the 30 most refused devices) or is estimated ; tree: always the same networks (ARBRE_VLANS at the top of the code, fixed color per network), each device shows its verdict (what it tries itself) or "targeted by N devices", one sentence for the networks without refusals, legend under a button ; refusal log: Verdict column, "to check" at the top, noise behind "also show the noise", a line opens the card ; most refused devices and ports: verdict label ; the device card opens on the side (OUT or IN) where something is to check ; Tapo ports 20002 and 20004 named ; icons of the window read from ./font-awesome/ (served by your web server)
+// js/blocage.js : v2026.12.29-1 : Light, Aurora and Classic themes injected into the shadow DOM (translucent/light cards, readable text, tree colours kept). js/blocage.js : v2026.12.26-1 : simpler first page: one status line ("Nothing to look at" or "N to check") instead of the 5 counters, its 3 round buttons (to check, protected, noise) open the list of each group, the verdict of each line comes from the n8n workflow Blocage (the 30 most refused devices) or is estimated ; tree: always the same networks (ARBRE_VLANS at the top of the code, fixed color per network), each device shows its verdict (what it tries itself) or "targeted by N devices", one sentence for the networks without refusals, legend under a button ; refusal log: Verdict column, "to check" at the top, noise behind "also show the noise", a line opens the card ; most refused devices and ports: verdict label ; the device card opens on the side (OUT or IN) where something is to check ; Tapo ports 20002 and 20004 named ; icons of the window read from ./font-awesome/ (served by your web server)
 // v2026.12.23-2 : new: all the code of the Blocking page, moved out of blocage.html and blocage-neon.html (the same for
 //   the 4 styles) ; pfBlockerNG DNSBL and Snort sections in the device card ; OUT / IN icons in images/blocage-out.webp and blocage-in.webp
 // Goes with: blocage.html and blocage-neon.html v2026.12.23-2 (or newer)
@@ -75,6 +75,89 @@ const HOTE = document.getElementById('bloc-hote');
 const OMBRE = HOTE.attachShadow({ mode: 'open' });
 OMBRE.innerHTML = '<link rel="stylesheet" href="./font-awesome/css/all.min.css"><style>' + document.getElementById('style-bloc').textContent + '</style>';
 OMBRE.appendChild(document.getElementById('tpl-bloc').content.cloneNode(true));
+
+// ---- Light / Aurora / Classic themes injected into the shadow (light.css/aurora.css do not reach the shadow DOM) ----
+// The side menu comes from style.css/light.css (light DOM) and is NOT touched here.
+const THEME_LIGHT = `
+/* base: dark text (no globe here, all content on light cards) */
+:host{color:#1e3a8a !important;}
+/* the .bloc container had a DARK radial gradient -> light gradient (like #bloc in Threats) */
+.bloc{background:radial-gradient(1100px 650px at 50% 35%, #e9eefb, #f4f7fc) !important;}
+/* main cards (.pan: KPI, status, device sheet...) light */
+.pan{background:rgba(255,255,255,.58) !important;border:1px solid rgba(37,99,235,.22) !important;box-shadow:0 6px 18px rgba(23,42,74,.08) !important;}
+/* KPI colored glow softened for the light background; the accent border stays */
+.kpi{box-shadow:0 6px 18px rgba(23,42,74,.08) !important;}
+/* period buttons, search field and port chips -> light */
+.pil{background:rgba(255,255,255,.6) !important;color:#1e3a8a !important;border:1px solid rgba(37,99,235,.25) !important;}
+.pil.actif{background:linear-gradient(180deg,#2563eb,#3b82f6) !important;color:#fff !important;border-color:#2563eb !important;}
+.pil.scan{color:#16a34a !important;border-color:rgba(22,163,74,.45) !important;}
+.pil.retour{color:#fff !important;}
+.champ input{background:rgba(255,255,255,.78) !important;color:#14306e !important;border:1px solid rgba(37,99,235,.3) !important;}
+.puce{background:rgba(37,99,235,.1) !important;color:#1e3a8a !important;border:1px solid rgba(37,99,235,.28) !important;}
+/* dark sub-backgrounds of the device sheet -> light */
+.sec2{background:rgba(255,255,255,.5) !important;border-color:rgba(37,99,235,.2) !important;}
+.lf2{background:rgba(255,255,255,.42) !important;}
+.det2{background:rgba(255,255,255,.55) !important;border-color:rgba(37,99,235,.3) !important;}
+.ligne{background:rgba(255,255,255,.5) !important;}
+/* Stop / Close buttons (.btn2.gr: dark grey) -> light */
+.btn2.gr{background:rgba(37,99,235,.12) !important;color:#14306e !important;border:1px solid rgba(37,99,235,.3) !important;}
+/* "how the verdict is decided" panel: light background + legend colors kept readable (still distinct) */
+details.info{background:rgba(255,255,255,.55) !important;border-color:rgba(37,99,235,.28) !important;}
+details.info b[style*="2ee6a0"]{color:#16a34a !important;}
+details.info b[style*="3fd0c9"]{color:#0e7490 !important;}
+details.info b[style*="b6f36b"]{color:#65a30d !important;}
+details.info b[style*="5cb8ff"]{color:#2563eb !important;}
+details.info b[style*="ff4fd8"]{color:#be185d !important;}
+details.info b[style*="d9a6ff"]{color:#7c3aed !important;}
+details.info b[style*="c9d6ff"]{color:#5a6e9c !important;}
+/* pale verdict pills (.pill2) -> darker on light background */
+.pill2[style*="c9d6ff"]{color:#5a6e9c !important;border-color:#9aa8c8 !important;}
+.pill2[style*="5cb8ff"]{color:#2563eb !important;border-color:#2563eb !important;}
+.pill2[style*="3fd0c9"]{color:#0e7490 !important;border-color:#0e7490 !important;}
+.pill2[style*="b6f36b"]{color:#65a30d !important;border-color:#65a30d !important;}
+.conseil{background:rgba(37,99,235,.07) !important;color:#1e3a8a !important;}
+/* titles (white text) -> navy */
+.app,.tp,.btn2.gr,.etatb .et span,.fhaut .id span{color:#14306e !important;}
+/* the black command box (.regle, #020814 background) keeps its light text */
+.regle{color:#eaf2ff !important;}
+/* pale blue-grey labels / text -> dark blue */
+.btitre span,.kpi .t,.sous,.leg,.puce,.ligne .k,.jl.t,.jl small,.app .an small,.app .av,.vide,.note,.fhaut .tot,.fhaut .id .signe,.enr-tete .sous,.compte,.rgl,.source,.carte span,.axe,.case,.tf th,.onglets .sous,.id2 span,.tr2 small,.tr2 .go2 span,.tit2,.lf2 .t2 small,.pli2,.pli2>i,.pli2 .n2,.src2 .vide2,.bande2,.source2,.fl2,tr.lg .noms,.qrg .k,details.info,.arb-note{color:#1e3a8a !important;}
+/* green accents -> darker green readable on light */
+.rgl.ok b,.age.calme,.age.ancien,.rep2.ve .gros2,.rep2.ve h2,.rep2.ve p,.tr2.fin.ve .ic3,.tr2.fin.ve b,.etatb.ok .ei{color:#16a34a !important;}
+/* scan (pale pink) -> darker magenta, light pill background */
+.bal,.bal b,.bal-ligne,.bal-ligne b,.bal-puce,.verdict.balaye b{color:#be185d !important;}
+.bal,.bal-puce,.balaye{background:rgba(190,24,93,.07) !important;}
+/* count buttons (to check / protected / noise): light background like the cards */
+.vrond{background:rgba(255,255,255,.6) !important;}
+.vrond.br,.vt.br{color:#5a6e9c !important;}
+/* tree (SVG): light box fills + dark text (variables read by the SVG generation) */
+:host{--arb-vbox:#e4ecfa;--arb-dbox:#f0f4fc;--arb-nom:#14306e;--arb-txt:#14306e;--arb-sous:#5a6e9c;--arb-pfs:#d6e6fb;}
+/* pale blues -> blue */
+.tag.gw,.vrond.pr,.vt.pr,tr.lg .fl-g{color:#2563eb !important;}
+/* pale cyans -> darker cyan */
+.tag.out,.s2.on small,.lien2,.lien-leg{color:#0e7490 !important;}
+/* very pale ambers -> darker amber */
+.tag.vl,.age.actif,.tag.recu,.vrond.av,.vt.av,.app b,.attention,.cache-enr,.rep2.or p,.rep2.or h2,.tr2.fin.or b{color:#b45309 !important;}
+/* card popup (#kliste): background stays dark -> light text (the ID beats the dark-text rules) */
+#kliste, #kliste *{color:#eaf2ff !important;}
+`;
+
+const THEME_AURORA = `
+.bloc{background:transparent !important;}
+.pan{background:rgba(255,255,255,.05) !important;border:1px solid rgba(255,255,255,.10) !important;box-shadow:0 24px 60px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.07) !important;backdrop-filter:blur(7px) !important;-webkit-backdrop-filter:blur(7px) !important;}
+.kpi{background:rgba(255,255,255,.05) !important;box-shadow:0 20px 50px rgba(0,0,0,.4) !important;}
+`;
+if (document.documentElement.classList.contains('light')) {
+  const tcB = document.createElement('style');
+  tcB.textContent = THEME_LIGHT;
+  OMBRE.appendChild(tcB);
+}
+// Aurora AND Classic (everything that is not Light): translucent glass cards, page background left visible
+if (!document.documentElement.classList.contains('light')) {
+  const taB = document.createElement('style');
+  taB.textContent = THEME_AURORA;
+  OMBRE.appendChild(taB);
+}
 
 // ---- state ----
 let per = '1h', avecInternet = false;
@@ -235,20 +318,20 @@ function dessinerArbre() {
   svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); GEO = { W, H };
   // Internet and other networks
   const nI = el('g', {}, N);
-  el('rect', { x: 440, y: 14, width: 170, height: 46, rx: 14, fill: 'rgba(30,20,70,.85)', stroke: '#a66bff', 'stroke-width': 1.6, filter: 'url(#lueur)' }, nI);
-  txt(nI, 525, 37, 'Internet', { 'font-size': 20, 'font-weight': 700 });
+  el('rect', { x: 440, y: 14, width: 170, height: 46, rx: 14, fill: 'rgba(30,20,70,.85)', style: 'fill:var(--arb-vbox,rgba(30,20,70,.85))', stroke: '#a66bff', 'stroke-width': 1.6, filter: 'url(#lueur)' }, nI);
+  txt(nI, 525, 37, 'Internet', { 'font-size': 20, 'font-weight': 700, style: 'fill:var(--arb-nom,#eaf2ff)' });
   const nA = el('g', {}, N);
-  el('rect', { x: 640, y: 18, width: 150, height: 38, rx: 12, fill: 'rgba(10,40,40,.85)', stroke: '#2ee6a0', 'stroke-width': 1.3 }, nA);
-  txt(nA, 715, 37, 'VPN', { 'font-size': 18, 'font-weight': 700, fill: '#bff7e0' });
+  el('rect', { x: 640, y: 18, width: 150, height: 38, rx: 12, fill: 'rgba(10,40,40,.85)', style: 'fill:var(--arb-vbox,rgba(10,40,40,.85))', stroke: '#2ee6a0', 'stroke-width': 1.3 }, nA);
+  txt(nA, 715, 37, 'VPN', { 'font-size': 18, 'font-weight': 700, fill: '#bff7e0', style: 'fill:var(--arb-nom,#bff7e0)' });
   POS.Internet = { pf: 'M525 60 L525 92 L600 92 L600 112' }; POS.Ailleurs = { pf: 'M715 56 L715 92 L600 92 L600 112' };
   el('path', { d: 'M525 60 L525 92 L715 92 L715 56', fill: 'none', stroke: 'rgba(140,120,255,.45)', 'stroke-width': 1.5 }, L);
   el('path', { d: 'M600 92 L600 112', fill: 'none', stroke: 'rgba(140,180,255,.6)', 'stroke-width': 1.5 }, L);
   // pfSense
   const gp = el('g', {}, N);
   el('rect', { x: 505, y: 104, width: 190, height: 66, rx: 18, fill: 'none', stroke: '#5cb8ff', 'stroke-width': 8, opacity: .45, filter: 'url(#lueur2)', class: 'pfa' }, gp);
-  el('rect', { x: 510, y: 110, width: 180, height: 56, rx: 16, fill: 'url(#gpf)', stroke: '#9fdcff', 'stroke-width': 1.8, filter: 'url(#lueur)' }, gp);
-  el('path', { d: 'M548 124 l13 -5 l13 5 v9 c0 8 -6 13 -13 16 c-7 -3 -13 -8 -13 -16z', fill: 'rgba(255,255,255,.15)', stroke: '#e6f6ff', 'stroke-width': 1.8 }, gp);
-  txt(gp, 628, 138, 'pfSense', { 'font-size': 23, 'font-weight': 700 });
+  el('rect', { x: 510, y: 110, width: 180, height: 56, rx: 16, fill: 'url(#gpf)', style: 'fill:var(--arb-pfs,url(#gpf))', stroke: '#9fdcff', 'stroke-width': 1.8, filter: 'url(#lueur)' }, gp);
+  el('path', { d: 'M548 124 l13 -5 l13 5 v9 c0 8 -6 13 -13 16 c-7 -3 -13 -8 -13 -16z', fill: 'rgba(255,255,255,.15)', style: 'stroke:var(--arb-nom,#e6f6ff)', stroke: '#e6f6ff', 'stroke-width': 1.8 }, gp);
+  txt(gp, 628, 138, 'pfSense', { 'font-size': 23, 'font-weight': 700, style: 'fill:var(--arb-nom,#eaf2ff)' });
   POS.pf = { x: 600, y: 138 };
   // VLANs and devices
   vl.forEach((k, i) => {
@@ -257,10 +340,10 @@ function dessinerArbre() {
     el('path', { d: `M600 166 L600 205 L${cx} 205 L${cx} 240`, fill: 'none', stroke: 'rgba(120,170,255,.5)', 'stroke-width': 1.5 }, L);
     el('path', { d: `M600 166 L600 205 L${cx} 205 L${cx} 240`, fill: 'none', stroke: col, 'stroke-width': 1.5, class: 'flux', opacity: .7 }, L);
     const g = el('g', {}, $('g-vlans'));   // VLAN box above the moving dots: the dot goes into it (v2026.12.21-16)
-    el('rect', { x, y: 240, width: bw, height: 58, rx: 14, fill: 'rgba(10,26,62,.92)', stroke: col, 'stroke-width': 1.6, filter: 'url(#lueur)' }, g);
-    txt(g, cx, 259, v.nom, { 'font-size': 20, 'font-weight': 700, fill: col });
+    el('rect', { x, y: 240, width: bw, height: 58, rx: 14, fill: 'rgba(10,26,62,.92)', style: 'fill:var(--arb-vbox,rgba(10,26,62,.92))', stroke: col, 'stroke-width': 1.6, filter: 'url(#lueur)' }, g);
+    txt(g, cx, 259, v.nom, { 'font-size': 20, 'font-weight': 700, fill: col, style: 'fill:var(--arb-nom,' + col + ')' });
     const tot = Object.values(comptes[k] || {}).reduce((a, b) => a + b, 0);
-    txt(g, cx, 281, (v.pre ? v.pre + '0/24' : k) + (tot ? ' · ' + nb(tot) : ''), { 'font-size': 14.5, fill: '#b9cdf0' });
+    txt(g, cx, 281, (v.pre ? v.pre + '0/24' : k) + (tot ? ' · ' + nb(tot) : ''), { 'font-size': 14.5, fill: '#b9cdf0', style: 'fill:var(--arb-sous,#b9cdf0)' });
     POS[k] = { cx, col };
     const hotes = Object.entries(comptes[k] || {}).sort((a, b) => b[1] - a[1]).slice(0, MAX_HOTES);
     const rail = x + 14;
@@ -268,7 +351,7 @@ function dessinerArbre() {
       const y = 334 + j * 54;
       el('path', { d: `M${rail} 298 L${rail} ${y} L${rail + 10} ${y}`, fill: 'none', stroke: 'rgba(120,170,255,.32)', 'stroke-width': 1.2 }, L);
       const gh = el('g', { class: 'hote', tabindex: 0, role: 'button', 'aria-label': nomDe(ip) + ', ' + c + ' refusals' }, N);
-      const r = el('rect', { x: rail + 10, y: y - 19, width: bw - 24, height: 38, rx: 10, fill: 'rgba(6,18,44,.94)', stroke: 'rgba(110,160,240,.45)', 'stroke-width': 1, class: 'fond' }, gh);
+      const r = el('rect', { x: rail + 10, y: y - 19, width: bw - 24, height: 38, rx: 10, fill: 'rgba(6,18,44,.94)', style: 'fill:var(--arb-dbox,rgba(6,18,44,.94))', stroke: 'rgba(110,160,240,.45)', 'stroke-width': 1, class: 'fond' }, gh);
       // Verdict = what the device tries ITSELF (like the card and "Most refused devices");
       // if it is only targeted by others, 2nd line "targeted by N devices", neutral color
       const siens = lignesArbre().filter((l) => l.src === ip), pg = pireGroupe(siens);
@@ -283,8 +366,8 @@ function dessinerArbre() {
       const mot = !pg.g ? '' : pg.g === 'av' ? GRP.av.t : pg.g === 'br' ? GRP.br.t : (COURT[(pg.l.vd || verdictL(pg.l)).v] || GRP.pr.t);
       let vtx = !pg.g ? (parAutres ? 'targeted by ' + parAutres + ' device' + (parAutres > 1 ? 's' : '') : ip) : pg.g === 'br' ? mot : mot + ' · ' + nomCourt(pg.l);
       if (vtx.length > maxc + 4) vtx = pg.g ? mot : (parAutres ? 'targeted' : '');   // too long for the box: the verdict alone
-      txt(gh, rail + 22, y - 6, couper(nm, maxc), { 'text-anchor': 'start', 'font-size': 15 });
-      txt(gh, rail + 22, y + 10, couper(vtx, maxc + 4), { 'text-anchor': 'start', 'font-size': 12.5, fill: pg.g ? GRP[pg.g].c : '#93acd6' });
+      txt(gh, rail + 22, y - 6, couper(nm, maxc), { 'text-anchor': 'start', 'font-size': 15, style: 'fill:var(--arb-txt,#eaf2ff)' });
+      txt(gh, rail + 22, y + 10, couper(vtx, maxc + 4), { 'text-anchor': 'start', 'font-size': 12.5, fill: pg.g ? GRP[pg.g].c : '#93acd6', style: 'fill:var(--arb-txt,' + (pg.g ? GRP[pg.g].c : '#93acd6') + ')' });
       if (BAL[ip]) { el('rect', { x: rail + 6, y: y - 23, width: bw - 16, height: 46, rx: 13, fill: 'none', stroke: '#ff4fd8', 'stroke-width': 2.4, class: 'scan', filter: 'url(#lueur)' }, gh); }
       const bx = rail + bw - 30;
       el('rect', { x: bx - 20, y: y - 11, width: 34, height: 22, rx: 11, fill: pg.g ? GRP[pg.g].c : col, opacity: .95 }, gh);
@@ -331,8 +414,8 @@ function tir(l) {
     [...tirs.querySelectorAll('.etq')].forEach((n) => n.remove());
     const t = nomPort(l.proto, l.dport), w = 30 + t.length * 9.4;
     const etq = el('g', { class: 'etq', filter: 'url(#lueur)' }, tirs);
-    el('rect', { x: 706, y: 118, width: w, height: 38, rx: 11, fill: 'rgba(5,12,30,.96)', stroke: c, 'stroke-width': 1.8 }, etq);
-    txt(etq, 706 + w / 2, 137.5, t, { 'font-size': 18, 'font-weight': 700, fill: c });
+    el('rect', { x: 706, y: 118, width: w, height: 38, rx: 11, fill: 'rgba(5,12,30,.96)', style: 'fill:var(--arb-dbox,rgba(5,12,30,.96))', stroke: c, 'stroke-width': 1.8 }, etq);
+    txt(etq, 706 + w / 2, 137.5, t, { 'font-size': 18, 'font-weight': 700, fill: c, style: 'fill:var(--arb-txt,' + c + ')' });
     if (!reduit) { const t0 = performance.now(); (function f(tt) { const k = Math.min(1, (tt - t0) / 900); anneau.setAttribute('r', 30 + k * 70); anneau.setAttribute('opacity', .9 * (1 - k)); if (k < 1) requestAnimationFrame(f); })(t0); }
     setTimeout(() => { x.remove(); etq.remove(); pu.remove(); if (pd) pd.remove(); marques.forEach((p) => { p.rect.setAttribute('stroke', 'rgba(110,160,240,.45)'); p.rect.setAttribute('stroke-width', 1); }); }, 2600);
   };
@@ -587,7 +670,7 @@ const LEGIT_MIN = 5;        // at least 5 refusals…
 const LEGIT_TRANCHES = 2;   // …in at least 2 time slots (hours in 24 h, 5 minutes in 1 h): an app that retries needs it
 const BAL_ESSAIS = 2;       // device that scans: a line of 2 attempts or less counts as a scan
 const VERDICTS = {
-  legit: { t: 'Probably legitimate', c: '#2ee6a0', o: 1 },
+  legit: { t: 'Probably legitimate', c: '#16a34a', o: 1 },
   verifier: { t: 'To check', c: '#ff9f1c', o: 2 },
   attendu: { t: 'Expected (profile)', c: '#3fd0c9', o: 3 },
   regle: { t: 'Fixed (pfSense rule)', c: '#b6f36b', o: 4 },
