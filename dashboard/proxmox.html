@@ -296,7 +296,7 @@ function guestCard(g) {
   }
   return '<div class="card"><i class="fa-solid ' + (isVm ? 'fa-desktop' : 'fa-box') + '"></i>' +
     '<h2>' + esc(g.name || g.id) + '</h2>' +
-    '<p>' + (isVm ? 'VM ' : 'CT ') + g.vmid + ' sur ' + esc(g.node) + '</p>' +
+    '<p>' + (isVm ? 'VM ' : 'CT ') + g.vmid + ' on ' + esc(g.node) + '</p>' +
     '<p>' + g.maxcpu + ' CPU</p><p>' + gb(g.maxmem) + ' Go RAM</p>' + live +
     '<div class="vm-status"><span class="dot ' + dot + '"></span>' + txt + '</div></div>';
 }

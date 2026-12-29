@@ -31,6 +31,26 @@ B. pfSense page: Gateways + Services on the left, Interfaces on the right
    Light and Aurora pages (pfsense.html, pfsense-light.html,
    pfsense-aurora.html). The hand-made Neon page keeps its own layout.
 
+C. Threats page: Light and Aurora themes
+   Like the Blocking page, the Threats map builds its content in a shadow DOM,
+   so the site-wide styles cannot reach it. The inline script of menaces.html,
+   menaces-light.html and menaces-aurora.html now injects its own Light and
+   Aurora styles into that shadow DOM:
+   - Light: pale cards, dark-blue text, readable charts (mauve "Received"
+     line, dark donut centre, readable network-chart axes).
+   - Aurora + Classic: translucent "glass" cards over the page background.
+   Colours only; data, globe and attack arcs are unchanged. The hand-made
+   Neon page keeps its own look.
+
+D. Proxmox page: two French words fixed to English
+   The virtual-machine cards said "VM 100 sur proxmox1" and "7.5 Go RAM".
+   They now read "on" and "GB". Text only (proxmox.html, -light, -aurora).
+
+E. Refreshed style screenshots
+   The four style-gallery images (screenshots/style-light.png, style-aurora.png,
+   style-classic.png, style-neon.png) were re-captured from the Home page with
+   example data, so the gallery shows the current Light and Aurora looks.
+
 
 0a. WHAT'S NEW IN v2026.12.27 (read this before updating)
 --------------------------------------------------------------------------
