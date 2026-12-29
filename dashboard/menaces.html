@@ -400,6 +400,43 @@ const TYPES = [['balayage', 'Scan', '#2fd6ff'], ['bruit', 'Noise', '#7d8fd6'], [
 const COUL = { rouge: '#ff3b4e', orange: '#ff9a1f', violet: '#c792ff', gris: '#8193ad' };
 const BARC = ['#ff3b5c', '#ff7a1c', '#ffb020', '#2fd6ff', '#2fd6ff'];
 
+const THEME_LIGHT = `
+#bloc{background:var(--men-fond, radial-gradient(1100px 650px at 50% 42%, #e6eefb, #f4f7fc)) !important;}
+/* Light charts: "Received" line in mauve, dark ring centre, readable network-chart axes */
+:host{--men-rx:#a66bff;--men-ring:#14306e;--men-ring2:#1e3a8a;--men-axe:#5a6e9c;--men-grille:rgba(37,99,235,.20);}
+/* light background + dark-blue text by default in every card */
+.pan{background:rgba(255,255,255,.55) !important;border:1px solid rgba(37,99,235,.22) !important;box-shadow:0 6px 18px rgba(23,42,74,.08) !important;color:#1e3a8a !important;}
+.pan h1,.pan h2,.pan h3,.pan b,.pan strong,.ptete{color:#14306e !important;}
+.pan small,.gris{color:#5a6e9c !important;}
+/* white titles / text -> navy */
+.ptete .ti,.ev,.ev .ty,.fen,.fermer,.tl,.svc .n,.fi-bloc h4,.kpi .v,.ban .t1{color:#14306e !important;}
+/* pale-blue labels / body -> dark blue (top cards, details, types, countries, network) */
+.kpi .t,.niv .nt,.sous,.ev .h,.maj,.fsous,.sousl,.plus,.leg,.note,.chargement,.vide,.gvide,.gaide,.stat .l,.stat .i,.lg .li .pc,.top .rg,.top .n,.lgr,.tl.th,.filtres button,.fiche .expl{color:#1e3a8a !important;}
+/* links / actions -> blue */
+.liens a,a,.binfo,.lien,.wlink,.fiche a,.filtres button.actif{color:#2563eb !important;}
+/* pills + stats + level banner */
+.pil{background:rgba(255,255,255,.6) !important;color:#1e3a8a !important;border:1px solid rgba(37,99,235,.25) !important;}
+.pil.actif,.actif{background:linear-gradient(90deg,#2563eb,#3b82f6) !important;color:#fff !important;border-color:#2563eb !important;}
+.niv{background:rgba(255,255,255,.6) !important;color:#14306e !important;}
+/* "Countries detected" KPI: darker teal (too pale on a light background) */
+[data-kpi="pays"]{--kc:#0d9488 !important;--kb:rgba(13,148,136,.40) !important;--kg:rgba(13,148,136,.18) !important;}
+/* bottom banners: light background + dark-blue text */
+.ban{background:rgba(255,255,255,.5) !important;border:1px solid rgba(37,99,235,.2) !important;color:#14306e !important;}
+.ban .t2{color:#1e3a8a !important;}
+/* Proxmox green (#16a34a) for every "OK / Online / Active" status */
+.ok,.svc.ok{--sc:#16a34a !important;--sb:rgba(22,163,74,.22) !important;}
+.ban.ok{--bc:#16a34a !important;--bg1:rgba(236,247,241,.7) !important;--bg2:rgba(22,163,74,.14) !important;}
+.niv.faible{--nc:#16a34a !important;}
+/* Detail windows (click on a card) + the "Display mode" info keep a dark background, so their text stays light (#fen beats the dark-text rules above) */
+#fen, #fen *{color:#eaf2ff !important;}
+#fen .pil{color:#1e3a8a !important;}
+#fen .pil.actif{color:#fff !important;}
+`;
+// Aurora AND Classic: the dark shadow already has light text, so we only make #bloc transparent and the cards glass.
+const THEME_AURORA = `
+#bloc{background:transparent !important;}
+.pan{background:rgba(255,255,255,.05) !important;border:1px solid rgba(255,255,255,.10) !important;box-shadow:0 24px 60px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.07) !important;backdrop-filter:blur(7px) !important;-webkit-backdrop-filter:blur(7px) !important;}
+`;
 function ombre(hote, gabarit) {
   const o = hote.attachShadow({ mode: 'open' });
   const fa = document.querySelector('link[href*="font-awesome"]');
@@ -408,6 +445,13 @@ function ombre(hote, gabarit) {
   st.textContent = document.getElementById('style-bloc').textContent;
   o.appendChild(st);
   o.appendChild(document.getElementById(gabarit).content.cloneNode(true));
+  // Light theme injected AFTER the base style (so it wins), only in Light style; clair.css/light.css cannot reach the shadow
+  if (document.documentElement.classList.contains('light')) {
+    const tc = document.createElement('style'); tc.textContent = THEME_LIGHT; o.appendChild(tc);
+  } else {
+    // Aurora AND Classic: translucent glass cards, page background left visible
+    const ta = document.createElement('style'); ta.textContent = THEME_AURORA; o.appendChild(ta);
+  }
   return o;
 }
 const OMBRE = ombre(document.getElementById('bloc-hote'), 'tpl-bloc');
