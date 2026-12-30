@@ -1,4 +1,4 @@
-UPDATE.txt : v2026.12.29-1
+UPDATE.txt : v2026.12.30-1
 ==========================================================================
 HOW TO UPDATE YOUR STARTER KIT (without losing your work)
 ==========================================================================
@@ -10,7 +10,32 @@ and keeps what you changed. You decide what gets updated, and you can always
 go back.
 
 
-0. WHAT'S NEW IN v2026.12.29 (read this before updating)
+0. WHAT'S NEW IN v2026.12.30 (read this before updating)
+--------------------------------------------------------------------------
+A. Morning report: real elapsed time, and an honest token rate
+   The stats band of the morning report could show a wrong elapsed time and
+   token rate, because the 25 system checks run almost at the same time:
+   - The elapsed time was read from the trigger's timestamp. The scheduled
+     4 a.m. run has one, but the "Run scan" button (Webhook) does not, so a
+     report started from the button showed no time at all.
+   - The old "Ollama" tile summed each call's load + read + write time. On a
+     single GPU the calls overlap, so that sum was far larger than the real
+     wall-clock time (e.g. 14 min shown for a ~2 min report).
+   Fix, in the "Verifier system" workflow (three JavaScript code nodes,
+   Ollama only -- no model or address change):
+   - "Préparer systèmes" stamps a start marker (_t0) on every output line.
+   - "Code in JavaScript1" computes the duration as end - _t0 (fallback: the
+     Schedule Trigger timestamp). It works for both the 4 a.m. run and the
+     button, and does not depend on how the calls overlap. The token rate is
+     now tokens written / real duration.
+   - "Code in JavaScript" (report page) shows one "Report generated in X"
+     tile plus an "N calls" tile; the old "Ollama: <time>" tile is removed.
+   Code only (comments kept in French, like the rest of these nodes); no
+   address, key or page changed. Just import/replace the three nodes, or let
+   kit-updater sync the workflow.
+
+
+0a. WHAT'S NEW IN v2026.12.29 (read this before updating)
 --------------------------------------------------------------------------
 A. Blocking page: Light and Aurora themes
    The Blocking page builds its content in a shadow DOM, so the site-wide
@@ -52,7 +77,7 @@ E. Refreshed style screenshots
    example data, so the gallery shows the current Light and Aurora looks.
 
 
-0a. WHAT'S NEW IN v2026.12.27 (read this before updating)
+0b. WHAT'S NEW IN v2026.12.27 (read this before updating)
 --------------------------------------------------------------------------
 A. Packet Analysis page in the 4 styles
    New classic page analyse.html (its code is in js/analyse.js); the Aurora
@@ -80,7 +105,7 @@ C. Nginx example: gzip compression (recommended for everyone)
    should show "Content-Encoding: gzip".
 
 
-0b. WHAT'S NEW IN v2026.12.26
+0c. WHAT'S NEW IN v2026.12.26
 --------------------------------------------------------------------------
 A. New optional page "Packet Analysis" (analyse-neon.html, Neon style)
    Type the IP of one device: the firewall captures its traffic for 30 or
@@ -150,7 +175,7 @@ H. Phone notifications (n8n, optional, Home Assistant mobile app)
    Disable the "Notifier le téléphone" nodes: nothing else changes.
 
 
-0c. WHAT'S NEW IN v2026.12.24
+0d. WHAT'S NEW IN v2026.12.24
 --------------------------------------------------------------------------
 Download the latest updater folder first: this version of kit_updater.py is
 needed for point A.
