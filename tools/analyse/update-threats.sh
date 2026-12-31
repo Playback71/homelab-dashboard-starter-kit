@@ -53,6 +53,17 @@ else
   : > "${BASE}/threat_domains.txt"
 fi
 
+# --- Optional extra feed: NetAPI compromised domains (OFF by default) ---
+# NetAPI (https://netapi.com) also publishes a free list of compromised domains
+# (~130,000 names, CC BY 4.0, no API key). It is large (higher false-positive risk
+# in R9) and a single-operator feed, so it is OFF by default. To enable it,
+# uncomment the three lines below (they append to threat_domains.txt).
+# Credit: NetAPI (CC BY 4.0).
+#echo "Malicious domains (NetAPI)..."
+#if curl -fsS "https://netapi.com/api2/netapi-compromised-domains-short.txt" -o "$TMP"; then
+#  grep -vE '^#' "$TMP" | grep -E '\.' | sort -u >> "${BASE}/threat_domains.txt"
+#fi
+
 sort -u "$IPS" > "${BASE}/threat_ips.txt"
 echo "  -> $(wc -l < "${BASE}/threat_ips.txt") IPs total"
 
