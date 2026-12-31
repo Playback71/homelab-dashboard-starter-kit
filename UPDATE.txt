@@ -1,4 +1,4 @@
-UPDATE.txt : v2026.12.31-1
+UPDATE.txt : v2026.12.31-2
 ==========================================================================
 HOW TO UPDATE YOUR STARTER KIT (without losing your work)
 ==========================================================================
@@ -22,6 +22,17 @@ A. Journal (morning report), Neon style: readable on a phone
    Update: replace dashboard/journal.html, then rebuild the Neon page:
      python3 scripts/make_style.py <site folder> neon v2026.12.31-1
    (or `make_style.py <site folder> all ...` if you rebuild every style).
+
+B. Packet Analysis (rule R9): live threat-IP feed
+   Rule R9 reads /opt/analyse/threat_ips.txt (built by tools/analyse/update-threats.sh).
+   The old script relied on the Feodo Tracker IP blocklist, which has been nearly
+   empty since early 2026 (a handful of stale entries), so R9 had almost no IPs to
+   match. The script now pulls IPsum (level 3) -- a neutral aggregator of 30+ public
+   blocklists, ~21,000 IPs, no API key -- plus the existing URLhaus feed. The dead
+   Feodo source was removed (IPsum already aggregates it).
+   Update: replace tools/analyse/update-threats.sh on the analysis host, then run:
+     sh /opt/analyse/update-threats.sh
+   You should see "~21000 IPs total" instead of almost none.
 
 
 0a. WHAT'S NEW IN v2026.12.30 (read this before updating)
