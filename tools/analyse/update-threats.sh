@@ -30,6 +30,16 @@ else
   echo "  !! IPsum unreachable (host internet access?)"
 fi
 
+# --- Optional extra feed: NetAPI compromised IPs (OFF by default) ---
+# NetAPI (https://netapi.com) publishes a free list of IPs that attacked its
+# honeypot sensors in the last ~48 h (CC BY 4.0, no API key). It is a
+# single-operator feed, so the kit leaves it OFF by default. To enable it,
+# uncomment the three lines below. Credit: NetAPI (CC BY 4.0).
+#echo "Attacking IPs (NetAPI honeypot, last 48h)..."
+#if curl -fsS "https://netapi.com/api2/netapi-compromised-ips.txt" -o "$TMP"; then
+#  grep -E '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' "$TMP" | awk '{print $1}' >> "$IPS"
+#fi
+
 echo "Malicious domains + IPs (URLhaus via malware-filter)..."
 if curl -fsS "https://malware-filter.gitlab.io/malware-filter/urlhaus-filter-domains-online.txt" -o "$TMP"; then
   # domains = lines with a dot that are NOT an IPv4
