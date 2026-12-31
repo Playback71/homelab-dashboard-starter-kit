@@ -160,5 +160,10 @@ Files of this folder
   watchlist.txt            your watch list for R2 (one domain or IP per line)
   wireshark-open-setup.sh  optional "Open in Wireshark" link handler for a Linux PC
 
-Threat lists: Feodo Tracker (abuse.ch) and the URLhaus-based list of the malware-filter project.
+Threat lists (for R9), free and no API key:
+  - IPsum (level 3): attacking IPs aggregated from 30+ public blocklists.
+  - URLhaus (via the malware-filter project): malicious domains + IPs.
+  - Optional, OFF by default: NetAPI (https://netapi.com) honeypot attacker IPs
+    (~48 h window, CC BY 4.0). To enable it, uncomment the NetAPI block in
+    update-threats.sh. Credit: NetAPI (CC BY 4.0).
 The OWNER column uses GeoLite2 data created by MaxMind, available from https://www.maxmind.com.
