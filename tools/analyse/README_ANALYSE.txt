@@ -163,7 +163,8 @@ Files of this folder
 Threat lists (for R9), free and no API key:
   - IPsum (level 3): attacking IPs aggregated from 30+ public blocklists.
   - URLhaus (via the malware-filter project): malicious domains + IPs.
-  - Optional, OFF by default: NetAPI (https://netapi.com) honeypot attacker IPs
-    (~48 h window, CC BY 4.0). To enable it, uncomment the NetAPI block in
-    update-threats.sh. Credit: NetAPI (CC BY 4.0).
+  - Optional, OFF by default: NetAPI (https://netapi.com) -- honeypot attacker IPs
+    (~48 h, CC BY 4.0) and a compromised-domains list (~130k names, CC BY 4.0). To
+    enable either, uncomment the matching NetAPI block in update-threats.sh.
+    Credit: NetAPI (CC BY 4.0).
 The OWNER column uses GeoLite2 data created by MaxMind, available from https://www.maxmind.com.

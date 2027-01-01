@@ -33,9 +33,10 @@ B. Packet Analysis (rule R9): live threat-IP feed
    Update: replace tools/analyse/update-threats.sh on the analysis host, then run:
      sh /opt/analyse/update-threats.sh
    You should see "~21000 IPs total" instead of almost none.
-   Optional: the script also ships a commented, OFF-by-default NetAPI feed
-   (community-suggested honeypot attacker IPs, CC BY 4.0). To add it, uncomment
-   the NetAPI block in the script -- see the comments there.
+   Optional: the script also ships commented, OFF-by-default NetAPI feeds
+   (community-suggested honeypot attacker IPs, and a ~130k compromised-domains
+   list; CC BY 4.0). To add either, uncomment the matching NetAPI block in the
+   script -- see the comments there.
 
 
 0a. WHAT'S NEW IN v2026.12.30 (read this before updating)
